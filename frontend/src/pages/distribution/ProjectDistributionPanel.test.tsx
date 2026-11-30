@@ -172,9 +172,11 @@ it("renders real header and only the server calculation stage matrix without tab
   expect(
     screen.queryByRole("button", { name: "행 추가" }),
   ).not.toBeInTheDocument();
-  expect(
-    screen.getByTestId("distribution-comparison-banner"),
-  ).toHaveTextContent("불일치 1건");
+  const summary = within(screen.getByTestId("distribution-comparison-banner"));
+  expect(summary.getByText("불일치")).toBeVisible();
+  expect(summary.getByText("1")).toHaveTextContent("1건");
+  const warnings = within(screen.getByRole("region", { name: "확인할 항목" }));
+  expect(warnings.getAllByRole("listitem").map((item) => item.textContent)).toEqual(comparison.warnings);
   expect(
     screen.getByRole("heading", { name: "배정·배분표 불일치 1건" }),
   ).toBeInTheDocument();
@@ -257,7 +259,7 @@ it("empty table comparison and upload history have distinct empty states", async
   vi.mocked(api.getProjectDistributionUploads).mockResolvedValue({ items: [] });
   const { onUpload } = show();
   expect(
-    await screen.findByText("이 단계에 등록된 배분표가 없습니다."),
+    await screen.findByText("등록된 배분표가 없습니다."),
   ).toBeInTheDocument();
   expect(screen.getByText("업로드 기록이 없습니다.")).toBeInTheDocument();
   expect(
@@ -333,7 +335,7 @@ it.each(["END", "LOSE"] as const)(
       project: { ...project, status },
     });
     show();
-    await screen.findByText("조회 전용입니다. 배분표를 열람할 수 있습니다.");
+    await screen.findByText("조회 전용입니다.");
     expect(screen.getByRole("button", { name: "엑셀 업로드" })).toBeDisabled();
     expect(
       screen.queryByRole("button", { name: "배분표 다운로드" }),
@@ -389,7 +391,9 @@ it("uploads default to calculation stage and apply reselects the new server stag
 it("list button restores the parent list instead of navigating to a new URL", async () => {
   const { onBack } = show();
   await screen.findByTestId("distribution-matrix");
-  fireEvent.click(screen.getByRole("button", { name: "목록" }));
+  const header = screen.getByRole("heading", { name: "턴키 배분표" }).closest("header")!;
+  expect(within(header).getAllByRole("button")).toEqual([screen.getByTestId("distribution-back")]);
+  fireEvent.click(within(header).getByRole("button", { name: "목록" }));
   expect(onBack).toHaveBeenCalledOnce();
 });
 it("template excludes year and distribution download is not offered", async () => {
@@ -407,11 +411,14 @@ it("template excludes year and distribution download is not offered", async () =
 it("historical stage and both status tones are preserved and result is queried by actual upload id", async () => {
   show();
   await screen.findByTestId("distribution-result-71");
+  const header = within(screen.getByTestId("distribution-project-header"));
+  fireEvent.focus(header.getByRole("button", { name: "계산에 쓰는 단계 도움말" }));
   await waitFor(() =>
-    expect(screen.getByTestId("project-distribution-panel")).toHaveTextContent(
-      "저장된 표 전체 기준 실제 투입계획 > 최종 계약 > 견적",
+    expect(screen.getByRole("tooltip")).toHaveTextContent(
+      "실제 투입계획 → 최종 계약 → 견적",
     ),
   );
+  fireEvent.blur(header.getByRole("button", { name: "계산에 쓰는 단계 도움말" }));
   const historyRow = screen
     .getByTestId("distribution-upload-row-71")
     .closest("tr")!;
@@ -476,9 +483,7 @@ it.each(["comparison", "uploads"] as const)(
     expect(api.getProjectDistributionUploads).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "다시 조회" }));
     await screen.findByTestId("distribution-matrix");
-    expect(
-      screen.getByTestId("distribution-comparison-banner"),
-    ).toHaveTextContent("불일치 1건");
+    expect(screen.getByTestId("distribution-comparison-banner")).toHaveTextContent(/불일치\s*1건/);
     expect(
       screen.getByTestId("distribution-upload-row-71"),
     ).toBeInTheDocument();

@@ -13,6 +13,7 @@ import { ScreenTitleActions } from "../../shared/ScreenTitleActions";
 import { DataTable, type Column } from "../../shared/DataTable";
 import { Dialog } from "../../shared/Dialog";
 import { ErrorBanner, StatusBadge } from "../../shared/Feedback";
+import { FormPageHeader } from "../../shared/FormPage";
 import { Icon, TableControlIcon } from "../../shared/Icon";
 import { PeriodStatus } from "../../shared/PeriodStatus";
 import { ApiError } from "../../shared/api";
@@ -411,6 +412,7 @@ export function ProjectsScreen({
       className="projects-screen"
       data-testid="projects-screen"
       data-registering={active && form && !form.detail ? true : undefined}
+      data-distribution-open={active && distribution ? true : undefined}
       data-screen-id="SCR-UI-01"
       hidden={!active}
     >
@@ -430,12 +432,18 @@ export function ProjectsScreen({
       {distribution ? (
         <>
           {mobile ? (
-            <p>
-              이 기능은 PC에서 사용해 주세요.{" "}
-              <button data-testid="project-mobile-back" onClick={back}>
-                목록
-              </button>
-            </p>
+            <>
+              <FormPageHeader
+                title="턴키 배분표"
+                topSpacing
+                actions={
+                  <button type="button" data-testid="project-mobile-back" onClick={back}>
+                    목록
+                  </button>
+                }
+              />
+              <p>이 기능은 PC에서 사용해 주세요.</p>
+            </>
           ) : (
             <ProjectDistributionPanel
               projectId={distribution.id}
