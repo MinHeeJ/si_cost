@@ -55,6 +55,14 @@ class SchemaInstallationTest {
         assertThat(db.sql.queryForList("""
                 SELECT scrn_id FROM tb_sy_menu WHERE upper_menu_id='G003' ORDER BY sort_ord
                 """, String.class)).startsWith("UI-29", "UI-01");
+        assertThat(db.sql.queryForObject("SELECT use_yn FROM tb_sy_menu WHERE scrn_id='UI-26'", String.class))
+            .isEqualTo("N");
+        assertThat(db.sql.queryForObject("SELECT use_yn FROM tb_sy_menu WHERE scrn_id='UI-30'", String.class))
+            .isEqualTo("Y");
+        assertThat(db.sql.queryForObject("""
+            SELECT count(*) FROM tb_sy_role_menu_auth a JOIN tb_sy_menu m ON m.menu_id=a.menu_id
+            WHERE m.scrn_id='UI-26'
+            """, Long.class)).isEqualTo(5L);
         assertThat(db.count("tb_sl_tent_mail_outbox")).isZero();
         assertThat(db.sql.queryForObject("SELECT count(*) FROM tb_sy_code_grp WHERE sys_code_yn='Y'",Long.class)).isEqualTo(44);
         assertThat(db.sql.queryForObject("SELECT std_val::text FROM tb_sy_oper_std WHERE std_cd='CASH_BASE_YM'",String.class)).isEqualTo("202601.0000");
