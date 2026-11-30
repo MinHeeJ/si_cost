@@ -4,7 +4,6 @@ import {
   type ExcelUploadDialogProps,
   type UploadWorkflow,
 } from "../b7/ExcelUploadDialog";
-import { ApiError } from "../../shared/api";
 import * as api from "./b8Api";
 import "./b8.css";
 
@@ -65,27 +64,7 @@ export function B8UploadActions({
   onApplied,
   onDirtyChange,
 }: Pick<ExcelUploadDialogProps, "onApplied" | "onDirtyChange">) {
-  const [open, setOpen] = useState(false),
-    [pending, setPending] = useState(false),
-    [error, setError] = useState("");
-  async function download() {
-    if (pending) return;
-    setPending(true);
-    setError("");
-    try {
-      await template();
-    } catch (e) {
-      setError(
-        e instanceof ApiError
-          ? `${e.message} (요청 ID: ${e.body.requestId})`
-          : e instanceof Error
-            ? e.message
-            : "다운로드하지 못했습니다.",
-      );
-    } finally {
-      setPending(false);
-    }
-  }
+  const [open, setOpen] = useState(false);
   return (
     <section
       data-testid="b8-upload-actions"
@@ -94,25 +73,11 @@ export function B8UploadActions({
     >
       <button
         type="button"
-        data-testid="b8-template-button"
-        disabled={pending}
-        onClick={() => void download()}
-      >
-        {pending ? "파일 생성 중…" : "양식 내려받기"}
-      </button>
-      <button
-        type="button"
         data-testid="b8-upload-button"
         onClick={() => setOpen(true)}
       >
         엑셀 업로드
       </button>
-      {error && (
-        <p role="alert">
-          {error} 접근기록이 저장되지 않으면 파일은 전송되지 않습니다. 다시
-          시도해 주세요.
-        </p>
-      )}
       {open && (
         <B8UploadDialog
           onClose={() => setOpen(false)}

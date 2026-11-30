@@ -13,7 +13,7 @@ import { authenticatedFetch } from "../../shared/api";
 import { FilterBar } from "../../shared/FilterBar";
 import { ScreenTitleActions } from "../../shared/ScreenTitleActions";
 import { DataTable, type Column } from "../../shared/DataTable";
-import { ErrorBanner, StatusBadge, type Tone } from "../../shared/Feedback";
+import { ErrorBanner, FloatingToast, StatusBadge, type Tone } from "../../shared/Feedback";
 import { ApiError } from "../../shared/api";
 import { B8UploadActions } from "../b8/B8UploadDialog";
 import { PayrollActions } from "../apiops/PayrollDialog";
@@ -33,7 +33,6 @@ export type DeveloperPoolProps = {
   onDirtyChange?(dirty: boolean): void;
   columnView?: { order: string[]; hidden: string[] };
   onColumnsChange?(): void;
-  onDensityChange?(): void;
   onExport?(filters: api.DeveloperFilters): void;
   renderActions?: ReactNode;
 };
@@ -62,7 +61,6 @@ export function DeveloperPoolScreen({
   onDirtyChange,
   columnView,
   onColumnsChange,
-  onDensityChange,
   onExport,
   renderActions,
 }: DeveloperPoolProps) {
@@ -101,6 +99,7 @@ export function DeveloperPoolScreen({
   const [notice, setNotice] = useState(""),
     [committed, setCommitted] = useState<string>(),
     [refreshKey, setRefreshKey] = useState(0);
+  const [saveToast, setSaveToast] = useState<{ sequence: number; message: string }>();
   const [actionError, setActionError] = useState<unknown>(),
     [downloading, setDownloading] = useState(false);
   const sequence = useRef(0),
@@ -241,7 +240,11 @@ export function DeveloperPoolScreen({
   }
   async function saved(selected: string, message: string) {
     setForm(undefined);
-    setNotice(message);
+    setNotice("");
+    setSaveToast((previous) => ({
+      sequence: (previous?.sequence ?? 0) + 1,
+      message,
+    }));
     setCommitted(selected);
     setId(undefined);
     try {
@@ -250,9 +253,7 @@ export function DeveloperPoolScreen({
       setRefreshKey((v) => v + 1);
       setCommitted(undefined);
     } catch {
-      setNotice(
-        `${message} 저장은 완료됐지만 조회하지 못했습니다. 다시 조회해 주세요.`,
-      );
+      setNotice("저장은 완료됐지만 조회하지 못했습니다. 다시 조회해 주세요.");
     }
   }
   async function retryCommitted() {
@@ -261,6 +262,7 @@ export function DeveloperPoolScreen({
       await Promise.all([load(), api.getDeveloper(committed)]);
       setId(committed);
       setCommitted(undefined);
+      setNotice("");
     } catch {
       setNotice("저장은 완료됐습니다. 다시 조회해 주세요.");
     }
@@ -470,7 +472,7 @@ export function DeveloperPoolScreen({
                   setForm({});
                 }}
               >
-                + 등록
+                등록
               </button>
             </div>
           </header>
@@ -542,6 +544,9 @@ export function DeveloperPoolScreen({
             사용 중지 포함 <FieldHelp label="사용 중지 포함" />
           </label>
         </FilterBar>
+        {saveToast && (
+          <FloatingToast key={saveToast.sequence} message={saveToast.message} />
+        )}
         {notice && (
           <p role="status" className="sicost-banner sicost-tone-info">
             {notice}
@@ -602,16 +607,6 @@ export function DeveloperPoolScreen({
               >
                 <TableControlIcon name="columns" />
                 열 설정
-              </button>
-            )}
-            {onDensityChange && (
-              <button
-                type="button"
-                data-testid="developer-density-button"
-                onClick={onDensityChange}
-              >
-                <TableControlIcon name="rows" />
-                좁게 보기
               </button>
             )}
             {!mobile && (

@@ -235,10 +235,12 @@ it("767px 직접진입은 PC 안내만 보여주고 업무요청하지 않는다
   ).toBeInTheDocument();
   expect(screen.queryByLabelText("파일 선택")).not.toBeInTheDocument();
 });
-it("PC 양식 다운로드 선기록 실패는 오류를 표시하고 파일을 저장하지 않는다", async () => {
+it("엑셀 업로드 창에서 양식을 내려받으며 선기록 실패 시 오류를 표시한다", async () => {
   vi.mocked(api.getB8Template).mockRejectedValue(new Error("접근기록 실패"));
   render(<B8UploadActions onApplied={vi.fn()} />);
+  expect(screen.queryByRole("button", { name: "양식 내려받기" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "엑셀 업로드" }));
   await userEvent.click(screen.getByRole("button", { name: "양식 내려받기" }));
-  await screen.findByRole("alert");
+  expect(await screen.findByRole("alert")).toHaveTextContent("접근기록 실패");
   expect(api.saveDownload).not.toHaveBeenCalled();
 });

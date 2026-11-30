@@ -212,7 +212,7 @@ it.each([
   await draw();
   fireEvent.change(screen.getByLabelText("연월"), { target: { value: month } });
   await screen.findByText(new RegExp(message));
-  await userEvent.click(screen.getByTestId("payroll-upload-open"));
+  await userEvent.click(screen.getByRole("button", { name: "급여 파일 업로드" }));
   expect(screen.getByRole("button", { name: "검사" })).toBeDisabled();
   expect(api.createB1Validation).not.toHaveBeenCalled();
 });
@@ -337,11 +337,13 @@ it("모바일은 월내역만 조회하고 업로드·다운로드를 숨긴다"
   expect(screen.queryByTestId("payroll-export")).not.toBeInTheDocument();
   expect(screen.getByText(/급여 업로드·다운로드는 PC/)).toBeInTheDocument();
 });
-it("기존 개발자/B8 버튼 보존·급여 닫기 후 필터와 호출 포커스 유지", async () => {
+it("급여 양식은 월별 급여 창에서 내려받고 닫으면 필터와 포커스를 유지한다", async () => {
+  const template = { blob: new Blob(), filename: "payroll-template.xlsx" };
+  vi.mocked(api.getPayrollTemplate).mockResolvedValue(template);
   render(<DeveloperPoolScreen />, { wrapper: MemoryRouter });
   await screen.findByText("조건에 맞는 결과가 없습니다.");
   expect(screen.getByTestId("b8-upload-button")).toBeInTheDocument();
-  expect(screen.getByTestId("b8-template-button")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "급여 양식 내려받기" })).toBeNull();
   fireEvent.change(screen.getByTestId("developer-search-input"), {
     target: { value: "개발자조건" },
   });
@@ -349,6 +351,10 @@ it("기존 개발자/B8 버튼 보존·급여 닫기 후 필터와 호출 포커
   await userEvent.click(screen.getByTestId("payroll-open"));
   await screen.findByText(row.developerName);
   const dialog = screen.getByRole("dialog", { name: "월별 급여" });
+  await userEvent.click(
+    within(dialog).getByRole("button", { name: "급여 양식 내려받기" }),
+  );
+  expect(api.saveDownload).toHaveBeenCalledWith(template);
   await userEvent.click(within(dialog).getByRole("button", { name: "닫기" }));
   expect(screen.getByTestId("developer-search-input")).toHaveValue(
     "개발자조건",

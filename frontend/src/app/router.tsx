@@ -605,11 +605,6 @@ function PeopleWorkspace({
     columnView: columns?.[viewId],
     onDirtyChange,
     onColumnsChange: () => setColumnsOpen(true),
-    onDensityChange: () => {
-      void preferences
-        .put("DENSE", "*", dense ? "넓게" : "좁게")
-        .catch(setError);
-    },
   };
   return (
     <SharedScreenFrame
@@ -630,6 +625,11 @@ function PeopleWorkspace({
       ) : (
         <CandidatesScreen
           {...props}
+          onDensityChange={() => {
+            void preferences
+              .put("DENSE", "*", dense ? "넓게" : "좁게")
+              .catch(setError);
+          }}
           entryJob={
             typeof (location.state as { jobCode?: unknown } | null)?.jobCode ===
             "string"
