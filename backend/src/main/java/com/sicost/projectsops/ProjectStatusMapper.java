@@ -10,6 +10,7 @@ import static com.sicost.projectsops.ProjectStatusDtos.*;
 public interface ProjectStatusMapper {
     Project project(String id);
     List<Option> options(Selection selection);
+    long countOptions(Selection selection);
     BigDecimal allowance(String code);
     String reason(String code);
     List<Assignment> assignments(String id);

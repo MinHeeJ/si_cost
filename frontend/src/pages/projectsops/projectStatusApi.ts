@@ -100,6 +100,11 @@ export const getProjectOptions = (purpose: "ASSIGNMENT" | "BILLING" | "CANDIDATE
   request<{ items: ProjectOption[] }>(
     `/api/projects/options?${new URLSearchParams({ purpose, q })}`,
   );
+export const getCandidateProjectPage = (q: string, page: number, signal?: AbortSignal) =>
+  request<{ items: ProjectOption[]; total: number }>(
+    `/api/projects/options?${new URLSearchParams({ purpose: "CANDIDATE_HISTORY", q, page: String(page) })}`,
+    { signal },
+  );
 export const getProjectLossPreview = (id: string) =>
   request<ProjectLossPreview>(`${projectPath(id)}/loss-preview`);
 export const saveProjectProgress = (id: string, body: ProgressRequest) =>

@@ -17,6 +17,14 @@
         AND a.input_bgn_dt &lt;= #{today} AND a.input_end_dt &gt;= #{today}) AS "personCount",
       (SELECT b.part_nm FROM tb_pj_proj_part r LEFT JOIN tb_bs_part b ON b.part_id=r.part_id
         WHERE r.proj_id=p.proj_id AND r.aply_bgn_ym &lt;= #{month} ORDER BY r.aply_bgn_ym DESC LIMIT 1) AS "partName",NULL AS "distribution"
+    <include refid="optionSource"/>
+    ORDER BY p.proj_nm,p.proj_id
+    <if test="offset != null">LIMIT 10 OFFSET #{offset}</if>
+  </select>
+  <select id="countOptions" resultType="long">
+    SELECT count(*) <include refid="optionSource"/>
+  </select>
+  <sql id="optionSource">
     FROM tb_pj_proj p LEFT JOIN tb_bs_clnt c ON c.clnt_id=p.cust_clnt_id
     <choose>
       <when test="purpose == 'CANDIDATE_HISTORY'">WHERE p.proj_stat_cd IN ('ING','END') AND p.ctrt_bgn_dt &lt;= #{today}</when>
@@ -24,8 +32,20 @@
     </choose>
     <if test="purpose == 'BILLING'">AND p.proj_stat_cd='ING' AND p.ctrt_type_cd&lt;&gt;'IN'</if>
     <if test="q != null">AND (strpos(p.proj_nm,#{q}) &gt; 0 OR strpos(p.proj_id,#{q}) &gt; 0 OR strpos(c.clnt_nm,#{q}) &gt; 0)</if>
-    ORDER BY p.proj_nm,p.proj_id
-  </select>
+    <if test="scope != null and !scope.all">
+      AND (FALSE
+        <if test="!scope.projectIds.isEmpty()">
+          OR p.proj_id IN
+          <foreach collection="scope.projectIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+        <if test="!scope.partIds.isEmpty()">
+          OR (SELECT r.part_id FROM tb_pj_proj_part r WHERE r.proj_id=p.proj_id AND r.aply_bgn_ym &lt;= #{month}
+              ORDER BY r.aply_bgn_ym DESC LIMIT 1) IN
+          <foreach collection="scope.partIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+      )
+    </if>
+  </sql>
   <select id="allowance" resultType="java.math.BigDecimal">SELECT code_val FROM tb_sy_code WHERE code_grp_id='ALWNC' AND code=#{code} AND use_yn='Y' AND del_yn='N'</select>
   <select id="reason" resultType="string">SELECT code_nm FROM tb_sy_code WHERE code_grp_id='LOSE_RSN' AND code=#{code} AND use_yn='Y' AND del_yn='N'</select>
   <select id="assignments" resultType="com.sicost.projectsops.ProjectStatusDtos$Assignment">

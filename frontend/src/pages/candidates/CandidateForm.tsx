@@ -8,7 +8,7 @@ import { Dialog } from "../../shared/Dialog";
 import { UnsavedDialog } from "../../shared/UnsavedDialog";
 import { ErrorBanner } from "../../shared/Feedback";
 import { ApiError } from "../../shared/api";
-import { getProjectOptions } from "../projectsops/projectStatusApi";
+import { CandidateProjectPicker } from "./CandidateProjectPicker";
 import { ClientSelect } from "../clientsops/ClientSelect";
 import * as api from "./peopleClient";
 import { useResumeExtraction } from "../../shared/useResumeExtraction";
@@ -78,10 +78,7 @@ export function CandidateForm({
         },
   );
   const [selectedProjects, setSelectedProjects] = useState(candidate?.projects ?? []);
-  const [projectQuery, setProjectQuery] = useState("");
-  const [projectResults, setProjectResults] = useState<api.CandidateProject[]>();
-  const [searchingProjects, setSearchingProjects] = useState(false);
-  const [projectError, setProjectError] = useState("");
+  const [projectPickerOpen, setProjectPickerOpen] = useState(false);
   const [codes, setCodes] = useState<Record<string, api.CandidateCode[]>>({});
   const [error, setError] = useState<unknown>(),
     [lookupError, setLookupError] = useState<unknown>();
@@ -151,20 +148,6 @@ export function CandidateForm({
   function selectProjects(projects: api.CandidateProject[]) {
     setSelectedProjects(projects);
     change("projectIds", projects.map((project) => project.id));
-  }
-
-  async function searchProjects() {
-    if (searchingProjects) return;
-    setSearchingProjects(true);
-    setProjectError("");
-    try {
-      const result = await getProjectOptions("CANDIDATE_HISTORY", projectQuery.trim());
-      setProjectResults(result.items);
-    } catch (error) {
-      setProjectError(error instanceof Error ? error.message : "프로젝트 검색에 실패했습니다.");
-    } finally {
-      setSearchingProjects(false);
-    }
   }
 
   function options(key: string, current: string | null) {
@@ -412,65 +395,23 @@ export function CandidateForm({
             />
           )}
           {text("availableDate", "투입 가능일 *")}
-          <CodeSelect
-            label="우리 회사 협업 이력"
-            value={form.workedWithCompany ? "yes" : "no"}
-            options={[{ code: "no", name: "없음" }, { code: "yes", name: "있음" }]}
-            onChange={(value) => {
-              change("workedWithCompany", value === "yes");
-              if (value === "no") selectProjects([]);
-            }}
-            disabled={pending}
-          />
-          {form.workedWithCompany && (
-            <div className="candidate-form-wide candidate-project-search">
-              <Text
-                  label="프로젝트 검색"
-                  value={projectQuery}
-                  onChange={setProjectQuery}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-                      event.preventDefault();
-                      void searchProjects();
-                    }
-                  }}
-                  maxLength={100}
-                  disabled={pending}
-              />
-              <button type="button" disabled={pending || searchingProjects} onClick={() => void searchProjects()}>
-                {searchingProjects ? "검색 중…" : "검색"}
-              </button>
-              {projectError && <p role="alert">{projectError}</p>}
-              {fields.projectIds && <p role="alert">{fields.projectIds}</p>}
-              {projectResults?.length === 0 && <p role="status">검색 결과가 없습니다.</p>}
-              {!!projectResults?.length && (
-                <CodeSelect
-                  label="검색된 프로젝트"
-                  value=""
-                  options={projectResults.filter((project) => !selectedProjects.some((selected) => selected.id === project.id))
-                    .map((project) => ({ code: project.id, name: `${project.name} (${project.id})` }))}
-                  disabled={pending || selectedProjects.length >= 50}
-                  onChange={(id) => {
-                    const selected = projectResults.find((project) => project.id === id);
-                    if (selected) selectProjects([...selectedProjects, selected]);
-                  }}
-                />
-              )}
-              {selectedProjects.length > 0 && (
-                <ul aria-label="참여 프로젝트">
-                  {selectedProjects.map((project) => (
-                    <li key={project.id}>
-                      {project.name} ({project.id}){" "}
-                      <button type="button" disabled={pending} aria-label={`${project.name} 삭제`}
-                        onClick={() => selectProjects(selectedProjects.filter((selected) => selected.id !== project.id))}>
-                        삭제
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
+          <div className="candidate-collaboration">
+            <CodeSelect
+              label="우리 회사 협업 이력"
+              value={form.workedWithCompany ? "yes" : "no"}
+              options={[{ code: "no", name: "없음" }, { code: "yes", name: "있음" }]}
+              onChange={(value) => {
+                change("workedWithCompany", value === "yes");
+                if (value !== "yes") selectProjects([]);
+              }}
+              disabled={pending}
+            />
+            <button type="button" aria-haspopup="dialog"
+              disabled={!form.workedWithCompany || pending} onClick={() => setProjectPickerOpen(true)}
+            >프로젝트 검색</button>
+            {selectedProjects.length > 0 && <small>선택된 프로젝트 {selectedProjects.length}건</small>}
+            {fields.projectIds && <small className="sicost-field-error" role="alert">{fields.projectIds}</small>}
+          </div>
           <div className="candidate-form-wide">
             <AddressSelector
               value={form.homeAreaCode}
@@ -517,6 +458,16 @@ export function CandidateForm({
           )}
         </div>
       </Dialog>
+      {open && projectPickerOpen && (
+        <CandidateProjectPicker
+          selected={selectedProjects}
+          onClose={() => setProjectPickerOpen(false)}
+          onSelect={(projects) => {
+            if (projects !== selectedProjects) selectProjects(projects);
+            setProjectPickerOpen(false);
+          }}
+        />
+      )}
       <UnsavedDialog
         open={open && leaving}
         onContinue={() => setLeaving(false)}

@@ -58,6 +58,16 @@ public class ProjectStatusService implements org.springframework.context.Applica
         return new Options(items);
     }
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
+    public Options candidateOptions(String q,int page) {
+        users.currentUser();
+        LocalDate day = today();
+        var scope = permissions.capabilities().scope();
+        var query = new Selection("CANDIDATE_HISTORY",q,day,db(YearMonth.from(day)),scope,(page - 1L) * 10);
+        var mapper = repository.mapper();
+        long total = mapper.countOptions(query);
+        return new Options(query.offset() < total ? mapper.options(query) : List.of(),total);
+    }
+    @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
     public Preview preview(String id) {
         users.currentUser();ProjectStatusInput.id(id);LocalDate day=today();requirePre(repository.required(id),day);requireOpen(day);
         return previewValue(id,day);
