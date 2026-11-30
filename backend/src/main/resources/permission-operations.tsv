@@ -68,6 +68,7 @@ GET	/api/developers/selection	UI-02	INQ	DeveloperActionsController.getDeveloperS
 GET	/api/developers/{id}	UI-02	INQ	DeveloperController.getDeveloper
 GET	/api/developers/{id}/assignments	UI-02	INQ	DeveloperActionsController.getDeveloperAssignments
 GET	/api/developers/{id}/project-experiences	UI-02	INQ	DeveloperExperienceController.get
+GET	/api/developers/{id}/project-experiences/template	UI-02	DNLD	DeveloperExperienceController.template
 GET	/api/developers/{id}/states	UI-02	INQ	DeveloperStateController.getDeveloperStates
 GET	/api/excel/B1/template	UI-02	DNLD	B1Controller.getB1Template
 GET	/api/excel/B2/template	UI-10	DNLD	FinancialImportController.getB2Template
@@ -217,6 +218,8 @@ POST	/api/developers	UI-02	REG	DeveloperController.createDeveloper
 POST	/api/developers/bulk-status	UI-02	UPD	DeveloperActionsController.saveDeveloperBulkStatus
 POST	/api/developers/{id}/states	UI-02	REG	DeveloperStateController.createDeveloperState
 POST	/api/developers/{id}/states/{sn}/cancel	UI-02	UPD	DeveloperStateController.saveDeveloperStateCancel
+POST	/api/developers/{id}/project-experiences/upload/apply	UI-02	UPLD	DeveloperExperienceController.applyUpload
+POST	/api/developers/{id}/project-experiences/upload/validate	UI-02	UPLD	DeveloperExperienceController.validateUpload
 POST	/api/excel/B1/apply	UI-02	UPLD	B1Controller.createB1Apply
 POST	/api/excel/B1/validate	UI-02	UPLD	B1Controller.createB1Validation
 POST	/api/excel/B2/apply	UI-10	UPLD	FinancialImportController.saveB2Apply

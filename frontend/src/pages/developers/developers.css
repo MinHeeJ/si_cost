@@ -174,17 +174,20 @@
   justify-content: flex-end;
   flex-wrap: wrap;
 }
-.developer-experience-row {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
-  align-items: end;
-  gap: 8px;
-  margin: 0 0 12px;
-  padding: 12px;
-  border: 1px solid var(--sicost-border, #dfe3e8);
-  border-radius: 6px;
+.developer-experience-edit {
+  margin-block-end: 12px;
 }
-.developer-experience-row button {
-  justify-self: end;
+.developer-experience-edit input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 80px;
+}
+.developer-experience-edit input[required] {
+  min-inline-size: 124px;
+}
+.developer-experience-edit input[type="date"] {
+  min-inline-size: 132px;
+}
+.developer-experience-edit td:last-child button {
+  white-space: nowrap;
 }

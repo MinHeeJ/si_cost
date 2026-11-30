@@ -7,6 +7,7 @@ export type UploadIssuesPanelProps = {
   uploadId: number | string;
   initialPage: api.UploadIssuesPage;
   disabled?: boolean;
+  inline?: boolean;
   screenId?: string;
 };
 // SCR-UI-15: readonly saved diagnostics inside the existing B7 dialog, never a new route.
@@ -14,6 +15,7 @@ export function UploadIssuesPanel({
   uploadId,
   initialPage,
   disabled = false,
+  inline = false,
   screenId = "UI-15",
 }: UploadIssuesPanelProps) {
   const [result, setResult] = useState(initialPage);
@@ -102,56 +104,60 @@ export function UploadIssuesPanel({
       data-screen-id={screenId}
       aria-label="검사 문제"
     >
-      <div className="upload-issues-toolbar">
-        <label>
-          유형{" "}
-          <select
-            data-testid="upload-issues-severity"
-            aria-label="문제 유형"
-            value={severity}
-            disabled={pending}
-            onChange={(event) =>
-              void load({
-                severity: event.target.value as api.Severity,
-                page: 1,
-                size: result.size,
-              })
-            }
-          >
-            <option value="">전체</option>
-            <option value="ERR">오류 (ERR)</option>
-            <option value="WARN">경고 (WARN)</option>
-          </select>
-        </label>
-        <button
-          type="button"
-          data-testid="upload-issues-download"
-          disabled={pending || Boolean(error)}
-          onClick={() => void download()}
-        >
-          {downloading ? "파일 생성 중…" : "현재 severity 전체 문제 다운로드"}
-        </button>
-      </div>
-      <p className="upload-issues-info">
-        현재 선택한 유형의 모든 저장 문제와 파일 경고를 내려받습니다. 현재
-        페이지에 한정하지 않습니다. 계좌는 [비공개]로 표시합니다.
-      </p>
-      {downloadError && (
-        <p role="alert">
-          {downloadError} 자동 재시도하지 않습니다. 다운로드 버튼으로 다시
-          시도해 주세요.
-        </p>
+      {!inline && (
+        <>
+          <div className="upload-issues-toolbar">
+            <label>
+              유형{" "}
+              <select
+                data-testid="upload-issues-severity"
+                aria-label="문제 유형"
+                value={severity}
+                disabled={pending}
+                onChange={(event) =>
+                  void load({
+                    severity: event.target.value as api.Severity,
+                    page: 1,
+                    size: result.size,
+                  })
+                }
+              >
+                <option value="">전체</option>
+                <option value="ERR">오류 (ERR)</option>
+                <option value="WARN">경고 (WARN)</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              data-testid="upload-issues-download"
+              disabled={pending || Boolean(error)}
+              onClick={() => void download()}
+            >
+              {downloading ? "파일 생성 중…" : "현재 severity 전체 문제 다운로드"}
+            </button>
+          </div>
+          <p className="upload-issues-info">
+            현재 선택한 유형의 모든 저장 문제와 파일 경고를 내려받습니다. 현재
+            페이지에 한정하지 않습니다. 계좌는 [비공개]로 표시합니다.
+          </p>
+          {downloadError && (
+            <p role="alert">
+              {downloadError} 자동 재시도하지 않습니다. 다운로드 버튼으로 다시
+              시도해 주세요.
+            </p>
+          )}
+          {notice && <p role="status">{notice}</p>}
+        </>
       )}
-      {notice && <p role="status">{notice}</p>}
       <DataTable
         rows={result.items}
         rowKey={(issue) => issue.sequence}
         loading={loading}
         error={error}
         onRetry={() => void load(target)}
-        page={result.page}
+        page={inline ? undefined : result.page}
         size={result.size}
-        total={result.total}
+        total={inline ? undefined : result.total}
         onPageChange={(page) => {
           if (!pending) void load({ severity, page, size: result.size });
         }}
