@@ -898,7 +898,7 @@ describe("공식 진입점 합성", () => {
     expect(recommendations.requestTargetRecommendation).toHaveBeenCalledOnce();
   });
   // 앱 셸의 다단계 상호작용은 통합 실행 부하에서 5초를 넘을 수 있어 이 시나리오만 여유를 둔다.
-  it("UI-30은 현재 자리와 원래 revision으로 행동하고 조회 실패 뒤 GET만 재시도한다", async () => {
+  it("UI-30은 현재 자리와 원래 revision으로 행동하고 가배정 후 후보 재조회 실패 시 저장을 반복하지 않는다", async () => {
     open("/UI-30");
     await screen.findByTestId("recommendation-candidates");
     expect(
@@ -915,8 +915,8 @@ describe("공식 진입점 합성", () => {
       target: { value: "2027-01" },
     });
     vi.mocked(
-      recommendations.getRecommendationHistorySnapshot,
-    ).mockRejectedValueOnce(new Error("사본 조회 실패"));
+      recommendations.getWorkforceRecommendationTargets,
+    ).mockRejectedValueOnce(new Error("가배정 자리 조회 실패"));
     await userEvent.click(screen.getByTestId("recommendation-assign-1"));
     await screen.findByText("저장됐지만 다시 불러오지 못했습니다");
     expect(
@@ -931,13 +931,18 @@ describe("공식 진입점 합성", () => {
     await userEvent.click(screen.getByTestId("recommendation-refresh"));
     await waitFor(() =>
       expect(
-        recommendations.getRecommendationHistorySnapshot,
-      ).toHaveBeenCalledTimes(2),
+        recommendations.getWorkforceRecommendationTargets,
+      ).toHaveBeenCalledTimes(3),
     );
     expect(
       recommendationActions.createWorkforceRecommendationTentativeAssignment,
     ).toHaveBeenCalledOnce();
-    expect(recommendations.requestTargetRecommendation).toHaveBeenCalledOnce();
+    expect(recommendations.requestTargetRecommendation).toHaveBeenCalledTimes(2);
+    expect(recommendations.requestTargetRecommendation).toHaveBeenLastCalledWith(
+      expect.objectContaining({ needSn: "19", startMonth: "2026-11" }),
+      expect.any(AbortSignal),
+    );
+    expect(recommendations.getRecommendationHistorySnapshot).not.toHaveBeenCalled();
     expect(screen.getByTestId("recommendation-card-1")).toHaveTextContent(
       "2026-11",
     );
