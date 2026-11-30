@@ -41,6 +41,30 @@ class PermissionServiceTest {
         when(mapper.roles("real-user")).thenReturn(List.of(new PermissionMapper.Role("FIN","ALL","Y")));
         assertThat(projection.publicView("UI-03",source.deepCopy()).path("knownLaborAllocated").asText()).isEqualTo("7312345");
     }
+    @Test void financeAndAdministratorCanPlanInScopeWhilePmMustBeAssigned() {
+        when(mapper.projects("real-user")).thenReturn(List.of("P-OWN"));
+        for (String role : List.of("ADMIN", "FIN")) {
+            when(mapper.roles("real-user")).thenReturn(List.of(new PermissionMapper.Role(role, "ALL", "Y")));
+            assertThatCode(() -> policy.requireProjectPlanner("P-OTHER")).doesNotThrowAnyException();
+        }
+
+        when(mapper.roles("real-user")).thenReturn(List.of(new PermissionMapper.Role("FIN", "PART", "Y")));
+        when(mapper.parts("real-user", "202611")).thenReturn(List.of("PART-1"));
+        when(mapper.projectPart("P-IN", "202611")).thenReturn("PART-1");
+        assertThatCode(() -> policy.requireProjectPlanner("P-IN")).doesNotThrowAnyException();
+        assertThatThrownBy(() -> policy.requireProjectPlanner("P-OTHER"))
+            .isInstanceOfSatisfying(ApiException.class, error -> assertThat(error.status()).isEqualTo(404));
+
+        when(mapper.roles("real-user")).thenReturn(List.of(new PermissionMapper.Role("PM", "ALL", "N")));
+        assertThatCode(() -> policy.requireProjectPlanner("P-OWN")).doesNotThrowAnyException();
+        assertThatThrownBy(() -> policy.requireProjectPlanner("P-OTHER"))
+            .isInstanceOfSatisfying(ApiException.class, error -> assertThat(error.status()).isEqualTo(403));
+
+        when(mapper.roles("real-user")).thenReturn(List.of(new PermissionMapper.Role("SALES_LDR", "ALL", "N")));
+        assertThatThrownBy(() -> policy.requireProjectPlanner("P-OWN"))
+            .isInstanceOfSatisfying(ApiException.class, error -> assertThat(error.status()).isEqualTo(403));
+    }
+
     @Test void administratorAndAllDoNotInventAMissingMenuGrant() {
         when(mapper.roles("real-user")).thenReturn(List.of(new PermissionMapper.Role("ADMIN","ALL","Y")));
         assertThat(policy.capabilities().screens()).isEmpty();assertThat(policy.allows("UI-23","UPD")).isFalse();assertThatThrownBy(()->policy.require("UI-23","INQ")).isInstanceOf(ApiException.class);

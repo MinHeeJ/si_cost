@@ -125,7 +125,10 @@ public class PermissionService {
         if("VNDR".equals(type) || "BOTH".equals(type) || "VNDR".equals(existing) || "BOTH".equals(existing))requireRole("ADMIN","FIN");
         else requireRole("ADMIN","FIN","SALES_LDR");
     }
-    public void requireProjectPlanner(String id) {requireCurrentProject(id);if(!hasRole("ADMIN") && !(hasRole("PM") && mapper.projects(userId()).contains(id)))throw denied();}
+    public void requireProjectPlanner(String id) {
+        requireCurrentProject(id);
+        if (!hasRole("ADMIN") && !hasRole("FIN") && !(hasRole("PM") && mapper.projects(userId()).contains(id))) throw denied();
+    }
     public String requireUpload(String id,String action) {
         if(id==null || !id.matches("[1-9][0-9]{0,11}"))throw com.sicost.common.validation.InputValidator.invalid("uploadId");
         var upload=mapper.upload(id);
