@@ -277,8 +277,7 @@ export function DeveloperForm({
         permission={{ screen: "UI-02", action: developer ? "UPD" : "REG" }}
         wide
         fullPage
-        compactPageHeader={!developer}
-        fullPageBreadcrumb="기준정보 › 개발자 풀"
+        compactPageHeader
         noValidate
         title={developer ? "개발자 수정" : "개발자 등록"}
         pending={pending}

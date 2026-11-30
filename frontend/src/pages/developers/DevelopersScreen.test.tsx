@@ -295,12 +295,22 @@ it("dirty 취소 계속 작성은 입력 보존과 서버 요청0", async () => 
   expect(close).not.toHaveBeenCalled();
   expect(api.createDeveloper).not.toHaveBeenCalled();
 });
-it("등록 상단에는 제목과 목록만 표시하고 미저장 확인 후 닫는다", async () => {
+it.each([
+  { title: "개발자 등록", existing: undefined },
+  { title: "개발자 수정", existing: developer },
+])("$title 상단에는 제목과 목록만 표시하고 미저장 확인 후 닫는다", async ({ title, existing }) => {
   const close = vi.fn();
-  render(<DeveloperForm onClose={close} onSaved={vi.fn()} />);
-  await fill();
-  const dialog = screen.getByRole("dialog", { name: "개발자 등록" });
-  const heading = within(dialog).getByRole("heading", { name: "개발자 등록" });
+  render(<DeveloperForm developer={existing} onClose={close} onSaved={vi.fn()} />);
+  if (existing) {
+    await ready();
+    fireEvent.change(screen.getByTestId("developer-name-input"), {
+      target: { value: "수정 이름" },
+    });
+  } else {
+    await fill();
+  }
+  const dialog = screen.getByRole("dialog", { name: title });
+  const heading = within(dialog).getByRole("heading", { name: title });
   const header = within(heading.closest("header")!);
   expect(header.getAllByRole("button")).toHaveLength(1);
   expect(header.queryByText("UI-02")).not.toBeInTheDocument();
