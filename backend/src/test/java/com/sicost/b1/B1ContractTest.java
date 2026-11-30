@@ -13,6 +13,8 @@ import java.math.BigDecimal;
 import java.security.MessageDigest;
 import java.time.*;
 import java.util.*;
+import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -102,7 +104,13 @@ class B1ContractTest {
         var response=mvc.perform(get("/api/excel/B1/template")).andExpect(status().isOk()).andExpect(content().contentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).andReturn().getResponse();
         try(var book=new XSSFWorkbook(new ByteArrayInputStream(response.getContentAsByteArray()))) {
             var sheet=book.getSheetAt(0);assertThat(sheet.getPhysicalNumberOfRows()).isEqualTo(1);assertThat(sheet.getRow(0).getLastCellNum()).isEqualTo((short)7);
-            for(int i=0;i<7;i++)assertThat(sheet.getRow(0).getCell(i).getStringCellValue()).isEqualTo(B1ImportDefinition.HEADERS.get(i)+(i==0?"*":""));
+            for (int i = 0; i < 7; i++) {
+                var cell = sheet.getRow(0).getCell(i);
+                assertThat(cell.getStringCellValue()).isEqualTo(B1ImportDefinition.HEADERS.get(i) + (i == 0 ? "*" : ""));
+                assertThat(sheet.getColumnWidth(i)).isEqualTo(sheet.getDefaultColumnWidth() * 2 * 256);
+                assertThat(cell.getCellStyle().getFillForegroundColor()).isEqualTo(IndexedColors.LIGHT_CORNFLOWER_BLUE.getIndex());
+                assertThat(cell.getCellStyle().getFillPattern()).isEqualTo(FillPatternType.SOLID_FOREGROUND);
+            }
             assertThat(book.getSheet("입력안내")).isNotNull();assertThat(book.getSheet("다운로드정보").getRow(0).getCell(1).getStringCellValue()).isEqualTo("admin");
         }
         verify(logs).append(argThat(e->e.action().equals("DNLD")&&e.screenId().equals("UI-02")&&e.count()==0),any());verifyNoInteractions(mapper,repository,payroll);
