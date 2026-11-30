@@ -72,6 +72,12 @@ button.project-unassigned:hover {
   > .sicost-titlebar {
   display: none;
 }
+.sicost-screen[data-screen-id="SCR-UI-01"]:has(.projects-screen[data-distribution-open])
+  > .sicost-titlebar,
+.sicost-screen[data-screen-id="SCR-UI-01"]:has(.projects-screen[data-distribution-open])
+  > .sicost-screen-content > .sicost-period-row {
+  display: none;
+}
 .project-form-dialog .sicost-form-page > .sicost-form-heading {
   padding: 0 0 16px;
 }

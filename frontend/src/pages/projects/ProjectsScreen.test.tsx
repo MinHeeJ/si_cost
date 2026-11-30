@@ -444,10 +444,12 @@ it("TK distribution replaces list region and back restores filters without route
     screen.getByTestId(`project-distribution-${project.id.toLowerCase()}`),
   );
   expect(screen.queryByTestId("project-filter-form")).not.toBeInTheDocument();
+  expect(screen.getByTestId("projects-screen")).toHaveAttribute("data-distribution-open");
   expect(
     await screen.findByTestId("distribution-project-header"),
   ).toHaveTextContent(project.id);
   await userEvent.click(screen.getByText("목록"));
+  expect(screen.getByTestId("projects-screen")).not.toHaveAttribute("data-distribution-open");
   expect(screen.getByTestId("project-filter-form")).toBeInTheDocument();
 });
 it("detail distribution button opens the same server PLAN table as the list entry", async () => {

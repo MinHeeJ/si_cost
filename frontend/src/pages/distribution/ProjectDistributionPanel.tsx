@@ -2,6 +2,9 @@ import { ScreenLoading } from "../../shared/ScreenLoading";
 import { useEffect, useRef, useState } from "react";
 import { DataTable } from "../../shared/DataTable";
 import { ErrorBanner, StatusBadge, type Tone } from "../../shared/Feedback";
+import { FormPageHeader } from "../../shared/FormPage";
+import { HelpTooltip } from "../../shared/HelpTooltip";
+import { KpiItem, KpiStrip, SectionCard } from "../../shared/Surface";
 import { ApiError } from "../../shared/api";
 import { formatDateTime } from "../../shared/format";
 import {
@@ -136,120 +139,148 @@ export function ProjectDistributionPanel({
       data-screen-id="SCR-UI-01"
       aria-busy={loading}
     >
-      <header className="distribution-toolbar">
-        <div className="distribution-actions">
-          <button
-            type="button"
-            data-testid="distribution-back"
-            onClick={onBack}
-          >
+      <FormPageHeader
+        title="턴키 배분표"
+        topSpacing
+        actions={
+          <button type="button" data-testid="distribution-back" onClick={onBack}>
             목록
           </button>
-          <h1>턴키 배분표</h1>
-        </div>
-        <div className="distribution-actions distribution-desktop-actions">
-          <button
-            type="button"
-            data-testid="distribution-template"
-            disabled={pending || loading || !header}
-            onClick={() =>
-              void download(() => api.downloadDistributionTemplate(projectId))
-            }
-          >
-            양식 받기
-          </button>
-          <button
-            type="button"
-            data-testid="distribution-upload"
-            className="sicost-primary"
-            disabled={pending || loading || !header || locked}
-            onClick={() =>
-              header &&
-              onUpload({
-                projectId,
-                step,
-                expectedRevision: header.revision,
-                onApplied: () => setReload((value) => value + 1),
-              })
-            }
-          >
-            엑셀 업로드
-          </button>
-        </div>
-      </header>
+        }
+      />
       {loading && <ScreenLoading message="불러오는 중입니다." />}
       {Boolean(error) && banner(error, () => setReload((value) => value + 1))}
       {Boolean(actionError) && banner(actionError)}
       {header && (
-        <>
-          <div
-            className="distribution-project"
-            data-testid="distribution-project-header"
-          >
-            <strong>
-              {header.project.id} · {header.project.name}
-            </strong>
-            <span>고객사 {customerName ?? "–"}</span>
-            <span>
-              계약금액 {money(header.project.contractAmount)} {unit}
+        <SectionCard
+          className="distribution-project"
+          testId="distribution-project-header"
+          title={
+            <span className="distribution-project-title">
+              {header.project.name}
+              <small>{header.project.id}</small>
             </span>
-            <span>
-              {header.project.startDate} ~ {header.project.endDate}
-            </span>
+          }
+          actions={
             <StatusBadge tone={statuses[header.project.status].tone}>
               {statuses[header.project.status].label}
             </StatusBadge>
-          </div>
-          {locked && (
-            <p className="sicost-banner sicost-tone-lock">
-              조회 전용입니다. 배분표를 열람할 수 있습니다.
-            </p>
-          )}
-          <div className="distribution-toolbar">
-            <p>
-              계산에 쓰는 단계{" "}
-              <StatusBadge tone={step ? "info" : "neutral"}>
-                {step ? <CodeName group="DSTRB_STEP" value={step} /> : "미등록"}
-              </StatusBadge>{" "}
-              · 저장된 표 전체 기준{" "}
-              {["PLAN", "CTRT", "EST"]
-                .map((value) => codeName("DSTRB_STEP", value))
-                .join(" > ")}
-            </p>
-          </div>
-          {comparison && (
-            <div
-              className={`sicost-banner ${comparison.warnings.length ? "sicost-tone-warn" : "sicost-tone-ok"}`}
-              data-testid="distribution-comparison-banner"
-            >
-              <span>
-                계산표 총액 {money(comparison.totalAmount)} {unit} · 계약{" "}
-                {money(comparison.contractAmount)} {unit} · 차이{" "}
-                {money(comparison.differenceAmount)} {unit} · 불일치{" "}
-                {comparison.mismatchCount}건
-              </span>
-              {comparison.warnings.map((warning, index) => (
-                <span data-testid={`distribution-warning-${index}`} key={index}>
-                  {warning}
-                </span>
-              ))}
+          }
+        >
+          <dl className="distribution-project-details">
+            <div>
+              <dt>고객사</dt>
+              <dd>{customerName ?? "–"}</dd>
             </div>
-          )}
-          <div
-            id="distribution-stage-panel"
-            role="region"
-            data-testid="distribution-stage-panel"
-            aria-label={`${codeName("DSTRB_STEP", step)} 배분표`}
-          >
-            {data ? (
-              <MonthlyMatrixTable data={data} amountUnit={unit} />
-            ) : (
-              <p>이 단계에 등록된 배분표가 없습니다.</p>
-            )}
+            <div>
+              <dt>계약금액</dt>
+              <dd>
+                {money(header.project.contractAmount)}
+                {header.project.contractAmount !== null && ` ${unit}`}
+              </dd>
+            </div>
+            <div>
+              <dt>계약기간</dt>
+              <dd>{header.project.startDate} ~ {header.project.endDate}</dd>
+            </div>
+            <div>
+              <dt>
+                계산에 쓰는 단계{" "}
+                <HelpTooltip label="계산에 쓰는 단계" iconOnly>
+                  저장된 배분표 중{" "}
+                  {["PLAN", "CTRT", "EST"]
+                    .map((value) => codeName("DSTRB_STEP", value))
+                    .join(" → ")}{" "}
+                  순으로 먼저 등록된 단계를 사용합니다.
+                </HelpTooltip>
+              </dt>
+              <dd>
+                <StatusBadge tone={step ? "info" : "neutral"}>
+                  {step ? <CodeName group="DSTRB_STEP" value={step} /> : "미등록"}
+                </StatusBadge>
+              </dd>
+            </div>
+          </dl>
+        </SectionCard>
+      )}
+      {header && locked && (
+        <p className="sicost-banner sicost-tone-lock">조회 전용입니다.</p>
+      )}
+      {comparison && (
+        <KpiStrip as="section" label="배분표 비교 요약" data-testid="distribution-comparison-banner">
+          <KpiItem label="계산표 총액" value={money(comparison.totalAmount)} unit={unit} />
+          <KpiItem label="계약금액과 차이" value={money(comparison.differenceAmount)} unit={unit} />
+          <KpiItem label="불일치" value={comparison.mismatchCount} unit="건" />
+        </KpiStrip>
+      )}
+      {comparison && comparison.warnings.length > 0 && (
+        <section className="distribution-warnings" aria-label="확인할 항목">
+          <h2>확인할 항목</h2>
+          <ul>
+            {comparison.warnings.map((warning, index) => (
+              <li data-testid={`distribution-warning-${index}`} key={index}>
+                {warning}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <SectionCard
+        title="배분표"
+        actions={
+          <div className="distribution-actions distribution-desktop-actions">
+            <button
+              type="button"
+              data-testid="distribution-template"
+              disabled={pending || loading || !header}
+              onClick={() =>
+                void download(() => api.downloadDistributionTemplate(projectId))
+              }
+            >
+              양식 받기
+            </button>
+            <button
+              type="button"
+              data-testid="distribution-upload"
+              className="sicost-primary"
+              disabled={pending || loading || !header || locked}
+              onClick={() =>
+                header &&
+                onUpload({
+                  projectId,
+                  step,
+                  expectedRevision: header.revision,
+                  onApplied: () => setReload((value) => value + 1),
+                })
+              }
+            >
+              엑셀 업로드
+            </button>
           </div>
-          <p className="distribution-help">
-            직접 셀 수정·행 추가·삭제 없이 재업로드로만 변경합니다.
-          </p>
+        }
+      >
+        {header && (
+          <>
+            <div
+              id="distribution-stage-panel"
+              role="region"
+              data-testid="distribution-stage-panel"
+              aria-label={step ? `${codeName("DSTRB_STEP", step)} 배분표` : "배분표"}
+            >
+              {data ? (
+                <MonthlyMatrixTable data={data} amountUnit={unit} />
+              ) : (
+                <p>등록된 배분표가 없습니다.</p>
+              )}
+            </div>
+            {data && !locked && (
+              <p className="distribution-help">배분표는 엑셀을 다시 올려 변경할 수 있습니다.</p>
+            )}
+          </>
+        )}
+      </SectionCard>
+      {header && (
+        <>
           <h2>배정·배분표 불일치 {comparison?.mismatchCount ?? 0}건</h2>
           <DataTable
             rows={comparison?.items ?? []}

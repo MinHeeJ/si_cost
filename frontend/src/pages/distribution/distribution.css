@@ -2,27 +2,66 @@
   display: grid;
   gap: 20px;
   min-width: 0;
-  padding: 24px;
 }
-.distribution-toolbar,
+
 .distribution-actions,
-.distribution-project,
-.distribution-summary {
+.distribution-summary,
+.distribution-project-title {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   flex-wrap: wrap;
 }
-.distribution-toolbar {
-  justify-content: space-between;
+
+.distribution-project-title small {
+  color: var(--text-sub);
+  font-size: 13px;
+  font-weight: 600;
 }
-.distribution-project {
-  padding: 16px;
-  border: 0;
-  box-shadow: var(--e1);
-  border-radius: 10px;
+
+.distribution-project-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 16px 24px;
+  margin: 0;
+}
+
+.distribution-project-details dt {
+  color: var(--text-sub);
+  font-size: 13px;
+}
+
+.distribution-project-details dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.distribution-warnings {
   background: var(--surface);
+  border-inline-start: 3px solid var(--warn);
+  border-radius: 8px;
+  box-shadow: var(--e1);
+  padding: 14px 18px;
 }
+
+.distribution-warnings h2 {
+  margin: 0;
+  color: var(--warn);
+  font-size: 14px;
+}
+
+.distribution-warnings ul {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding-inline-start: 20px;
+}
+
+.distribution-warnings li::marker {
+  color: var(--warn);
+}
+
 .distribution-tabs {
   display: flex;
   align-items: center;
@@ -97,9 +136,6 @@
   padding: 0 10px;
 }
 @media (max-width: 767px) {
-  .distribution-panel {
-    padding: 16px;
-  }
   .distribution-desktop-actions {
     display: none;
   }
