@@ -19,10 +19,14 @@ public class CandidateService {
     private final ChangeHistoryWriter history;
     private final MasterIdService ids;
     private final AddressService addresses;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.sicost.permission.PermissionService permissions;
     public CandidateService(CandidateRepository repository,CandidateQueryService queries,CandidateRevisionService revisions,ChangeHistoryWriter history,MasterIdService ids,AddressService addresses){this.repository=repository;this.queries=queries;this.revisions=revisions;this.history=history;this.ids=ids;this.addresses=addresses;}
     public JsonNode create(Save input){return repository.write(()->{
         String actor=repository.actor();Map<String,Object> row=new LinkedHashMap<>(input.values());validate(row,null);metadata(row,null,actor);
+        List<String> projects = projectSelection(row, false, List.of());
         String id=ids.nextCandidateId();row.put("id",id);one(repository.mapper().insert(row));
+        for (String project : projects) one(repository.mapper().insertProject(id,project));
         replaceSkills(row,skills(row));event(row,"BEFORE","등록");
         append(id,"NEW","등록",null,id);repository.committed();
         return queries.tree(Map.of("id",id,"warnings",input.warnings()));
@@ -32,17 +36,53 @@ public class CandidateService {
         if(!Objects.equals(actual,input.expectedRevision()))throw new ApiException(409,"STALE_WRITE","다른 작업에서 변경되었습니다. 다시 조회해 주세요.");
         Map<String,Object> old=queries.required(id),row=new LinkedHashMap<>(input.values());row.put("id",id);
         validate(row,old);metadata(row,old,actor);
+        boolean priorCollaboration=Boolean.TRUE.equals(old.get("workedWithCompany"));
+        List<String> priorProjects=priorCollaboration ? repository.mapper().projects(id).stream()
+            .map(project -> project.get("id").toString()).sorted().toList() : List.of();
+        List<String> projects=projectSelection(row,priorCollaboration,priorProjects);
+        boolean collaborationChanged=priorCollaboration!=Boolean.TRUE.equals(row.get("workedWithCompany"));
+        boolean projectChanged=!priorProjects.equals(projects);
         List<String> fields=List.of("name","employeeType","companyId","phone","email","consent","jobCode","subJobCode","gradeCode","homeAreaCode","homeAddress","desiredRate","availableDate","sourceCode","memo");
         List<String> changed=fields.stream().filter(k->!same(old.get(k),row.get(k))).toList();
         List<String> before=repository.mapper().skills(id),after=skills(row);boolean skillChanged=!before.equals(after);
-        if(changed.isEmpty()&&!skillChanged)return queries.tree(Map.of("changed",false));
+        if(changed.isEmpty()&&!skillChanged&&!collaborationChanged&&!projectChanged)return queries.tree(Map.of("changed",false));
         int serial=PeopleInputPolicy.nextSerial(repository.mapper().greatestSerial(id));
         one(repository.mapper().update(row));
+        if (collaborationChanged) append(id,"UPD","협업 이력",priorCollaboration?"있음":"없음",
+            Boolean.TRUE.equals(row.get("workedWithCompany"))?"있음":"없음");
+        if (projectChanged) {
+            repository.mapper().deleteProjects(id);
+            for (String project : projects) one(repository.mapper().insertProject(id,project));
+            priorProjects.stream().filter(project->!projects.contains(project))
+                .forEach(project->append(id,"UPD","참여 프로젝트",project,null));
+            projects.stream().filter(project->!priorProjects.contains(project))
+                .forEach(project->append(id,"UPD","참여 프로젝트",null,project));
+        }
         if(skillChanged){replaceSkills(row,after);append(id,"UPD","보유 스킬",history.skillsJson(before),history.skillsJson(after));}
         for(String key:changed)append(id,"UPD",key.equals("phone")?"TELNO":key.equals("email")?"EMAIL_ADDR":key,Objects.toString(old.get(key),null),Objects.toString(row.get(key),null));
         row.put("sn",serial);event(row,old.get("contactStatus").toString(),"정보 수정");repository.committed();
         return queries.tree(Map.of("changed",true));
     });}
+    @SuppressWarnings("unchecked")
+    private List<String> projectSelection(Map<String,Object> row, boolean previous, List<String> priorProjects) {
+        boolean worked=(Boolean)row.getOrDefault("workedWithCompany",previous);
+        row.put("workedWithCompany",worked);
+        List<String> projects=(List<String>)row.getOrDefault("projectIds",worked?priorProjects:List.of());
+        if (!worked && !projects.isEmpty()) throw InputValidator.invalid("projectIds");
+        for (String project : projects) {
+            if (priorProjects.contains(project)) continue;
+            if (!repository.mapper().historicalProject(project,queries.today()) ||
+                    (permissions!=null && !permissions.currentProjectAllowed(project)))
+                throw InputValidator.invalid("projectIds");
+        }
+        if (worked && permissions != null && row.containsKey("projectIds")) {
+            var merged = new TreeSet<>(projects);
+            priorProjects.stream().filter(project -> !permissions.currentProjectAllowed(project)).forEach(merged::add);
+            if (merged.size()>50) throw InputValidator.invalid("projectIds");
+            return List.copyOf(merged);
+        }
+        return projects;
+    }
     private void validate(Map<String,Object> row,Map<String,Object> old) {
         for(var entry:Map.of("employeeType","EMP_TYPE","jobCode","JOB","subJobCode","JOB","gradeCode","GRADE","sourceCode","CAND_SRC").entrySet()){
             String value=(String)row.get(entry.getKey());

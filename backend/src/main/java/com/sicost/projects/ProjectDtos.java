@@ -14,9 +14,9 @@ public final class ProjectDtos {
         String originalContractAmount, String contractAmount, String budgetAmount, String teamExpenseAmount,
         String projectExpenseAmount, String budgetManual, LocalDate lossDate, String lossReason, String lossMemo, String opportunityId) {}
     public record ListRow(String id, String name, String contractType, LocalDate startDate, LocalDate endDate,
-        String contractAmount, String status, String customerName, int personCount, String partName) {}
+        String contractAmount, String status, String customerName, int personCount, String partName, Boolean contractExtended) {}
     public record ProjectListItem(String id, String name, String contractType, LocalDate startDate, LocalDate endDate,
-        String contractAmount, String status, String customerName, int personCount, String partName, Badge distribution) {}
+        String contractAmount, String status, String customerName, int personCount, String partName, Badge distribution, boolean contractExtended) {}
     public record ProjectsPage(List<ProjectListItem> items, long total, long unassignedCount, int page, int size, int year) {}
     public record ProjectPart(String effectiveMonth, String partId, String partName, String reason, String actor, boolean scheduled) {}
     public record ProjectPm(String userId, String name, int scopeSn) {}
@@ -26,7 +26,7 @@ public final class ProjectDtos {
         String actor, String registeredAt, String reason) {}
     public record ProjectDetail(Project project, String revision, String effectiveStatus, boolean readOnly,
         List<ProjectPart> parts, List<ProjectPm> pm, List<ProjectPlan> plans, List<ProjectAssignment> assignments,
-        List<ProjectHistory> history, String actualMmTotal, String directExpenseTotal) {}
+        List<ProjectHistory> history, String actualMmTotal, String directExpenseTotal, boolean contractExtended) {}
     public record ProjectDefaults(String contractAmount, String contractType, String budgetAmount, String targetMarginRate,
         String teamExpenseAmount, String projectExpenseAmount, String basisMonth, List<String> warnings) {}
     public record SaveResult(Project project, String revision, boolean changed, List<String> warnings, ProjectDefaults defaults) {}

@@ -10,6 +10,10 @@ public interface CandidateMapper {
     long count(Selection selection);
     Map<String,Object> find(String id);
     List<String> skills(String id);
+    List<Map<String,Object>> projects(String id);
+    boolean historicalProject(@Param("projectId") String projectId,@Param("today") java.time.LocalDate today);
+    int deleteProjects(String id);
+    int insertProject(@Param("id") String id,@Param("projectId") String projectId);
     Map<String,Object> labels(String id);
     com.sicost.common.validation.PeopleInputPolicy.CodeSelection code(@Param("group") String group,@Param("code") String code);
     Map<String,Object> company(String id);

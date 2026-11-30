@@ -44,6 +44,7 @@ export type ProjectListItem = Pick<
   customerName: string | null;
   personCount: number;
   partName: string | null;
+  contractExtended?: boolean;
   distribution: DistributionBadge | null;
 };
 export type ProjectPart = {
@@ -82,6 +83,7 @@ export type ProjectDetail = {
   project: Project;
   revision: string;
   effectiveStatus: ProjectStatus;
+  contractExtended?: boolean;
   readOnly: boolean;
   parts: ProjectPart[];
   pm: { userId: string; name: string; scopeSn: number }[];

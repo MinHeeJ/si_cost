@@ -143,6 +143,7 @@ public class PermissionOperationRegistry implements HandlerInterceptor {
             String screen=switch(purpose==null?"":purpose) {
                 case "ASSIGNMENT" -> "UI-12";
                 case "BILLING" -> "UI-13";
+                case "CANDIDATE_HISTORY" -> "UI-33";
                 default -> throw com.sicost.common.validation.InputValidator.invalid("purpose");
             };
             minimumInput(request,List.of(screen));return;

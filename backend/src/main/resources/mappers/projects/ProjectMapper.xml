@@ -35,7 +35,9 @@
     SELECT p.proj_id AS id,p.proj_nm AS name,p.ctrt_type_cd AS "contractType",p.ctrt_bgn_dt AS "startDate",p.ctrt_end_dt AS "endDate",
       CASE WHEN p.ctrt_type_cd='IN' THEN NULL ELSE trim_scale(p.ctrt_amt)::text END AS "contractAmount",p.effective_status AS status,
       CASE WHEN p.ctrt_type_cd='IN' THEN '(자체)' ELSE p.customer_name END AS "customerName",p.person_count AS "personCount",
-      CASE WHEN p.ctrt_type_cd='IN' THEN NULL ELSE p.part_name END AS "partName"
+      CASE WHEN p.ctrt_type_cd='IN' THEN NULL ELSE p.part_name END AS "partName",
+      EXISTS (SELECT 1 FROM tb_pj_proj_chg h WHERE h.proj_id=p.proj_id AND h.chg_item_cd='PERIOD'
+        AND h.chg_item_nm='계약 연장' AND h.chg_rsn IS NOT NULL) AS "contractExtended"
     FROM source p WHERE <include refid="filters"/> <include refid="partFilter"/>
     ORDER BY <choose>
       <when test="filter.sort == 'id'">p.proj_id</when><when test="filter.sort == 'name'">p.proj_nm</when>

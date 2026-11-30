@@ -54,7 +54,7 @@ public class PermissionService {
         boolean project=roles.stream().anyMatch(role->"PROJ".equals(role.scope()));
         String month=YearMonth.now(clock.withZone(TimeConfiguration.SEOUL)).toString().replace("-","");
         var scope=new Scope(all,part?Set.copyOf(mapper.parts(id,month)):Set.of(),project?Set.copyOf(mapper.projects(id)):Set.of());
-        Set<String> candidateFields=new HashSet<>(Set.of("id","name","employeeType","companyName","job","grade","skills","homeAddress","availableDate","contactStatus","lastContactDate","source","revision","companyId","phone","email","consent","jobCode","subJobCode","gradeCode","homeAreaCode","sourceCode","memo","consentUserId","consentDate","consentUserName","addressPath"));
+        Set<String> candidateFields=new HashSet<>(Set.of("id","name","employeeType","companyName","job","grade","skills","homeAddress","availableDate","contactStatus","lastContactDate","source","revision","companyId","phone","email","consent","jobCode","subJobCode","gradeCode","homeAreaCode","sourceCode","memo","consentUserId","consentDate","consentUserName","addressPath","workedWithCompany","projects"));
         if(candidateRate(roles))candidateFields.add("desiredRate");
         boolean sensitive=roles.stream().anyMatch(role->"Y".equals(role.sensitive()));
         Set<String> pcOnlyScreens=new HashSet<>();

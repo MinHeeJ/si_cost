@@ -346,7 +346,7 @@ export function ProjectsScreen({
           case "status":
             return (
               <StatusBadge tone={projectStatusTone[row.status]}>
-                {label("PROJ_STAT", row.status)}
+                {row.contractExtended && row.status === "ING" ? "연장" : label("PROJ_STAT", row.status)}
               </StatusBadge>
             );
           case "distribution":
@@ -692,7 +692,7 @@ export function ProjectsScreen({
                     {row.customerName ?? "–"} · {row.startDate} ~ {row.endDate}
                   </p>
                   <StatusBadge tone={projectStatusTone[row.status]}>
-                    {label("PROJ_STAT", row.status)}
+                    {row.contractExtended && row.status === "ING" ? "연장" : label("PROJ_STAT", row.status)}
                   </StatusBadge>
                   <p>
                     {projectAmount(row.contractAmount, amountUnit)} {amountUnit}{" "}

@@ -164,3 +164,20 @@
     0 1px 2px rgba(17, 24, 39, 0.1),
     0 0 0 1px rgba(17, 24, 39, 0.04);
 }
+
+.candidate-project-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+.candidate-project-search input {
+  width: 100%;
+}
+.candidate-project-search > :is(.sicost-field:nth-of-type(2), ul, p) {
+  grid-column: 1 / -1;
+}
+.candidate-project-search ul {
+  margin: 0;
+  padding-left: 20px;
+}

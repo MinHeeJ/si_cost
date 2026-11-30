@@ -96,7 +96,7 @@ export const getProjectDefaults = (
   request<ProjectDefaults>(
     `/api/projects/defaults?${new URLSearchParams({ contractAmount, contractType })}`,
   );
-export const getProjectOptions = (purpose: "ASSIGNMENT" | "BILLING", q = "") =>
+export const getProjectOptions = (purpose: "ASSIGNMENT" | "BILLING" | "CANDIDATE_HISTORY", q = "") =>
   request<{ items: ProjectOption[] }>(
     `/api/projects/options?${new URLSearchParams({ purpose, q })}`,
   );

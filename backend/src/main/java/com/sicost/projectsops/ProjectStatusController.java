@@ -21,7 +21,7 @@ public class ProjectStatusController {
     @GetMapping("/api/projects/options")
     public ApiResponse<Options> getProjectOptions(@RequestParam Map<String,String> query) {
         ProjectStatusInput.query(query,Set.of("purpose","q"));
-        return ApiResponse.ok(service.options(ProjectStatusInput.choice(query.get("purpose"),Set.of("ASSIGNMENT","BILLING"),"purpose"),
+        return ApiResponse.ok(service.options(ProjectStatusInput.choice(query.get("purpose"),Set.of("ASSIGNMENT","BILLING","CANDIDATE_HISTORY"),"purpose"),
             ProjectInputPolicy.optionalText(query.get("q"),100,"q")));
     }
     @GetMapping("/api/projects/{id}/loss-preview")

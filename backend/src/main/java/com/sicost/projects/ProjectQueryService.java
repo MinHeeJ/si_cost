@@ -30,7 +30,7 @@ public class ProjectQueryService {
         int year=ProjectInputPolicy.year(filter.year()==null?today.getYear():filter.year(),ProjectRules.cashBase(repository.defaults(month)),clock);
         Query query=new Query(filter,today,month,LocalDate.of(year,1,1),LocalDate.of(year,12,31),(long)(filter.page()-1)*filter.size());
         var items=repository.list(query).stream().map(row -> new ProjectListItem(row.id(),row.name(),row.contractType(),row.startDate(),row.endDate(),
-            row.contractAmount(),row.status(),row.customerName(),row.personCount(),row.partName(),"TK".equals(row.contractType())?distribution.badge(row.id()):null)).toList();
+            row.contractAmount(),row.status(),row.customerName(),row.personCount(),row.partName(),"TK".equals(row.contractType())?distribution.badge(row.id()):null,Boolean.TRUE.equals(row.contractExtended()))).toList();
         return new ProjectsPage(items,repository.count(query),repository.unassignedCount(query),filter.page(),filter.size(),year);
     }
     public ProjectDetail getProject(String id,boolean includeCancelled) {
@@ -38,8 +38,11 @@ public class ProjectQueryService {
         Project project=repository.required(id);
         String effective=ProjectRules.effectiveStatus(project,ProjectInputPolicy.today(clock));
         String month=YearMonth.from(ProjectInputPolicy.today(clock)).format(DateTimeFormatter.ofPattern("uuuuMM"));
+        var history = repository.history(id);
+        boolean extended = history.stream().anyMatch(h -> "PERIOD".equals(h.itemCode()) &&
+            "계약 연장".equals(h.itemName()) && h.reason()!=null);
         return new ProjectDetail(project,revisions.revision(repository.snapshot(id)),effective,"LOSE".equals(effective),
-            repository.parts(id,month),repository.pm(id),plans.getProjectPlans(id).items(),repository.assignments(id,includeCancelled),repository.history(id),
-            repository.actualMmTotal(id),repository.expenseTotal(id));
+            repository.parts(id,month),repository.pm(id),plans.getProjectPlans(id).items(),repository.assignments(id,includeCancelled),history,
+            repository.actualMmTotal(id),repository.expenseTotal(id),extended);
     }
 }

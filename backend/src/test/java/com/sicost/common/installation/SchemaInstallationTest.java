@@ -17,13 +17,13 @@ class SchemaInstallationTest {
         // The original catalog's per-column/default/key contract is still checked below.
         assertThat(db.sql.queryForList("SELECT table_name FROM information_schema.tables WHERE table_schema=? AND table_name IN ('tb_sy_automation_run','tb_sy_delivery_task') ORDER BY table_name",String.class,db.schema))
             .containsExactly("tb_sy_automation_run","tb_sy_delivery_task");
-        assertThat(db.sql.queryForObject("SELECT count(*) FROM information_schema.tables WHERE table_schema = ? AND table_name LIKE 'tb_%'", Long.class, db.schema)).isEqualTo(71);
-        assertThat(db.sql.queryForObject("SELECT count(*) FROM information_schema.columns WHERE table_schema = ? AND table_name LIKE 'tb_%'", Long.class, db.schema)).isEqualTo(884);
+        assertThat(db.sql.queryForObject("SELECT count(*) FROM information_schema.tables WHERE table_schema = ? AND table_name LIKE 'tb_%'", Long.class, db.schema)).isEqualTo(73);
+        assertThat(db.sql.queryForObject("SELECT count(*) FROM information_schema.columns WHERE table_schema = ? AND table_name LIKE 'tb_%'", Long.class, db.schema)).isEqualTo(894);
         assertThat(db.sql.queryForObject("SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=? AND c.relkind='S'", Long.class, db.schema)).isEqualTo(21);
-        for (var expected : java.util.Map.of("f",76L,"c",57L,"u",6L,"p",71L).entrySet()) {
+        for (var expected : java.util.Map.of("f",79L,"c",58L,"u",6L,"p",73L).entrySet()) {
             assertThat(db.sql.queryForObject("SELECT count(*) FROM pg_constraint c JOIN pg_namespace n ON n.oid=c.connamespace WHERE n.nspname=? AND c.contype::text=? AND c.conrelid::regclass::text NOT LIKE '%flyway%'", Long.class, db.schema, expected.getKey())).isEqualTo(expected.getValue());
         }
-        assertThat(db.sql.queryForObject("SELECT count(*) FROM pg_indexes WHERE schemaname=? AND indexname LIKE 'ix_tb_%'", Long.class, db.schema)).isEqualTo(79);
+        assertThat(db.sql.queryForObject("SELECT count(*) FROM pg_indexes WHERE schemaname=? AND indexname LIKE 'ix_tb_%'", Long.class, db.schema)).isEqualTo(80);
         JsonNode catalog = new ObjectMapper().readTree(new ClassPathResource("db/catalog.json").getInputStream());
         var tables = catalog.fields();
         while (tables.hasNext()) {

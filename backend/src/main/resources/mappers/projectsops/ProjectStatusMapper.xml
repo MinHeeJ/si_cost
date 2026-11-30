@@ -11,13 +11,17 @@
   </select>
   <select id="options" resultType="com.sicost.projectsops.ProjectStatusDtos$Option">
     SELECT p.proj_id AS "id",p.proj_nm AS "name",p.ctrt_type_cd AS "contractType",p.ctrt_bgn_dt AS "startDate",p.ctrt_end_dt AS "endDate",
-      p.ctrt_amt::text AS "contractAmount",p.proj_stat_cd AS "status",c.clnt_nm AS "customerName",
+      <choose><when test="purpose == 'CANDIDATE_HISTORY'">NULL</when><otherwise>p.ctrt_amt::text</otherwise></choose> AS "contractAmount",
+      p.proj_stat_cd AS "status",c.clnt_nm AS "customerName",
       (SELECT count(DISTINCT a.dev_id) FROM tb_pj_asgn a WHERE a.proj_id=p.proj_id AND a.asgn_stat_cd='ACT'
         AND a.input_bgn_dt &lt;= #{today} AND a.input_end_dt &gt;= #{today}) AS "personCount",
       (SELECT b.part_nm FROM tb_pj_proj_part r LEFT JOIN tb_bs_part b ON b.part_id=r.part_id
         WHERE r.proj_id=p.proj_id AND r.aply_bgn_ym &lt;= #{month} ORDER BY r.aply_bgn_ym DESC LIMIT 1) AS "partName",NULL AS "distribution"
     FROM tb_pj_proj p LEFT JOIN tb_bs_clnt c ON c.clnt_id=p.cust_clnt_id
-    WHERE p.proj_stat_cd IN ('ING','PRE') AND p.ctrt_end_dt &gt;= #{today}
+    <choose>
+      <when test="purpose == 'CANDIDATE_HISTORY'">WHERE p.proj_stat_cd IN ('ING','END') AND p.ctrt_bgn_dt &lt;= #{today}</when>
+      <otherwise>WHERE p.proj_stat_cd IN ('ING','PRE') AND p.ctrt_end_dt &gt;= #{today}</otherwise>
+    </choose>
     <if test="purpose == 'BILLING'">AND p.proj_stat_cd='ING' AND p.ctrt_type_cd&lt;&gt;'IN'</if>
     <if test="q != null">AND (strpos(p.proj_nm,#{q}) &gt; 0 OR strpos(p.proj_id,#{q}) &gt; 0 OR strpos(c.clnt_nm,#{q}) &gt; 0)</if>
     ORDER BY p.proj_nm,p.proj_id

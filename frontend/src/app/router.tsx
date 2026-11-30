@@ -578,6 +578,7 @@ const peopleColumns: Record<"developers" | "candidates", PreferenceColumn[]> = {
     { id: "contactStatus", label: "연락 상태" },
     { id: "lastContactDate", label: "최근 연락" },
     { id: "source", label: "출처" },
+    { id: "workedWithCompany", label: "우리 회사 협업 이력" },
   ],
 };
 

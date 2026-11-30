@@ -201,7 +201,7 @@ class MasterDataExportContractTest {
     void projectsDownloadAllMatchingRowsInWonWithMetadataAndAudit(String status) throws Exception {
         when(codes.codes(anyString(), eq(true))).thenReturn(List.of());
         var row = new com.sicost.projects.ProjectDtos.ProjectListItem("0001", "프로젝트", "MO",
-            LocalDate.of(2026,1,1), LocalDate.of(2026,12,31), "123456789", "ING", "고객사", 2, null, null);
+            LocalDate.of(2026,1,1), LocalDate.of(2026,12,31), "123456789", "ING", "고객사", 2, null, null, false);
         var rows = java.util.Collections.nCopies(100, row);
         when(projects.getProjects(any())).thenAnswer(call -> {
             var filter = call.getArgument(0, com.sicost.projects.ProjectDtos.Filter.class);

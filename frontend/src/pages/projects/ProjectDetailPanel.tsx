@@ -421,7 +421,7 @@ export function ProjectDetailPanel({
                       <StatusBadge
                         tone={projectStatusTone[detail.effectiveStatus]}
                       >
-                        {labels("PROJ_STAT", detail.effectiveStatus)}
+                        {detail.contractExtended && detail.effectiveStatus === "ING" ? "연장" : labels("PROJ_STAT", detail.effectiveStatus)}
                       </StatusBadge>
                     </dd>
                     <dt>특징</dt>
