@@ -88,6 +88,27 @@ class StaffingPersistenceTest {
             """,String.class)).containsExactly("ASSIGNED:O-staff1:50.00","ASSIGNED:O-staff2:50.00",
                 "PROBABILITY:O-staff1:55.00","RELEASED:O-staff1:55.00");
     }
+    @Test void winningQueuesOneCandidateMailAndLeavesTheOtherOpportunityTentative(){
+        db.sql.update("UPDATE tb_hr_dev SET email_addr='staff@example.test' WHERE dev_id='D-staff'");
+        tx.executeWithoutResult(status->selections.create(input("O-staff1")));
+        tx.executeWithoutResult(status->selections.create(input("O-staff2")));
+        tx.executeWithoutResult(status -> {
+            db.sql.update("""
+                INSERT INTO tb_pj_proj(proj_id,proj_nm,ctrt_type_cd,proj_stat_cd,ctrt_bgn_dt,ctrt_end_dt,
+                    ctrt_amt,team_exps_amt,proj_exps_amt,reg_user_id)
+                VALUES('P-staff','배정 후보 검증 프로젝트','MO','ING','2026-07-01','2026-09-30',100,0,0,?)
+                """,users.userId());
+            db.sql.update("UPDATE tb_sl_opp SET win_prbl_rt=100,proj_id='P-staff',opp_stat_cd='WIN' WHERE opp_id='O-staff1'");
+            db.sql.update("UPDATE tb_sl_tent_asgn SET tent_stat_cd='CNVT' WHERE opp_id='O-staff1'");
+        });
+        assertThat(db.sql.queryForList("""
+            SELECT event_type || ':' || opp_nm FROM tb_sl_tent_mail_outbox
+            WHERE event_type <> 'ASSIGNED' ORDER BY mail_id
+            """,String.class)).containsExactly("CANDIDATE:배정 후보 검증 프로젝트");
+        assertThat(db.sql.queryForObject("""
+            SELECT tent_stat_cd FROM tb_sl_tent_asgn WHERE opp_id='O-staff2'
+            """,String.class)).isEqualTo("ACT");
+    }
     @Test void opportunityReadRevisionIsAcceptedByTentativeWrites(){
         var sales=session.getMapper(com.sicost.salesopportunitiesops.SalesCommandMapper.class);
         var candidates=session.getMapper(AssignmentCandidateMapper.class);
