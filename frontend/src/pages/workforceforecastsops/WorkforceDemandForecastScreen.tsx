@@ -63,7 +63,8 @@ const workforceForecastGuide = (
     <div>
       <dt>월별 필요·가용 인력</dt>
       <dd>
-        진행 프로젝트의 미충원분을 보여줍니다. 영업 기회 포함을 선택하면 수주 확률 조건에 맞는 필요 인력도 더합니다.
+        기본값인 100%에서는 수주 확정 프로젝트의 미충원분을 보여줍니다.
+        100% 미만의 값을 적용하면 해당 수주 확률 이상인 영업 기회의 필요 인력도 더합니다.
         차이는 가용 인력에서 필요 인력을 뺀 값입니다. 1 MM은 한 사람이 한 달간
         풀타임으로 일하는 양입니다.
       </dd>
@@ -81,8 +82,8 @@ const workforceForecastGuide = (
 export function WorkforceDemandForecastScreen() {
   const [context, setContext] = useState<PeriodContext>();
   const [year, setYear] = useState("");
-  const [opportunityFilter, setOpportunityFilter] = useState({ include: false, minimum: "0" });
-  const [minimumDraft, setMinimumDraft] = useState("0");
+  const [minimumProbability, setMinimumProbability] = useState(100);
+  const [minimumDraft, setMinimumDraft] = useState("100");
   const [preference, setPreference] = useState<SharedPreference>();
   const [error, setError] = useState<unknown>();
   const [reload, setReload] = useState(0);
@@ -164,8 +165,8 @@ export function WorkforceDemandForecastScreen() {
               ? 13 - Number(context.currentMonth.slice(5))
               : 12,
           includeUnfilled: true,
-          includeOpportunities: opportunityFilter.include,
-          minimumWinProbability: opportunityFilter.include ? opportunityFilter.minimum : undefined,
+          includeOpportunities: minimumProbability < 100,
+          minimumWinProbability: minimumProbability < 100 ? String(minimumProbability) : undefined,
         }
       : undefined;
   return (
@@ -174,22 +175,50 @@ export function WorkforceDemandForecastScreen() {
       screenGuide={workforceForecastGuide}
       periodBar={
         currentYear && query ? (
-          <section className="sicost-period-bar" aria-label="화면 기간">
-            <div className="sicost-period-controls">
-              <PeriodSelector
-                type="YEAR"
-                label="예측 연도"
-                value={year}
-                min={currentYear}
-                max={String(Math.min(9999, Number(currentYear) + 1))}
-                disabled={pending}
-                onChange={(value) => void changeYear(value)}
-              />
-              <StatusBadge tone={isCurrentYear ? "ok" : "info"}>
-                {isCurrentYear ? "올해" : "내년·계획"}
-              </StatusBadge>
-            </div>
-          </section>
+          <>
+            <section className="sicost-period-bar" aria-label="화면 기간">
+              <div className="sicost-period-controls">
+                <PeriodSelector
+                  type="YEAR"
+                  label="예측 연도"
+                  value={year}
+                  min={currentYear}
+                  max={String(Math.min(9999, Number(currentYear) + 1))}
+                  disabled={pending}
+                  onChange={(value) => void changeYear(value)}
+                />
+                <StatusBadge tone={isCurrentYear ? "ok" : "info"}>
+                  {isCurrentYear ? "올해" : "내년·계획"}
+                </StatusBadge>
+              </div>
+            </section>
+            <form
+              className="sicost-period-bar workforce-forecast-opportunity-filter"
+              aria-label="영업 기회 수주 확률 조회"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setMinimumProbability(Number(minimumDraft));
+              }}
+            >
+              <label>
+                영업 기회 수주 확률
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  value={minimumDraft}
+                  disabled={pending}
+                  required
+                  onChange={(event) => setMinimumDraft(event.target.value)}
+                />
+                % 이상
+              </label>
+              <button className="sicost-primary" type="submit" disabled={pending}>
+                적용
+              </button>
+            </form>
+          </>
         ) : null
       }
     >
@@ -210,29 +239,6 @@ export function WorkforceDemandForecastScreen() {
         )}
         {!context && error == null && (
           <ScreenLoading message="기간을 불러오는 중입니다." />
-        )}
-        {context && query && (
-          <form className="workforce-forecast-opportunity-filter" onSubmit={(event) => {
-            event.preventDefault();
-            setOpportunityFilter({ include: true, minimum: minimumDraft || "0" });
-          }}>
-            <label>
-              <input type="checkbox" checked={opportunityFilter.include}
-                onChange={(event) => setOpportunityFilter({ include: event.target.checked, minimum: opportunityFilter.minimum })} />
-              영업 기회 포함
-            </label>
-            {opportunityFilter.include && (
-              <>
-                <label>
-                  수주 확률
-                  <input type="number" min="0" max="100" step="0.01" value={minimumDraft}
-                    onChange={(event) => setMinimumDraft(event.target.value)} />
-                  % 이상
-                </label>
-                <button type="submit">적용</button>
-              </>
-            )}
-          </form>
         )}
         {context && query && (
           <WorkforceForecastPanel
