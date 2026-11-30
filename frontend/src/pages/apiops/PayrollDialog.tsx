@@ -349,7 +349,7 @@ export function PayrollDialog({
                 disabled={!validMonth(month)}
                 onClick={() => setUpload(true)}
               >
-                파일 검사·반영
+                급여 파일 업로드
               </button>
             )}
           </SegmentedTabList>

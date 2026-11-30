@@ -404,9 +404,8 @@ it("목록을 유지하는 등록 모달과 201 관리번호 및 2초 이내 재
   await fill();
   const start = performance.now();
   await userEvent.click(screen.getByTestId("developer-form-save"));
-  expect(
-    await screen.findByText(/등록했습니다. 관리번호 K-0901/),
-  ).toBeInTheDocument();
+  const saved = await screen.findByText(/등록했습니다. 관리번호 K-0901/);
+  expect(saved.closest(".sicost-toast")).toHaveAttribute("role", "status");
   expect(performance.now() - start).toBeLessThan(2000);
   expect(api.createDeveloper).toHaveBeenCalledOnce();
   expect(api.getDeveloper).toHaveBeenCalledWith(developer.id);
@@ -423,6 +422,7 @@ it("commit후조회실패는 재저장 없이 조회만 재시도", async () => 
   await waitFor(() =>
     expect(screen.getByTestId("developer-drawer")).toBeInTheDocument(),
   );
+  expect(screen.queryByText(/저장은 완료됐지만/)).not.toBeInTheDocument();
   expect(api.createDeveloper).toHaveBeenCalledOnce();
 });
 it("상세 가격이력 토글과 스킬 주소 조회전용", async () => {
