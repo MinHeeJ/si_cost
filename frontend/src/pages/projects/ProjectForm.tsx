@@ -1,5 +1,5 @@
 import { ScreenLoading } from "../../shared/ScreenLoading";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FormPage } from "../../shared/FormPage";
 import { useOverlayLayer } from "../../shared/useOverlayLayer";
@@ -45,6 +45,7 @@ export function ProjectForm({
   onDirtyChange,
 }: Props) {
   const p = detail?.project;
+  const extensionId = useId();
   const canSave = usePermission("UI-01", p ? "UPD" : "REG");
   const [form, setForm] = useState({
     name: p?.name ?? "",
@@ -306,7 +307,7 @@ export function ProjectForm({
   const input = (
     key: Exclude<keyof typeof form, "extension">,
     label: string,
-    options: { required?: boolean; type?: string; maxLength?: number } = {},
+    options: { required?: boolean; type?: string; maxLength?: number; disabled?: boolean } = {},
   ) => (
     <Text
       key={key}
@@ -320,8 +321,8 @@ export function ProjectForm({
       onChange={(v) => change(key, v)}
       error={fields[key]}
       placeholder={key === "teamExpenseAmount" ? preview?.teamExpenseAmount ?? undefined : key === "projectExpenseAmount" ? preview?.projectExpenseAmount ?? undefined : undefined}
-      disabled={pending || Boolean(committed)}
       {...options}
+      disabled={pending || Boolean(committed) || options.disabled}
     />
   );
   const select = (
@@ -435,22 +436,22 @@ export function ProjectForm({
             {input("endDate", "계약 종료일", { required: true, type: "date" })}
             {p && p.contractType !== "TK" && (
               <div className="project-wide project-extension-fields">
-                <label>
-                  <input type="checkbox" checked={form.extension} onChange={(event) => change("extension", event.target.checked)} />
-                  계약 연장
-                </label>
-                {form.extension && (
-                  <label>
-                    연장 사유
-                    <textarea
-                      value={form.extensionReason}
-                      maxLength={300}
-                      onChange={(event) => change("extensionReason", event.target.value)}
-                      aria-invalid={Boolean(fields.extensionReason)}
+                <div className="sicost-field">
+                  <label htmlFor={extensionId}>계약 연장 여부</label>
+                  <div className="project-extension-checkbox">
+                    <input
+                      id={extensionId}
+                      type="checkbox"
+                      checked={form.extension}
+                      onChange={(event) => change("extension", event.target.checked)}
                     />
-                    {fields.extensionReason && <small role="alert">{fields.extensionReason}</small>}
-                  </label>
-                )}
+                  </div>
+                </div>
+                {input("extensionReason", "연장 사유", {
+                  required: form.extension,
+                  disabled: !form.extension,
+                  maxLength: 300,
+                })}
               </div>
             )}
             {!p ? (

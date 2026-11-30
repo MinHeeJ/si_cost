@@ -224,16 +224,25 @@ button.project-unassigned:hover {
 
 .project-extension-fields {
   display: grid;
-  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 32px;
+  align-items: start;
 }
-.project-extension-fields > label:first-child {
-  display: inline-flex;
+.project-extension-checkbox {
+  display: flex;
   align-items: center;
-  gap: 8px;
+  min-height: 38px;
 }
-.project-extension-fields > label:has(textarea) {
-  display: grid;
-  gap: 6px;
+.project-extension-checkbox input[type="checkbox"] {
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
+@media (max-width: 767px) {
+  .project-extension-fields {
+    grid-template-columns: 1fr;
+  }
 }
 .project-history-reason {
   min-width: 10rem;
