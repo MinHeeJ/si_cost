@@ -1,3 +1,4 @@
+import { FormPageHeader } from "./FormPage";
 import { ErrorBanner } from "./Feedback";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -32,6 +33,7 @@ export type DialogProps = {
   hideCancel?: boolean;
   /** Full-page editing surface using the same submit, permission and focus controller. */
   fullPage?: boolean;
+  compactPageHeader?: boolean;
   fullPageBreadcrumb?: string;
 };
 const FOCUSABLE =
@@ -62,6 +64,7 @@ export function Dialog({
   permission,
   hideCancel = false,
   fullPage = false,
+  compactPageHeader = false,
   fullPageBreadcrumb,
 }: DialogProps) {
   const granted = usePermission(
@@ -128,6 +131,19 @@ export function Dialog({
       inFlight.current = false;
     }
   };
+  const compact = fullPage && compactPageHeader;
+  const backButton = fullPage && !hideCancel && (
+    <button
+      type="button"
+      data-testid={`${testId ?? "full-page-form"}-back`}
+      disabled={pending}
+      onClick={() => {
+        if (!inFlight.current) onCancel();
+      }}
+    >
+      {compact ? "목록" : "‹ 목록"}
+    </button>
+  );
   return createPortal(
     <div
       className="sicost-scrim"
@@ -175,41 +191,41 @@ export function Dialog({
           void confirm();
         }}
       >
-        <header>
-          {fullPage && !hideCancel && (
-            <button
-              type="button"
-              data-testid={`${testId ?? "full-page-form"}-back`}
-              disabled={pending}
-              onClick={() => {
-                if (!inFlight.current) onCancel();
-              }}
-            >
-              ‹ 목록
-            </button>
-          )}
-          <div>
-            {fullPage && fullPageBreadcrumb && (
-              <p className="sicost-breadcrumb">{fullPageBreadcrumb}</p>
-            )}
-            <div
-              className={
-                titleHelp
-                  ? "sicost-dialog-title-with-help"
-                  : fullPage ? "sicost-title-row" : undefined
-              }
-            >
-              <h2 id={titleId}>{title}</h2>
-              {titleHelp}
-              {fullPage && permission && <small>{permission.screen}</small>}
+        {compact ? (
+          <FormPageHeader
+            title={title}
+            titleId={titleId}
+            topSpacing
+            actions={backButton || (readOnly && (
+              <button type="button" onClick={onCancel}>닫기</button>
+            ))}
+          />
+        ) : (
+          <header>
+            {backButton}
+            <div>
+              {fullPage && fullPageBreadcrumb && (
+                <p className="sicost-breadcrumb">{fullPageBreadcrumb}</p>
+              )}
+              <div
+                className={
+                  titleHelp
+                    ? "sicost-dialog-title-with-help"
+                    : fullPage ? "sicost-title-row" : undefined
+                }
+              >
+                <h2 id={titleId}>{title}</h2>
+                {titleHelp}
+                {fullPage && permission && <small>{permission.screen}</small>}
+              </div>
             </div>
-          </div>
-          {readOnly && (
-            <button type="button" onClick={onCancel} aria-label="닫기">
-              ×
-            </button>
-          )}
-        </header>
+            {readOnly && (
+              <button type="button" onClick={onCancel} aria-label="닫기">
+                ×
+              </button>
+            )}
+          </header>
+        )}
         {(feedback || submitError) && (
           <div className="sicost-feedback-slot">
             {feedback}

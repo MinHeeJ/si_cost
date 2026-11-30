@@ -460,7 +460,7 @@ export function ProjectsScreen({
         </>
       ) : (
         <>
-          <ScreenTitleActions>
+          <ScreenTitleActions active={active && !form}>
             <header className="project-toolbar">
               <div />
               <div className="project-actions">

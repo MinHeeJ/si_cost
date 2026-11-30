@@ -438,6 +438,7 @@ export function DeveloperPoolScreen({
     <section
       className="developers-screen"
       data-testid="developers-screen"
+      data-registering={active && form && !form.developer ? true : undefined}
       data-screen-id="SCR-UI-02"
       data-feature-id="SLICE-BASIC132-DEVELOPERS"
       hidden={!active}

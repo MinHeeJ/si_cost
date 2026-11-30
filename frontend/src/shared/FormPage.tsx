@@ -5,13 +5,17 @@ import type { ReactNode } from "react";
 export function FormPageHeader({
   title,
   actions,
+  titleId,
+  topSpacing = false,
 }: {
   title: string;
   actions: ReactNode;
+  titleId?: string;
+  topSpacing?: boolean;
 }) {
   return (
-    <header className="sicost-editor-heading">
-      <h1>{title}</h1>
+    <header className={`sicost-editor-heading${topSpacing ? " sicost-editor-heading-spaced" : ""}`}>
+      <h1 id={titleId}>{title}</h1>
       <div className="sicost-editor-heading-actions">{actions}</div>
     </header>
   );
@@ -38,7 +42,7 @@ export function FormPage({
   return (
     <section className="sicost-form-page" data-testid="people-form-page">
       {showHeader && compactHeader && (
-        <FormPageHeader title={title} actions={actions} />
+        <FormPageHeader title={title} actions={actions} topSpacing />
       )}
       {showHeader && !compactHeader && (
         <header className="developer-toolbar sicost-form-heading">

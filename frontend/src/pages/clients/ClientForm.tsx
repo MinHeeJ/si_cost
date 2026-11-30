@@ -233,6 +233,7 @@ export function ClientForm({ client, onClose, onSaved, onDirtyChange }: Props) {
       ) : (
         <FormPageHeader
           title="거래처 등록"
+          topSpacing
           actions={
             <button
               type="button"

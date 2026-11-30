@@ -862,6 +862,7 @@ it("등록 모달 뒤 목록을 유지하고 Escape 취소에서 미저장 확�
   expect(header.queryByText("UI-01")).not.toBeInTheDocument();
   expect(header.queryByRole("button", { name: /즐겨찾기/ })).not.toBeInTheDocument();
   expect(screen.getByTestId("projects-screen")).toHaveAttribute("data-registering", "true");
+  expect(screen.getByTestId("project-create")).not.toBeVisible();
   expect(screen.getByTestId("project-open-p-0042")).toBeVisible();
   expect(dialog).toContainElement(screen.getByTestId("project-form"));
   await formReady();
