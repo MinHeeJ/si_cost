@@ -477,7 +477,7 @@ export function DeveloperPoolScreen({
                   setForm({});
                 }}
               >
-                + 등록
+                등록
               </button>
             </div>
           </header>
