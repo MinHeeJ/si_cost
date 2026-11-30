@@ -415,7 +415,7 @@ export function PayrollDialog({
                       )
                     }
                   >
-                    다운로드
+                    엑셀 다운로드
                   </button>
                 )}
               </div>
@@ -533,42 +533,8 @@ export function PayrollActions({
   onDirtyChange?(dirty: boolean): void;
 }) {
   const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  const busy = useRef(false);
-  const mobile = window.matchMedia?.("(max-width: 767px)")?.matches ?? false;
-  async function template() {
-    if (busy.current) return;
-    busy.current = true;
-    setPending(true);
-    setError("");
-    try {
-      api.saveDownload(await api.getPayrollTemplate());
-    } catch (e) {
-      setError(
-        e instanceof ApiError
-          ? `${e.message} (요청 ID: ${e.body.requestId})`
-          : e instanceof Error
-            ? e.message
-            : "다운로드하지 못했습니다.",
-      );
-    } finally {
-      busy.current = false;
-      setPending(false);
-    }
-  }
   return (
     <span className="payroll-actions" data-testid="payroll-actions">
-      {!mobile && (
-        <button
-          type="button"
-          data-testid="payroll-template-open"
-          disabled={pending}
-          onClick={() => void template()}
-        >
-          급여 양식 내려받기
-        </button>
-      )}
       <button
         type="button"
         data-testid="payroll-open"
@@ -576,7 +542,6 @@ export function PayrollActions({
       >
         월별 급여
       </button>
-      {error && <span role="alert">{error}</span>}
       {open && (
         <PayrollDialog
           onClose={() => setOpen(false)}

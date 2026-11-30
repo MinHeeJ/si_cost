@@ -337,11 +337,12 @@ it("모바일은 월내역만 조회하고 업로드·다운로드를 숨긴다"
   expect(screen.queryByTestId("payroll-export")).not.toBeInTheDocument();
   expect(screen.getByText(/급여 업로드·다운로드는 PC/)).toBeInTheDocument();
 });
-it("기존 개발자/B8 버튼 보존·급여 닫기 후 필터와 호출 포커스 유지", async () => {
+it("개발자 업로드 버튼 명시·양식은 모달에 표시·급여 닫기 후 필터와 포커스 유지", async () => {
   render(<DeveloperPoolScreen />, { wrapper: MemoryRouter });
   await screen.findByText("조건에 맞는 결과가 없습니다.");
-  expect(screen.getByTestId("b8-upload-button")).toBeInTheDocument();
-  expect(screen.getByTestId("b8-template-button")).toBeInTheDocument();
+  expect(screen.getByTestId("b8-upload-button")).toHaveTextContent("개발자 등록 엑셀 업로드");
+  expect(screen.queryByTestId("b8-template-button")).not.toBeInTheDocument();
+  expect(screen.queryByTestId("payroll-template-open")).not.toBeInTheDocument();
   fireEvent.change(screen.getByTestId("developer-search-input"), {
     target: { value: "개발자조건" },
   });
@@ -349,6 +350,7 @@ it("기존 개발자/B8 버튼 보존·급여 닫기 후 필터와 호출 포커
   await userEvent.click(screen.getByTestId("payroll-open"));
   await screen.findByText(row.developerName);
   const dialog = screen.getByRole("dialog", { name: "월별 급여" });
+  expect(within(dialog).getByRole("button", { name: "급여 양식 내려받기" })).toBeVisible();
   await userEvent.click(within(dialog).getByRole("button", { name: "닫기" }));
   expect(screen.getByTestId("developer-search-input")).toHaveValue(
     "개발자조건",
