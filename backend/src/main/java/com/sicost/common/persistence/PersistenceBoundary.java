@@ -22,7 +22,7 @@ public class PersistenceBoundary implements Interceptor {
             "TB_SY_OPER_STD", "TB_SY_USER_PREF", "TB_SY_CHG_HIST", "TB_SY_USER", "TB_SY_USER_ROLE", "TB_SY_ROLE", "TB_SY_MENU", "TB_SY_ROLE_MENU_AUTH",
             "TB_BS_CLNT", "TB_BS_PART", "TB_BS_PART_STD", "TB_SY_UPLD", "TB_SY_UPLD_ERR", "TB_SY_ACCS_LOG",
             "TB_HR_DEV", "TB_HR_DEV_PRC", "TB_HR_DEV_SKILL", "TB_HR_DEV_STAT",
-            "TB_HR_CAND", "TB_HR_CAND_SKILL", "TB_HR_CAND_CNTC",
+            "TB_HR_CAND", "TB_HR_CAND_SKILL", "TB_HR_CAND_CNTC", "TB_HR_CAND_PROJ", "TB_HR_DEV_EXPERIENCE",
             "TB_PJ_PROJ", "TB_PJ_PROJ_PART", "TB_PJ_PROJ_CHG", "TB_PJ_MNPW_PLAN", "TB_PJ_TK_DSTRB",
             "TB_PJ_STEP", "TB_PJ_WEEK_MEMO", "TB_PJ_ISSUE",
             "TB_PJ_DRCT_EXPS", "TB_SY_USER_SCOPE", "TB_PJ_ASGN", "TB_PJ_ASGN_MON", "TB_PJ_ASGN_HIST", "TB_CO_MON_COST", "TB_HR_MON_PAY", "TB_BL_BILL", "TB_BL_RCPT",
@@ -30,7 +30,7 @@ public class PersistenceBoundary implements Interceptor {
             "TB_FI_CARD", "TB_FI_CARD_PAY", "TB_FI_CARD_MON", "TB_FI_XFER", "TB_FI_BIZ_PLAN", "TB_CO_MON_PL",
             "TB_CO_PART_SETL", "TB_CO_PART_SETL_DTL", "TB_SL_OPP", "TB_SL_TENT_ASGN", "TB_SL_APRV_HIST", "TB_SY_NOTI");
     private static final Set<String> DELETABLE = Set.of("TB_SY_CODE_MAP", "TB_SY_USER_PREF", "TB_SY_USER_ROLE", "TB_SY_UPLD_ERR",
-            "TB_HR_DEV_SKILL", "TB_HR_CAND_SKILL", "TB_HR_DEV_STAT",
+            "TB_HR_DEV_SKILL", "TB_HR_CAND_SKILL", "TB_HR_DEV_STAT", "TB_HR_CAND_PROJ", "TB_HR_DEV_EXPERIENCE",
             "TB_PJ_PROJ_PART", "TB_PJ_TK_DSTRB", "TB_PJ_DRCT_EXPS", "TB_SY_USER_SCOPE", "TB_PJ_ASGN_MON",
             "TB_FI_ITEM", "TB_CO_PREV_ADJ", "TB_FI_LOAN", "TB_FI_XFER", "TB_CO_PART_SETL_DTL");
     private static final Set<String> APPEND_ONLY = Set.of("TB_SY_CHG_HIST", "TB_SY_ACCS_LOG", "TB_PJ_PROJ_CHG", "TB_PJ_ASGN_HIST", "TB_SL_APRV_HIST", "TB_SY_NOTI");
@@ -170,8 +170,8 @@ public class PersistenceBoundary implements Interceptor {
             if (bounded != null && !remainder.matches("(?is)\\s+WHERE\\s+" + bounded + "\\s*")) {
                 throw new IllegalStateException("승인된 자식 범위만 삭제할 수 있습니다.");
             }
-            if (table.equals("TB_HR_DEV_SKILL") || table.equals("TB_HR_CAND_SKILL")) {
-                String key = table.equals("TB_HR_DEV_SKILL") ? "DEV_ID" : "CAND_ID";
+            if (Set.of("TB_HR_DEV_SKILL","TB_HR_CAND_SKILL","TB_HR_DEV_EXPERIENCE","TB_HR_CAND_PROJ").contains(table)) {
+                String key = table.startsWith("TB_HR_DEV_") ? "DEV_ID" : "CAND_ID";
                 if (!remainder.matches("(?is)\\s+WHERE\\s+" + key + "\\s*=\\s*\\?\\s*")) {
                     throw new IllegalStateException("한 사람의 스킬 집합만 교체할 수 있습니다.");
                 }

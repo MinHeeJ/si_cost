@@ -61,6 +61,7 @@ export type ExcelUploadDialogProps<Id extends string | number = number> = {
   description?: string;
   screenId?: string;
   onTemplate?(): Promise<void>;
+  inlineIssues?: boolean;
   readOnly?: boolean;
   readOnlyMessage?: string;
   emptyRegistrationMessage?: string;
@@ -83,6 +84,7 @@ export function ExcelUploadDialog<Id extends string | number = number>({
   description = "B7 거래처 등록 · XLSX 10MiB 이하 · 첫 시트 최대 5,000행. 검사 후 같은 파일로 전량 반영합니다.",
   screenId = "UI-15",
   onTemplate,
+  inlineIssues = false,
   readOnly = false,
   readOnlyMessage = "지난 연도는 조회만 할 수 있습니다.",
   emptyRegistrationMessage = "등록된 거래처는 없습니다.",
@@ -326,7 +328,7 @@ export function ExcelUploadDialog<Id extends string | number = number>({
           )}
           {result && (
             <p>
-              업로드 번호 {result.uploadId} ·{" "}
+              {!inlineIssues && <>업로드 번호 {result.uploadId} ·{" "}</>}
               {applied ? "반영 완료" : "검사 완료"}
             </p>
           )}
@@ -346,7 +348,9 @@ export function ExcelUploadDialog<Id extends string | number = number>({
           )}
           {error && (
             <p role="alert" className="b7-bad">
-              {error} 파일과 업로드 번호는 유지됩니다. 자동 재시도하지 않습니다.
+              {error} {inlineIssues
+                ? "선택한 파일은 유지됩니다."
+                : "파일과 업로드 번호는 유지됩니다. 자동 재시도하지 않습니다."}
             </p>
           )}
           {result && !applied && (
@@ -374,6 +378,7 @@ export function ExcelUploadDialog<Id extends string | number = number>({
                 key={result.uploadId}
                 uploadId={result.uploadId}
                 initialPage={result.issues}
+                inline={inlineIssues}
                 disabled={pending}
                 screenId={screenId}
               />
@@ -506,7 +511,9 @@ export function ExcelUploadDialog<Id extends string | number = number>({
         onCancel={() => setConfirmClose(false)}
       >
         <p>
-          검사 결과는 보존됩니다. 다시 반영하려면 같은 파일을 선택해 주세요.
+          {inlineIssues
+            ? "다시 반영하려면 파일을 선택해 다시 검사해 주세요."
+            : "검사 결과는 보존됩니다. 다시 반영하려면 같은 파일을 선택해 주세요."}
         </p>
       </Dialog>
     </>

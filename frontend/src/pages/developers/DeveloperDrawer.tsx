@@ -12,6 +12,7 @@ import {
   usePermission,
 } from "../../shared/permission/PermissionBoundary";
 import { ConfirmDialog } from "../../shared/Dialog";
+import { DeveloperProjectExperience } from "./DeveloperProjectExperience";
 import { DeveloperStatesPanel } from "../states/DeveloperStatesPanel";
 import { getPeriodContext } from "../shared/sharedApi";
 import { priceHelp } from "./DeveloperForm";
@@ -47,6 +48,7 @@ export function DeveloperDrawer({
 }) {
   const canRate = useFieldPermission("UI-02", "monthlyRate"),
     canPay = useFieldPermission("UI-02", "monthlyPay"),
+    canEmail = useFieldPermission("UI-02", "email"),
     canUpdate = usePermission("UI-02", "UPD");
   const [data, setData] = useState<api.DeveloperDetail>(),
     [error, setError] = useState<unknown>(),
@@ -191,7 +193,7 @@ export function DeveloperDrawer({
             testId="developer-detail-tabs"
             value={tab}
             onChange={(name) => navigate(() => setTab(name))}
-            tabs={["기본 정보", "투입 이력", "근무 상태 이력", "변경 이력"].map(
+            tabs={["기본 정보", "투입 이력", "근무 상태 이력", "변경 이력", "프로젝트 이력"].map(
               (name, i) => ({
                 key: name,
                 label:
@@ -208,6 +210,7 @@ export function DeveloperDrawer({
                 <dl className="developer-facts">
                   {Object.entries({
                     관리번호: data.managementNo,
+                    ...(canEmail ? { 이메일: data.email } : {}),
                     직원구분: label("EMP_TYPE", data.employeeType),
                     소속: data.companyName ?? "자사",
                     "주 직무": data.job,
@@ -316,6 +319,9 @@ export function DeveloperDrawer({
                   await onChanged?.();
                 }}
               />
+            )}
+            {tab === "프로젝트 이력" && (
+              <DeveloperProjectExperience key={id} id={id} canEdit={canUpdate} onDirtyChange={setDirty} />
             )}
             {tab === "변경 이력" && (
               <PeopleChangeHistoryTable

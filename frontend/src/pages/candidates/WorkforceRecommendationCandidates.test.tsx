@@ -561,3 +561,29 @@ it.each([
     ).toBeInTheDocument();
   },
 );
+
+it("가배정 후 추천 갱신에 실패하면 이전 결과의 저장을 막고 갱신만 재시도한다", async () => {
+  const save = vi.mocked(api.createWorkforceRecommendationTentativeAssignment);
+  save.mockResolvedValue(result("TENT"));
+  const onTentativeRefresh = vi.fn()
+    .mockRejectedValueOnce(new Error("조회 실패"))
+    .mockResolvedValueOnce(undefined);
+  render(
+    <WorkforceRecommendationCandidates
+      {...props}
+      candidates={[candidate, { ...candidate, rank: 4 }]}
+      onTentativeRefresh={onTentativeRefresh}
+    />,
+  );
+  await userEvent.click(screen.getByTestId("recommendation-assign-3"));
+  const retry = await screen.findByTestId("recommendation-refresh");
+  expect(screen.getByTestId("recommendation-assign-4")).toBeDisabled();
+  await userEvent.click(retry);
+  await waitFor(() =>
+    expect(screen.getByTestId("recommendation-assign-4")).toBeEnabled(),
+  );
+  expect(onTentativeRefresh).toHaveBeenNthCalledWith(1, "2", result("TENT").message);
+  expect(onTentativeRefresh).toHaveBeenNthCalledWith(2, "2", result("TENT").message);
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(onRefresh).not.toHaveBeenCalled();
+});

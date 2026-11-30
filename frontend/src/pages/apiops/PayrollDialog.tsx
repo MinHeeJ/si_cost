@@ -415,7 +415,7 @@ export function PayrollDialog({
                       )
                     }
                   >
-                    다운로드
+                    엑셀 다운로드
                   </button>
                 )}
               </div>

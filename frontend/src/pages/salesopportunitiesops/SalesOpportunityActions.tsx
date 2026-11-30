@@ -1,12 +1,13 @@
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { ApiError } from "../../shared/api";
 import { FeedbackNotice } from "../../shared/Feedback";
 import { SectionCard } from "../../shared/Surface";
 import { Dialog } from "../../shared/Dialog";
 import { useCommitRefresh } from "../../shared/useCommitRefresh";
-import { formatAmount, formatDecimal } from "../../shared/format";
+import { formatAmount, formatDecimal, formatRate } from "../../shared/format";
 import { SalesCommandError } from "./SalesQuotePanel";
 import * as api from "./salesCommandsApi";
 import { BusinessName } from "../../shared/BusinessName";
@@ -94,8 +95,10 @@ export function OpportunityRejectionNotice({
 export function SalesOpportunityActions({
   opportunity: o,
   refresh,
+  approvalTarget,
   showRejection = true,
 }: {
+  approvalTarget?: HTMLElement | null;
   showRejection?: boolean;
   opportunity: api.Opportunity;
   refresh(): Promise<unknown>;
@@ -114,9 +117,10 @@ export function SalesOpportunityActions({
   const [win, setWin] = useState(() => initialWin(o)),
     [stage, setStage] = useState(o.stage),
     [probability, setProbability] = useState(o.probability);
-  const { pending, message, commit } = useCommitRefresh(
+  const { pending, message, outcome, commit } = useCommitRefresh(
     "저장은 됐지만 다시 불러오지 못했습니다",
   );
+  const [approvalFeedback, setApprovalFeedback] = useState(false);
   const [projectId, setProjectId] = useState<string>();
   useEffect(() => {
     setStage(o.stage);
@@ -159,6 +163,7 @@ export function SalesOpportunityActions({
     setWin(initialWin(o));
   }
   async function execute(save: () => Promise<unknown>, close = true) {
+    setApprovalFeedback(action === "OK" || action === "REJ");
     setError(undefined);
     setFields({});
     try {
@@ -212,13 +217,11 @@ export function SalesOpportunityActions({
       false,
     );
   }
-  return (
-    <section
-      className="sales-command-actions"
-      data-testid="sales-opportunity-actions"
-    >
-      {showRejection && <OpportunityRejectionNotice opportunity={o} />}
-      {message && <p role="status">{message}</p>}
+  const feedback = (
+    <>
+      {message && outcome?.kind !== "save-failed" && (
+        <p role="status">{message}</p>
+      )}
       {message === "저장은 됐지만 다시 불러오지 못했습니다" && (
         <button
           data-testid="command-refresh-retry-button"
@@ -230,6 +233,57 @@ export function SalesOpportunityActions({
         </button>
       )}
       {error != null && !action && <SalesCommandError error={error} />}
+    </>
+  );
+  const approval = (
+    <>
+      {approvalFeedback && feedback}
+      {editable && o.approvalStatus === "WAIT" && (
+        <SectionCard
+          title="견적 승인"
+          className="sales-opportunity-approval-card"
+        >
+          <p>
+            승인 대상 이익률{" "}
+            <strong>{formatRate(o.quote.storedProfitRate)}</strong>
+            {" · "}승인 기준 {formatRate(o.quote.approvalThreshold)}
+          </p>
+          {["UNKNOWN", "INCOMPLETE"].includes(o.quote.judgement) && (
+            <p>견적 원가가 확인되면 승인하거나 반려할 수 있습니다.</p>
+          )}
+          <div className="sales-opportunity-management-buttons">
+            <button
+              type="button"
+              className="sicost-primary"
+              data-testid="approve-open-button"
+              disabled={pending || !quoteKnown}
+              onClick={() => open("OK")}
+            >
+              승인
+            </button>
+            <button
+              type="button"
+              data-testid="reject-open-button"
+              disabled={pending || !quoteKnown}
+              onClick={() => open("REJ")}
+            >
+              반려
+            </button>
+          </div>
+        </SectionCard>
+      )}
+    </>
+  );
+  return (
+    <section
+      className="sales-command-actions"
+      data-testid="sales-opportunity-actions"
+    >
+      {showRejection && <OpportunityRejectionNotice opportunity={o} />}
+      {!approvalFeedback && feedback}
+      {approvalTarget === undefined
+        ? approval
+        : approvalTarget && createPortal(approval, approvalTarget)}
       {projectId && (
         <Link
           data-testid="win-project-link"
@@ -334,31 +388,6 @@ export function SalesOpportunityActions({
               수주를 할 수 없습니다. 현재 단계는 유지됩니다.
             </p>
           )}
-          {o.approvalStatus === "WAIT" && (
-            <SectionCard
-              title="견적 승인"
-              className="sales-opportunity-management-card"
-            >
-              <div className="sales-opportunity-management-buttons">
-                <button
-                  type="button"
-                  data-testid="approve-open-button"
-                  disabled={pending || !quoteKnown}
-                  onClick={() => open("OK")}
-                >
-                  승인
-                </button>
-                <button
-                  type="button"
-                  data-testid="reject-open-button"
-                  disabled={pending || !quoteKnown}
-                  onClick={() => open("REJ")}
-                >
-                  반려
-                </button>
-              </div>
-            </SectionCard>
-          )}
           <SectionCard
             title="기회 처리"
             className="sales-opportunity-management-card"
@@ -420,6 +449,18 @@ export function SalesOpportunityActions({
           onCancel={() => setAction(undefined)}
           onConfirm={submit}
           pending={pending}
+          feedback={
+            error != null && (
+              <SalesCommandError
+                error={error}
+                quoteChangedTitle={
+                  action === "win"
+                    ? "수주 처리 전에 견적을 다시 저장해 주세요"
+                    : undefined
+                }
+              />
+            )
+          }
           confirmLabel={
             action === "win"
               ? "수주 확정"
@@ -436,7 +477,6 @@ export function SalesOpportunityActions({
         >
           <div data-testid={`sales-${action.toLowerCase()}-dialog`}>
             <h3>{o.name}</h3>
-            {error != null && <SalesCommandError error={error} />}
             {(action === "OK" || action === "REJ") && (
               <>
                 <p>

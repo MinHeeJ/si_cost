@@ -6,7 +6,7 @@
     c.telno AS "phone", c.email_addr AS "email", (c.prvc_agre_yn='Y') AS "consent", c.prvc_agre_dt AS "consentDate",
     c.prvc_agre_user_id AS "consentUserId", c.job_cd AS "jobCode", c.sub_job_cd AS "subJobCode", c.grade_cd AS "gradeCode",
     c.home_area_cd AS "homeAreaCode", c.home_addr AS "homeAddress", c.hope_uprc AS "desiredRate", c.input_psbl_dt AS "availableDate",
-    c.cntc_stat_cd AS "contactStatus", c.last_cntc_dt AS "lastContactDate", c.cand_src_cd AS "sourceCode", c.memo_cn AS "memo",
+    c.cntc_stat_cd AS "contactStatus", c.last_cntc_dt AS "lastContactDate", c.cand_src_cd AS "sourceCode", c.memo_cn AS "memo", c.worked_with_company AS "workedWithCompany",
     c.reg_user_id AS "regUserId", c.reg_dttm AS "regDttm", c.mod_user_id AS "modUserId", c.mod_dttm AS "modDttm"
   </sql>
   <sql id="filters">
@@ -48,6 +48,16 @@
   <select id="count" resultType="long">SELECT count(*) FROM tb_hr_cand c <include refid="filters"/></select>
   <select id="find" resultType="map">SELECT <include refid="columns"/> FROM tb_hr_cand c WHERE c.cand_id=#{id}</select>
   <select id="skills" resultType="string">SELECT skill_nm FROM tb_hr_cand_skill WHERE cand_id=#{id} ORDER BY sort_ord,skill_nm</select>
+  <select id="projects" resultType="map">
+    SELECT p.proj_id AS "id", p.proj_nm AS "name" FROM tb_hr_cand_proj l
+    JOIN tb_pj_proj p ON p.proj_id=l.proj_id WHERE l.cand_id=#{id} ORDER BY p.proj_id
+  </select>
+  <select id="historicalProject" resultType="boolean">
+    SELECT EXISTS(SELECT 1 FROM tb_pj_proj
+     WHERE proj_id=#{projectId} AND proj_stat_cd IN ('ING','END') AND ctrt_bgn_dt &lt;= #{today})
+  </select>
+  <delete id="deleteProjects">DELETE FROM tb_hr_cand_proj WHERE cand_id=#{id}</delete>
+  <insert id="insertProject">INSERT INTO tb_hr_cand_proj(cand_id,proj_id) VALUES(#{id},#{projectId})</insert>
   <select id="labels" resultType="map">
     SELECT c.cand_id AS "id",b.clnt_nm AS "companyName",j.code_nm AS "job",g.code_nm AS "grade",s.code_nm AS "source",u.user_nm AS "consentUserName"
     FROM tb_hr_cand c LEFT JOIN tb_bs_clnt b ON b.clnt_id=c.blng_clnt_id
@@ -59,11 +69,11 @@
   <select id="code" resultType="com.sicost.common.validation.PeopleInputPolicy$CodeSelection">SELECT code AS "code",use_yn AS "useYn",del_yn AS "delYn" FROM tb_sy_code WHERE code_grp_id=#{group} AND code=#{code}</select>
   <select id="company" resultType="map">SELECT clnt_id AS "id",clnt_type_cd AS "type",use_yn AS "useYn" FROM tb_bs_clnt WHERE clnt_id=#{id} FOR SHARE</select>
   <insert id="insert">
-    INSERT INTO tb_hr_cand(cand_id,cand_nm,emp_type_cd,blng_clnt_id,telno,email_addr,prvc_agre_yn,prvc_agre_dt,prvc_agre_user_id,job_cd,sub_job_cd,grade_cd,home_area_cd,home_addr,hope_uprc,input_psbl_dt,cntc_stat_cd,last_cntc_dt,cand_src_cd,memo_cn,reg_user_id,reg_dttm)
-    VALUES(#{id},#{name},#{employeeType},#{companyId},#{phone},#{email},#{consentYn},#{consentDate},#{consentUserId},#{jobCode},#{subJobCode},#{gradeCode},#{homeAreaCode},#{homeAddress},#{desiredRate},#{availableDate},'BEFORE',#{today},#{sourceCode},#{memo},#{actor},#{now})
+    INSERT INTO tb_hr_cand(cand_id,cand_nm,emp_type_cd,blng_clnt_id,telno,email_addr,prvc_agre_yn,prvc_agre_dt,prvc_agre_user_id,job_cd,sub_job_cd,grade_cd,home_area_cd,home_addr,hope_uprc,input_psbl_dt,cntc_stat_cd,last_cntc_dt,cand_src_cd,memo_cn,worked_with_company,reg_user_id,reg_dttm)
+    VALUES(#{id},#{name},#{employeeType},#{companyId},#{phone},#{email},#{consentYn},#{consentDate},#{consentUserId},#{jobCode},#{subJobCode},#{gradeCode},#{homeAreaCode},#{homeAddress},#{desiredRate},#{availableDate},'BEFORE',#{today},#{sourceCode},#{memo},#{workedWithCompany},#{actor},#{now})
   </insert>
   <update id="update">
-    UPDATE tb_hr_cand SET cand_nm=#{name},emp_type_cd=#{employeeType},blng_clnt_id=#{companyId},telno=#{phone},email_addr=#{email},prvc_agre_yn=#{consentYn},prvc_agre_dt=#{consentDate},prvc_agre_user_id=#{consentUserId},job_cd=#{jobCode},sub_job_cd=#{subJobCode},grade_cd=#{gradeCode},home_area_cd=#{homeAreaCode},home_addr=#{homeAddress},hope_uprc=#{desiredRate},input_psbl_dt=#{availableDate},cand_src_cd=#{sourceCode},memo_cn=#{memo},mod_user_id=#{actor},mod_dttm=#{now} WHERE cand_id=#{id}
+    UPDATE tb_hr_cand SET cand_nm=#{name},emp_type_cd=#{employeeType},blng_clnt_id=#{companyId},telno=#{phone},email_addr=#{email},prvc_agre_yn=#{consentYn},prvc_agre_dt=#{consentDate},prvc_agre_user_id=#{consentUserId},job_cd=#{jobCode},sub_job_cd=#{subJobCode},grade_cd=#{gradeCode},home_area_cd=#{homeAreaCode},home_addr=#{homeAddress},hope_uprc=#{desiredRate},input_psbl_dt=#{availableDate},cand_src_cd=#{sourceCode},memo_cn=#{memo},worked_with_company=#{workedWithCompany},mod_user_id=#{actor},mod_dttm=#{now} WHERE cand_id=#{id}
   </update>
   <delete id="deleteSkills">DELETE FROM tb_hr_cand_skill WHERE cand_id=#{id}</delete>
   <insert id="insertSkill">INSERT INTO tb_hr_cand_skill(cand_id,skill_nm,sort_ord,reg_user_id,reg_dttm) VALUES(#{id},#{name},#{order},#{actor},#{now})</insert>

@@ -342,7 +342,8 @@ it("급여 양식은 월별 급여 창에서 내려받고 닫으면 필터와 �
   vi.mocked(api.getPayrollTemplate).mockResolvedValue(template);
   render(<DeveloperPoolScreen />, { wrapper: MemoryRouter });
   await screen.findByText("조건에 맞는 결과가 없습니다.");
-  expect(screen.getByTestId("b8-upload-button")).toBeInTheDocument();
+  expect(screen.getByTestId("b8-upload-button")).toHaveTextContent("개발자 등록 엑셀 업로드");
+  expect(screen.queryByRole("button", { name: "양식 내려받기" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "급여 양식 내려받기" })).toBeNull();
   fireEvent.change(screen.getByTestId("developer-search-input"), {
     target: { value: "개발자조건" },

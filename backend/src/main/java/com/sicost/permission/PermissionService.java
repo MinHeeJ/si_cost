@@ -54,7 +54,7 @@ public class PermissionService {
         boolean project=roles.stream().anyMatch(role->"PROJ".equals(role.scope()));
         String month=YearMonth.now(clock.withZone(TimeConfiguration.SEOUL)).toString().replace("-","");
         var scope=new Scope(all,part?Set.copyOf(mapper.parts(id,month)):Set.of(),project?Set.copyOf(mapper.projects(id)):Set.of());
-        Set<String> candidateFields=new HashSet<>(Set.of("id","name","employeeType","companyName","job","grade","skills","homeAddress","availableDate","contactStatus","lastContactDate","source","revision","companyId","phone","email","consent","jobCode","subJobCode","gradeCode","homeAreaCode","sourceCode","memo","consentUserId","consentDate","consentUserName","addressPath"));
+        Set<String> candidateFields=new HashSet<>(Set.of("id","name","employeeType","companyName","job","grade","skills","homeAddress","availableDate","contactStatus","lastContactDate","source","revision","companyId","phone","email","consent","jobCode","subJobCode","gradeCode","homeAreaCode","sourceCode","memo","consentUserId","consentDate","consentUserName","addressPath","workedWithCompany","projects"));
         if(candidateRate(roles))candidateFields.add("desiredRate");
         boolean sensitive=roles.stream().anyMatch(role->"Y".equals(role.sensitive()));
         Set<String> pcOnlyScreens=new HashSet<>();
@@ -66,6 +66,7 @@ public class PermissionService {
         Set<String> assignmentFields=new HashSet<>(Set.of("id","projectId","projectName","developerId","developerName","managementNo","jobCode","jobName","startDate","endDate","contractMm","inputType","contractDeveloperId","extensionPossibility","extensionCount","earlyWithdrawal","assignmentStatus","yearMm","revision","warnings","protectedMonths","month","monthlyMm","inputDays","fixed"));
         if(candidateRate(roles)) {developerFields.add("monthlyRate");assignmentFields.addAll(Set.of("billingUnitPrice","appliedUnitPrice","defaultUnitPrice","salesAmount"));}
         if(sensitive)developerFields.add("monthlyPay");
+        if(screens.getOrDefault("UI-02",Set.of()).contains("INQ"))developerFields.add("email");
         return new Capabilities(Collections.unmodifiableMap(screens),scope,sensitive,Map.of("UI-33",Set.copyOf(candidateFields),"UI-32",Set.copyOf(renegotiationFields),"UI-02",Set.copyOf(developerFields),"UI-12",Set.copyOf(assignmentFields)),Map.of("automationLogs",all && administrator,"analysisPanel",screens.getOrDefault("UI-26",Set.of()).contains("INQ"),"userAccessLogs",administrator && screens.containsKey("UI-23"),"roleStop",administrator && screens.getOrDefault("UI-24",Set.of()).contains("UPD"),"managePartners",roles.stream().anyMatch(role->Set.of("ADMIN","FIN").contains(role.roleId()))),Set.copyOf(pcOnlyScreens));
     }
     private int compareMenus(PermissionMapper.Menu left,PermissionMapper.Menu right,Map<String,PermissionMapper.Menu> rows) {
@@ -124,7 +125,10 @@ public class PermissionService {
         if("VNDR".equals(type) || "BOTH".equals(type) || "VNDR".equals(existing) || "BOTH".equals(existing))requireRole("ADMIN","FIN");
         else requireRole("ADMIN","FIN","SALES_LDR");
     }
-    public void requireProjectPlanner(String id) {requireCurrentProject(id);if(!hasRole("ADMIN") && !(hasRole("PM") && mapper.projects(userId()).contains(id)))throw denied();}
+    public void requireProjectPlanner(String id) {
+        requireCurrentProject(id);
+        if (!hasRole("ADMIN") && !hasRole("FIN") && !(hasRole("PM") && mapper.projects(userId()).contains(id))) throw denied();
+    }
     public String requireUpload(String id,String action) {
         if(id==null || !id.matches("[1-9][0-9]{0,11}"))throw com.sicost.common.validation.InputValidator.invalid("uploadId");
         var upload=mapper.upload(id);

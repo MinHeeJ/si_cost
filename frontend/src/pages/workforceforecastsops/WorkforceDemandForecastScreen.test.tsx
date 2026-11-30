@@ -38,7 +38,7 @@ vi.mock("../shared/FollowUpScreen", () => ({
     </section>
   ),
 }));
-const query = { from: "2026-10", months: 3, includeUnfilled: true };
+const query = { from: "2026-10", months: 3, includeUnfilled: true, includeOpportunities: false };
 function result(): api.WorkforceForecast {
   return {
     ...query,
@@ -194,6 +194,30 @@ it("loads server year remaining months and displays three authoritative table ro
     screen.getByText(/PM이 인원 계획을 실제 투입에 맞게 조정합니다/),
   ).toBeVisible();
 });
+it("filters open opportunities when a probability below 100 is applied", async () => {
+  mount();
+  await screen.findByTestId("workforce-supply-card");
+  const threshold = screen.getByRole("spinbutton", { name: /영업 기회 수주 확률/ });
+  const apply = screen.getByRole("button", { name: "적용" });
+  expect(threshold).toHaveValue(100);
+  expect(screen.queryByRole("checkbox", { name: "영업 기회 포함" })).toBeNull();
+  expect(api.getWorkforceForecasts).toHaveBeenCalledWith(query);
+
+  for (const value of ["30", "20", "100"]) {
+    vi.mocked(api.getWorkforceForecasts).mockClear();
+    await userEvent.clear(threshold);
+    await userEvent.type(threshold, value);
+    expect(api.getWorkforceForecasts).not.toHaveBeenCalled();
+    await userEvent.click(apply);
+    await waitFor(() =>
+      expect(api.getWorkforceForecasts).toHaveBeenCalledWith(
+        value === "100"
+          ? query
+          : { ...query, includeOpportunities: true, minimumWinProbability: value },
+      ),
+    );
+  }
+});
 it("next year saves existing preference then requests exactly January through December", async () => {
   mount();
   await screen.findByTestId("workforce-supply-card");
@@ -203,6 +227,7 @@ it("next year saves existing preference then requests exactly January through De
       from: "2027-01",
       months: 12,
       includeUnfilled: true,
+      includeOpportunities: false,
     }),
   );
   expect(shared.putSharedPreference).toHaveBeenCalledWith(
@@ -232,6 +257,7 @@ it("stored next year is restored, while past years are not offered", async () =>
     from: "2027-01",
     months: 12,
     includeUnfilled: true,
+    includeOpportunities: false,
   });
   expect(
     screen.queryByRole("option", { name: "2025년" }),

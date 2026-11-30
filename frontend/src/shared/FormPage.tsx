@@ -2,11 +2,31 @@ import { useSharedScreen } from "../pages/shared/SharedScreenContext";
 import { Icon } from "./Icon";
 import type { ReactNode } from "react";
 
+export function FormPageHeader({
+  title,
+  actions,
+  titleId,
+  topSpacing = false,
+}: {
+  title: string;
+  actions: ReactNode;
+  titleId?: string;
+  topSpacing?: boolean;
+}) {
+  return (
+    <header className={`sicost-editor-heading${topSpacing ? " sicost-editor-heading-spaced" : ""}`}>
+      <h1 id={titleId}>{title}</h1>
+      <div className="sicost-editor-heading-actions">{actions}</div>
+    </header>
+  );
+}
+
 export function FormPage({
   title,
   children,
   actions,
   showHeader = true,
+  compactHeader = false,
   breadcrumb,
   screenId,
 }: {
@@ -14,13 +34,17 @@ export function FormPage({
   children: ReactNode;
   actions: ReactNode;
   showHeader?: boolean;
+  compactHeader?: boolean;
   breadcrumb?: string;
   screenId?: string;
 }) {
   const shared = useSharedScreen(screenId ?? "");
   return (
     <section className="sicost-form-page" data-testid="people-form-page">
-      {showHeader && (
+      {showHeader && compactHeader && (
+        <FormPageHeader title={title} actions={actions} topSpacing />
+      )}
+      {showHeader && !compactHeader && (
         <header className="developer-toolbar sicost-form-heading">
           {actions}
           <div>

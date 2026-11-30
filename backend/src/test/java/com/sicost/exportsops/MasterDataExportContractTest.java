@@ -1,6 +1,8 @@
 package com.sicost.exportsops;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sicost.apiops.PayrollDtos.Row;
+import com.sicost.apiops.PayrollRepository;
 import com.sicost.common.api.*;
 import com.sicost.common.context.CurrentUserProvider;
 import com.sicost.common.excel.ExcelExportService;
@@ -37,13 +39,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(MasterDataExportController.class)
 @ContextConfiguration(classes=MasterDataExportController.class)
 @Import({MasterDataExportService.class, MasterDataExportRepository.class, ExcelExportService.class,
-    AccessLogWriter.class, ApiExceptionHandler.class, RequestIdFilter.class, JsonConfiguration.class, ProjectExportService.class})
+    AccessLogWriter.class, ApiExceptionHandler.class, RequestIdFilter.class, JsonConfiguration.class, ProjectExportService.class, PayrollExportService.class})
 class MasterDataExportContractTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @MockBean MasterDataExportMapper mapper;
     @MockBean PeopleExportService people;
     @MockBean AssignmentExportService assignments;
+    @MockBean PayrollRepository payroll;
     @MockBean com.sicost.projects.ProjectQueryService projects;
     @MockBean com.sicost.shared.SharedQueriesMapper codes;
     @MockBean AccessLogMapper logs;
@@ -54,8 +57,8 @@ class MasterDataExportContractTest {
     Cursor<Map<String,Object>> clients;
     Cursor<Map<String,Object>> parts;
     @SuppressWarnings("unchecked")
-    Cursor<Map<String,Object>> cursor(List<Map<String,Object>> rows) {
-        Cursor<Map<String,Object>> cursor = mock(Cursor.class);
+    <T> Cursor<T> cursor(List<T> rows) {
+        Cursor<T> cursor = mock(Cursor.class);
         when(cursor.iterator()).thenAnswer(call -> rows.iterator());
         return cursor;
     }
@@ -197,11 +200,47 @@ class MasterDataExportContractTest {
         verify(assignments).create(any(), any());verify(people, never()).create(any(), any());
     }
 
+    @Test void payrollExportUsesTheAppliedMonthAndSearchAndWritesAllRows() throws Exception {
+        var rows = IntStream.range(0, 101)
+            .mapToObj(i -> new Row("2026-06", "D-" + i, "000" + i, "=검증" + i, "FT", "DRCT",
+                "999999999999999", "0", "1000", "2000", "0", "0", "0", null, "0", 41L))
+            .toList();
+        var results = cursor(rows);
+        when(payroll.exportRows(any())).thenReturn(results);
+
+        byte[] bytes = download(Map.of("view", "PAYROLL", "filters", Map.of("month", "2026-06", "q", " 검증 "),
+            "columns", List.of("managementNo", "developerName", "payAmount", "realPayAmount", "uploadId"), "amountUnit", "원"));
+        try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(bytes))) {
+            var sheet = workbook.getSheetAt(0);
+            assertThat(sheet.getLastRowNum()).isEqualTo(101);
+            assertThat(sheet.getRow(0).getCell(2).getStringCellValue()).isEqualTo("입력급여(원)");
+            assertThat(sheet.getRow(101).getCell(0).getStringCellValue()).isEqualTo("000100");
+            assertThat(sheet.getRow(101).getCell(1).getStringCellValue()).isEqualTo("=검증100");
+            assertThat(sheet.getRow(101).getCell(2).getNumericCellValue()).isEqualTo(999999999999999d);
+            assertThat(sheet.getRow(101).getCell(3).getCellType()).isEqualTo(CellType.BLANK);
+            assertThat(sheet.getRow(101).getCell(4).getStringCellValue()).isEqualTo("41");
+        }
+        verify(payroll).exportRows(argThat(query -> query.month().equals("202606") && query.q().equals("검증")));
+        verify(results).close();
+        verify(logs).insert(argThat(event -> event.action().equals("DNLD") && event.screenId().equals("UI-02")
+            && event.description().strip().equals("월별급여 101")));
+    }
+
+    @Test void payrollExportRejectsPagingFiltersAndDuplicateColumns() throws Exception {
+        mvc.perform(post("/api/exports/master-data").contentType("application/json").content(
+            "{\"view\":\"PAYROLL\",\"filters\":{\"month\":\"2026-06\",\"page\":1},\"columns\":[\"developerName\"]}"))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("filters.page"));
+        mvc.perform(post("/api/exports/master-data").contentType("application/json").content(
+            "{\"view\":\"PAYROLL\",\"filters\":{\"month\":\"2026-06\"},\"columns\":[\"payAmount\",\"payAmount\"]}"))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("columns"));
+        verifyNoInteractions(payroll);
+    }
+
     @ParameterizedTest @ValueSource(strings={"", "ING"})
     void projectsDownloadAllMatchingRowsInWonWithMetadataAndAudit(String status) throws Exception {
         when(codes.codes(anyString(), eq(true))).thenReturn(List.of());
         var row = new com.sicost.projects.ProjectDtos.ProjectListItem("0001", "프로젝트", "MO",
-            LocalDate.of(2026,1,1), LocalDate.of(2026,12,31), "123456789", "ING", "고객사", 2, null, null);
+            LocalDate.of(2026,1,1), LocalDate.of(2026,12,31), "123456789", "ING", "고객사", 2, null, null, false);
         var rows = java.util.Collections.nCopies(100, row);
         when(projects.getProjects(any())).thenAnswer(call -> {
             var filter = call.getArgument(0, com.sicost.projects.ProjectDtos.Filter.class);

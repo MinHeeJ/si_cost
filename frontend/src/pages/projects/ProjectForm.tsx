@@ -1,5 +1,5 @@
 import { ScreenLoading } from "../../shared/ScreenLoading";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FormPage } from "../../shared/FormPage";
 import { useOverlayLayer } from "../../shared/useOverlayLayer";
@@ -45,6 +45,7 @@ export function ProjectForm({
   onDirtyChange,
 }: Props) {
   const p = detail?.project;
+  const extensionId = useId();
   const canSave = usePermission("UI-01", p ? "UPD" : "REG");
   const [form, setForm] = useState({
     name: p?.name ?? "",
@@ -54,6 +55,8 @@ export function ProjectForm({
     partId: "",
     startDate: p?.startDate ?? "",
     endDate: p?.endDate ?? "",
+    extension: false,
+    extensionReason: "",
     workplace: p?.workplace ?? "",
     feature: p?.feature ?? "",
     estimateAmount: p?.estimateAmount ?? "",
@@ -167,7 +170,7 @@ export function ProjectForm({
       live = false;
     };
   }, [form.contractAmount, form.contractType, internal]);
-  function change(key: keyof typeof form, value: string) {
+  function change<Key extends keyof typeof form>(key: Key, value: (typeof form)[Key]) {
     setForm((f) => ({
       ...f,
       [key]: value,
@@ -223,6 +226,10 @@ export function ProjectForm({
     if (!form.startDate) errors.startDate = "계약 시작일을 입력해 주세요.";
     if (!form.endDate || form.endDate < form.startDate)
       errors.endDate = "계약 종료일은 시작일 이후여야 합니다.";
+    if (p && form.extension) {
+      if (form.endDate <= p.endDate) errors.endDate = "연장 후 종료일은 기존 종료일보다 뒤여야 합니다.";
+      if (!form.extensionReason.trim()) errors.extensionReason = "연장 사유를 입력해 주세요.";
+    }
     if (!internal && !form.customerId)
       errors.customerId = "활성 고객사를 선택해 주세요.";
     if (!p && !internal && !form.partId)
@@ -277,6 +284,7 @@ export function ProjectForm({
           ? await api.putProject(p.id, {
               ...body,
               expectedRevision: detail.revision,
+              ...(form.extension ? { extensionReason: form.extensionReason.trim() } : {}),
             })
           : await api.createProject({
               ...body,
@@ -297,9 +305,9 @@ export function ProjectForm({
     }
   }
   const input = (
-    key: keyof typeof form,
+    key: Exclude<keyof typeof form, "extension">,
     label: string,
-    options: { required?: boolean; type?: string; maxLength?: number } = {},
+    options: { required?: boolean; type?: string; maxLength?: number; disabled?: boolean } = {},
   ) => (
     <Text
       key={key}
@@ -313,12 +321,12 @@ export function ProjectForm({
       onChange={(v) => change(key, v)}
       error={fields[key]}
       placeholder={key === "teamExpenseAmount" ? preview?.teamExpenseAmount ?? undefined : key === "projectExpenseAmount" ? preview?.projectExpenseAmount ?? undefined : undefined}
-      disabled={pending || Boolean(committed)}
       {...options}
+      disabled={pending || Boolean(committed) || options.disabled}
     />
   );
   const select = (
-    key: keyof typeof form,
+    key: Exclude<keyof typeof form, "extension">,
     label: string,
     options: { code: string; name: string }[],
   ) => (
@@ -340,6 +348,7 @@ export function ProjectForm({
   const content = (
     <FormPage
       title={p ? "프로젝트 수정" : "프로젝트 등록"}
+      compactHeader={!p}
       breadcrumb="프로젝트·투입 › 프로젝트"
       screenId="UI-01"
       actions={
@@ -349,7 +358,7 @@ export function ProjectForm({
           disabled={pending}
           onClick={close}
         >
-          ‹ 목록
+          {p ? "‹ 목록" : "목록"}
         </button>
       }
     >
@@ -425,6 +434,26 @@ export function ProjectForm({
               type: "date",
             })}
             {input("endDate", "계약 종료일", { required: true, type: "date" })}
+            {p && p.contractType !== "TK" && (
+              <div className="project-wide project-extension-fields">
+                <div className="sicost-field">
+                  <label htmlFor={extensionId}>계약 연장 여부</label>
+                  <div className="project-extension-checkbox">
+                    <input
+                      id={extensionId}
+                      type="checkbox"
+                      checked={form.extension}
+                      onChange={(event) => change("extension", event.target.checked)}
+                    />
+                  </div>
+                </div>
+                {input("extensionReason", "연장 사유", {
+                  required: form.extension,
+                  disabled: !form.extension,
+                  maxLength: 300,
+                })}
+              </div>
+            )}
             {!p ? (
               select("initialStatus", "상태", codes.PROJ_STAT ?? [])
             ) : (

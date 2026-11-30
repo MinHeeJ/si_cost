@@ -63,7 +63,8 @@ const workforceForecastGuide = (
     <div>
       <dt>월별 필요·가용 인력</dt>
       <dd>
-        필요 인력에는 영업 기회의 수요와 진행 프로젝트의 미충원분이 포함됩니다.
+        기본값인 100%에서는 수주 확정 프로젝트의 미충원분을 보여줍니다.
+        100% 미만의 값을 적용하면 해당 수주 확률 이상인 영업 기회의 필요 인력도 더합니다.
         차이는 가용 인력에서 필요 인력을 뺀 값입니다. 1 MM은 한 사람이 한 달간
         풀타임으로 일하는 양입니다.
       </dd>
@@ -81,6 +82,8 @@ const workforceForecastGuide = (
 export function WorkforceDemandForecastScreen() {
   const [context, setContext] = useState<PeriodContext>();
   const [year, setYear] = useState("");
+  const [minimumProbability, setMinimumProbability] = useState(100);
+  const [minimumDraft, setMinimumDraft] = useState("100");
   const [preference, setPreference] = useState<SharedPreference>();
   const [error, setError] = useState<unknown>();
   const [reload, setReload] = useState(0);
@@ -162,6 +165,8 @@ export function WorkforceDemandForecastScreen() {
               ? 13 - Number(context.currentMonth.slice(5))
               : 12,
           includeUnfilled: true,
+          includeOpportunities: minimumProbability < 100,
+          minimumWinProbability: minimumProbability < 100 ? String(minimumProbability) : undefined,
         }
       : undefined;
   return (
@@ -170,22 +175,50 @@ export function WorkforceDemandForecastScreen() {
       screenGuide={workforceForecastGuide}
       periodBar={
         currentYear && query ? (
-          <section className="sicost-period-bar" aria-label="화면 기간">
-            <div className="sicost-period-controls">
-              <PeriodSelector
-                type="YEAR"
-                label="예측 연도"
-                value={year}
-                min={currentYear}
-                max={String(Math.min(9999, Number(currentYear) + 1))}
-                disabled={pending}
-                onChange={(value) => void changeYear(value)}
-              />
-              <StatusBadge tone={isCurrentYear ? "ok" : "info"}>
-                {isCurrentYear ? "올해" : "내년·계획"}
-              </StatusBadge>
-            </div>
-          </section>
+          <>
+            <section className="sicost-period-bar" aria-label="화면 기간">
+              <div className="sicost-period-controls">
+                <PeriodSelector
+                  type="YEAR"
+                  label="예측 연도"
+                  value={year}
+                  min={currentYear}
+                  max={String(Math.min(9999, Number(currentYear) + 1))}
+                  disabled={pending}
+                  onChange={(value) => void changeYear(value)}
+                />
+                <StatusBadge tone={isCurrentYear ? "ok" : "info"}>
+                  {isCurrentYear ? "올해" : "내년·계획"}
+                </StatusBadge>
+              </div>
+            </section>
+            <form
+              className="sicost-period-bar workforce-forecast-opportunity-filter"
+              aria-label="영업 기회 수주 확률 조회"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setMinimumProbability(Number(minimumDraft));
+              }}
+            >
+              <label>
+                영업 기회 수주 확률
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  value={minimumDraft}
+                  disabled={pending}
+                  required
+                  onChange={(event) => setMinimumDraft(event.target.value)}
+                />
+                % 이상
+              </label>
+              <button className="sicost-primary" type="submit" disabled={pending}>
+                적용
+              </button>
+            </form>
+          </>
         ) : null
       }
     >
@@ -279,7 +312,7 @@ export function WorkforceForecastPanel({
     return () => {
       live = false;
     };
-  }, [query.from, query.months, query.includeUnfilled, reload]);
+  }, [query.from, query.months, query.includeUnfilled, query.includeOpportunities, query.minimumWinProbability, reload]);
   const download = async () => {
     if (
       downloadActive.current ||
@@ -477,7 +510,7 @@ export function WorkforceForecastPanel({
               </section>
             </>
           )}
-          <WorkforceForecastCalculation data={data} />
+          <WorkforceForecastCalculation data={data} includeOpportunities={query.includeOpportunities} />
         </>
       )}
     </section>
@@ -506,10 +539,23 @@ const workforceCalculationMethods = [
   },
 ] as const;
 
-function WorkforceForecastCalculation({ data }: { data: api.WorkforceForecast }) {
+function WorkforceForecastCalculation({ data, includeOpportunities }: {
+  data: api.WorkforceForecast;
+  includeOpportunities?: boolean;
+}) {
+  const methods = workforceCalculationMethods.map((entry) =>
+    includeOpportunities != null && entry.metric === "필요 인력"
+      ? {
+          ...entry,
+          formula: includeOpportunities
+            ? "수주 확률 조건을 충족한 영업 기회의 인원 × 월 MM + 진행 프로젝트 미충원 MM"
+            : "진행 프로젝트 미충원 MM",
+        }
+      : entry,
+  );
   return (
     <CalculationMethods
-      rows={workforceCalculationMethods}
+      rows={methods}
       testId="workforce-calculation-toggle"
     >
       <div className="workforce-calculation-detail">

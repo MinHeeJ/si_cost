@@ -67,6 +67,8 @@ GET	/api/developers	UI-02	INQ	DeveloperController.getDevelopers
 GET	/api/developers/selection	UI-02	INQ	DeveloperActionsController.getDeveloperSelection
 GET	/api/developers/{id}	UI-02	INQ	DeveloperController.getDeveloper
 GET	/api/developers/{id}/assignments	UI-02	INQ	DeveloperActionsController.getDeveloperAssignments
+GET	/api/developers/{id}/project-experiences	UI-02	INQ	DeveloperExperienceController.get
+GET	/api/developers/{id}/project-experiences/template	UI-02	DNLD	DeveloperExperienceController.template
 GET	/api/developers/{id}/states	UI-02	INQ	DeveloperStateController.getDeveloperStates
 GET	/api/excel/B1/template	UI-02	DNLD	B1Controller.getB1Template
 GET	/api/excel/B2/template	UI-10	DNLD	FinancialImportController.getB2Template
@@ -216,6 +218,8 @@ POST	/api/developers	UI-02	REG	DeveloperController.createDeveloper
 POST	/api/developers/bulk-status	UI-02	UPD	DeveloperActionsController.saveDeveloperBulkStatus
 POST	/api/developers/{id}/states	UI-02	REG	DeveloperStateController.createDeveloperState
 POST	/api/developers/{id}/states/{sn}/cancel	UI-02	UPD	DeveloperStateController.saveDeveloperStateCancel
+POST	/api/developers/{id}/project-experiences/upload/apply	UI-02	UPLD	DeveloperExperienceController.applyUpload
+POST	/api/developers/{id}/project-experiences/upload/validate	UI-02	UPLD	DeveloperExperienceController.validateUpload
 POST	/api/excel/B1/apply	UI-02	UPLD	B1Controller.createB1Apply
 POST	/api/excel/B1/validate	UI-02	UPLD	B1Controller.createB1Validation
 POST	/api/excel/B2/apply	UI-10	UPLD	FinancialImportController.saveB2Apply
@@ -278,6 +282,7 @@ PUT	/api/business-users/{id}	UI-23	UPD	BusinessUserController.putBusinessUser
 PUT	/api/candidates/{id}	UI-33	UPD	CandidateController.putCandidate
 PUT	/api/clients/{id}	UI-15	UPD	ClientController.putClient
 PUT	/api/code-groups/{group}/codes	UI-27	UPD	CodeGroupController.saveGroupCodes
+PUT	/api/developers/{id}/project-experiences	UI-02	UPD	DeveloperExperienceController.update
 PUT	/api/developers/{id}	UI-02	UPD	DeveloperController.putDeveloper
 PUT	/api/financial-items	UI-10	UPD	FinancialController.saveFinancialItems
 PUT	/api/me/preferences/{type}/{key}	OWN	UPD	PreferenceController.putPreference

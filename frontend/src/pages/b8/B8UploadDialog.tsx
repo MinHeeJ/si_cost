@@ -76,7 +76,7 @@ export function B8UploadActions({
         data-testid="b8-upload-button"
         onClick={() => setOpen(true)}
       >
-        엑셀 업로드
+        개발자 등록 엑셀 업로드
       </button>
       {open && (
         <B8UploadDialog

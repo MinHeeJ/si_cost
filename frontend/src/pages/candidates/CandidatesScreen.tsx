@@ -91,6 +91,7 @@ export const candidateColumnOrder = [
   "contactStatus",
   "lastContactDate",
   "source",
+  "workedWithCompany",
 ];
 const initialFilters = {
   jobCode: "",
@@ -480,13 +481,14 @@ export function CandidatesScreen({
       ),
     },
     { id: "source", label: "출처", render: (r) => r.source },
+    { id: "workedWithCompany", label: "우리 회사 협업 이력", render: (r) => r.workedWithCompany ? "있음" : "없음" },
   ];
-  const visible = (columnView?.order ?? candidateColumnOrder)
+  const visible = (columnView ? [...new Set([...columnView.order, "workedWithCompany"])] : candidateColumnOrder)
     .filter((k) => k !== "desiredRate" || canRate)
     .filter((k) => k === "name" || !columnView?.hidden.includes(k))
     .map((k) => columns.find((c) => c.id === k))
     .map((c) =>
-      c && !["skills", "homeAddress"].includes(c.id)
+      c && !["skills", "homeAddress", "workedWithCompany"].includes(c.id)
         ? { ...c, sortable: true }
         : c,
     )
@@ -647,7 +649,7 @@ export function CandidatesScreen({
                     shortageContext
                       ? shortageCandidateFilters(filters, shortageContext)
                       : filters,
-                    visible.map((c) => c.id),
+                    visible.filter((c) => c.id !== "workedWithCompany").map((c) => c.id),
                     "원",
                   );
                 } catch (e) {
@@ -729,6 +731,7 @@ export function CandidatesScreen({
                     data-testid={`candidate-card-field-${r.id.toLowerCase()}-${c.id.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`}
                     key={c.id}
                   >
+                    {c.id === "workedWithCompany" && <strong>우리 회사 협업 이력 </strong>}
                     {c.render(r)}
                   </div>
                 ))}
@@ -884,6 +887,8 @@ export function CandidatesScreen({
                       ["희망 단가", `${money(detail.desiredRate)} 원`],
                       ["투입 가능일", detail.availableDate],
                       ["출처", detail.source],
+                      ["우리 회사 협업 이력", detail.workedWithCompany ? "있음" : "없음"],
+                      ["참여 프로젝트", detail.projects?.map((project) => project.name).join(", ") || null],
                       ["개인정보 동의", detail.consent ? "동의" : "미동의"],
                       [
                         "동의 확인",

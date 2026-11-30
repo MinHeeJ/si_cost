@@ -10,6 +10,7 @@ import com.sicost.common.context.*;
 import com.sicost.common.history.*;
 import com.sicost.common.installation.PostgreSqlDatabase;
 import com.sicost.common.persistence.PersistenceBoundary;
+import com.sicost.permission.PermissionService.Scope;
 import com.sicost.shared.SharedQueriesMapper;
 import java.time.*;
 import java.util.*;
@@ -82,6 +83,31 @@ class ProjectStatusDatabaseTest {
         mvc.perform(get("/api/projects/"+id+"/loss-preview")).andExpect(status().isOk()).andExpect(jsonPath("$.data.currentAssignments[0].developerId").value(developer));
         assertThat(project()).isEqualTo(before);assertThat(sql.queryForObject("SELECT count(*) FROM tb_pj_proj_chg",Long.class)).isEqualTo(events);
     }
+    @Test void candidatePickerCountsOnlyAccessibleStartedProjectsAndPagesThem() {
+        var projectIds = new LinkedHashSet<String>();
+        for (int index = 1; index <= 14; index++) {
+            String projectId = id + String.format("%02d", index);
+            sql.update("""
+                INSERT INTO tb_pj_proj(proj_id,proj_nm,ctrt_type_cd,proj_stat_cd,ctrt_bgn_dt,ctrt_end_dt,
+                    ctrt_amt,bdgt_amt,team_exps_amt,proj_exps_amt,reg_user_id)
+                VALUES (?,?,'TK',?,CAST(? AS date),'2081-12-31',101,80,0,0,'admin')
+                """, projectId, "협업 이력 검색 " + String.format("%02d", index),
+                index == 13 ? "PRE" : "ING", index == 14 ? "2080-08-01" : "2080-01-01");
+            if (index != 11 && index != 12) projectIds.add(projectId);
+            if (index == 11) sql.update("""
+                INSERT INTO tb_pj_proj_part(proj_id,aply_bgn_ym,part_id,reg_user_id)
+                VALUES (?,'208007',?,'admin')
+                """, projectId,part);
+        }
+        var scope = new Scope(false,Set.of(part),projectIds);
+        var mapper = repository.mapper();
+        var pageOne = new Selection("CANDIDATE_HISTORY","협업 이력 검색",LocalDate.of(2080,7,15),"208007",scope,0L);
+        var pageTwo = new Selection(pageOne.purpose(),pageOne.q(),pageOne.today(),pageOne.month(),scope,10L);
+        assertThat(mapper.countOptions(pageOne)).isEqualTo(11);
+        assertThat(mapper.options(pageOne)).hasSize(10).allSatisfy(item -> assertThat(item.contractAmount()).isNull());
+        assertThat(mapper.options(pageTwo)).extracting(Option::id).containsExactly(id+"11");
+    }
+
     @Test void progressOnlyChangesStateAndOneContractEvent() {
         var before=project();service.progress(id,new Progress(2080,revision()));var after=project();
         for(String field:List.of("ctrt_amt","bdgt_amt","orgnl_ctrt_amt","opp_id"))assertThat(after.get(field)).isEqualTo(before.get(field));

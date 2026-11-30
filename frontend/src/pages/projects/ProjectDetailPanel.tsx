@@ -17,7 +17,8 @@ import { ApiError } from "../../shared/api";
 import { ProjectBudgetDialog } from "../budget/ProjectBudgetDialog";
 import { ProjectPlansPanel } from "../plans/ProjectPlansPanel";
 import { ProjectExpensesPanel } from "../expenses/ProjectExpensesPanel";
-import { projectAmount, projectStatusTone } from "./projectFormat";
+import { projectAmount } from "./projectFormat";
+import { ProjectStatusBadge } from "./ProjectStatusBadge";
 import * as api from "./projectsApi";
 import {
   getProjectProgress,
@@ -418,11 +419,11 @@ export function ProjectDetailPanel({
                     )}
                     <dt>상태</dt>
                     <dd>
-                      <StatusBadge
-                        tone={projectStatusTone[detail.effectiveStatus]}
-                      >
-                        {labels("PROJ_STAT", detail.effectiveStatus)}
-                      </StatusBadge>
+                      <ProjectStatusBadge
+                        status={detail.effectiveStatus}
+                        contractExtended={detail.contractExtended}
+                        statusLabel={labels("PROJ_STAT", detail.effectiveStatus)}
+                      />
                     </dd>
                     <dt>특징</dt>
                     <dd>{p.feature ?? "–"}</dd>
@@ -573,6 +574,7 @@ export function ProjectDetailPanel({
                         </details>
                       ),
                     },
+                    { id: "reason", label: "사유", render: (h) => <span className="sicost-history-value project-history-reason">{h.reason || "–"}</span> },
                     { id: "actor", label: "처리자", render: (h) => h.actor },
                   ]}
                 />

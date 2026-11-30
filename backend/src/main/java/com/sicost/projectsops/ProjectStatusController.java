@@ -20,9 +20,14 @@ public class ProjectStatusController {
     }
     @GetMapping("/api/projects/options")
     public ApiResponse<Options> getProjectOptions(@RequestParam Map<String,String> query) {
-        ProjectStatusInput.query(query,Set.of("purpose","q"));
-        return ApiResponse.ok(service.options(ProjectStatusInput.choice(query.get("purpose"),Set.of("ASSIGNMENT","BILLING"),"purpose"),
-            ProjectInputPolicy.optionalText(query.get("q"),100,"q")));
+        boolean candidateHistory = "CANDIDATE_HISTORY".equals(query.getOrDefault("purpose","").strip());
+        ProjectStatusInput.query(query,candidateHistory ? Set.of("purpose","q","page") : Set.of("purpose","q"));
+        String purpose = ProjectStatusInput.choice(query.get("purpose"),Set.of("ASSIGNMENT","BILLING","CANDIDATE_HISTORY"),"purpose");
+        String search = ProjectInputPolicy.optionalText(query.get("q"),100,"q");
+        String page = query.get("page");
+        if (page == null) return ApiResponse.ok(service.options(purpose,search));
+        if (!page.matches("[0-9]{1,9}") || Integer.parseInt(page) < 1) throw ProjectInputPolicy.invalid("page");
+        return ApiResponse.ok(service.candidateOptions(search,Integer.parseInt(page)));
     }
     @GetMapping("/api/projects/{id}/loss-preview")
     public ApiResponse<Preview> getProjectLossPreview(@PathVariable String id,@RequestParam Map<String,String> query) {

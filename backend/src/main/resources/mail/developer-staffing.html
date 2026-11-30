@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>{{subject}}</title>
+<style>
+  @media only screen and (max-width: 620px) {
+    .container { width: 100% !important; }
+    .px { padding-left: 20px !important; padding-right: 20px !important; }
+    .status-cell { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; }
+    .status-arrow { padding: 6px 0 !important; }
+  }
+</style>
+</head>
+<body style="margin:0; padding:0; background-color:#EEF2F8; -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%;">
+
+<!-- 미리보기 텍스트 (받은편지함 목록에 노출) -->
+<div style="display:none; max-height:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:#EEF2F8;">
+  {{project_name}} · {{member_name}} 님, {{summary}}
+</div>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#EEF2F8;">
+  <tr>
+    <td align="center" style="padding:32px 12px;">
+
+      <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px; max-width:600px; background-color:#FFFFFF; border-radius:12px; overflow:hidden; border:1px solid #DCE3EE;">
+
+        <!-- 상단 컬러 바 -->
+        <tr>
+          <td style="height:6px; line-height:6px; font-size:0; background-color:#1D4ED8;">&nbsp;</td>
+        </tr>
+
+        <!-- 로고 -->
+        <tr>
+          <td class="px" style="padding:28px 40px 20px 40px; border-bottom:1px solid #EEF2F8;">
+            <div style="font-family:'Malgun Gothic',Arial,sans-serif; font-size:21px; font-weight:700; color:#111827; line-height:1.45;">
+              원가관리<span style="color:#1D4ED8;">시스템</span>
+            </div>
+            <div style="font-family:Arial,sans-serif; font-size:10px; font-weight:700; letter-spacing:2px; color:#6B7280;">
+              SI PROJECT COST
+            </div>
+          </td>
+        </tr>
+
+        <!-- 본문 -->
+        <tr>
+          <td class="px" style="padding:36px 40px 8px 40px; font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',Arial,sans-serif;">
+
+            <!-- 뱃지 -->
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td style="background-color:#E8EFFE; color:#1D4ED8; font-size:12px; font-weight:700; letter-spacing:0.5px; padding:6px 12px; border-radius:20px;">
+                  {{title}}
+                </td>
+              </tr>
+            </table>
+
+            <h1 style="margin:16px 0 0 0; font-size:22px; line-height:1.45; font-weight:700; color:#111827;">
+              <span style="color:#1D4ED8;">{{project_name}}</span><br>{{headline}}
+            </h1>
+
+            <p style="margin:14px 0 0 0; font-size:15px; line-height:1.7; color:#4B5563;">
+              <strong style="color:#111827;">{{member_name}}</strong> 님, {{summary}}
+            </p>
+          </td>
+        </tr>
+
+        <!-- 상태 변경 시각화 -->
+        <tr>
+          <td class="px" style="padding:24px 40px 8px 40px; font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',Arial,sans-serif;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F5F8FD; border-radius:10px;">
+              <tr>
+                <td style="padding:20px;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td class="status-cell" width="42%" align="center" style="background-color:#FFFFFF; border:1px solid #DCE3EE; border-radius:8px; padding:14px 10px;">
+                        <div style="font-size:12px; color:#6B7280; line-height:1.4;">{{before_label}}</div>
+                        <div style="font-size:16px; font-weight:700; color:#6B7280; line-height:1.5; margin-top:4px;">{{before_value}}</div>
+                      </td>
+                      <td class="status-cell status-arrow" width="16%" align="center" style="font-size:20px; color:#1D4ED8; font-weight:700;">
+                        &rarr;
+                      </td>
+                      <td class="status-cell" width="42%" align="center" style="background-color:#1D4ED8; border:1px solid #1D4ED8; border-radius:8px; padding:14px 10px;">
+                        <div style="font-size:12px; color:#C7D6FB; line-height:1.4;">{{after_label}}</div>
+                        <div style="font-size:16px; font-weight:700; color:#FFFFFF; line-height:1.5; margin-top:4px;">{{after_value}}</div>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- 상세 표 -->
+        <tr>
+          <td class="px" style="padding:24px 40px 0 40px; font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',Arial,sans-serif;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse; border-top:2px solid #1D4ED8;">
+              <tr>
+                <th align="left" width="32%" style="padding:13px 16px; background-color:#F5F8FD; border-bottom:1px solid #DCE3EE; font-size:13px; font-weight:700; color:#374151;">항목</th>
+                <th align="left" style="padding:13px 16px; background-color:#F5F8FD; border-bottom:1px solid #DCE3EE; font-size:13px; font-weight:700; color:#374151;">내용</th>
+              </tr>
+              <tr>
+                <td style="padding:13px 16px; border-bottom:1px solid #EEF2F8; font-size:14px; color:#6B7280;">프로젝트 명</td>
+                <td style="padding:13px 16px; border-bottom:1px solid #EEF2F8; font-size:14px; color:#111827; font-weight:600;">{{project_name}}</td>
+              </tr>
+              <tr>
+                <td style="padding:13px 16px; border-bottom:1px solid #DCE3EE; font-size:14px; color:#6B7280;">배정 상태</td>
+                <td style="padding:13px 16px; border-bottom:1px solid #DCE3EE; font-size:14px;">
+                  <span style="display:inline-block; background-color:#1D4ED8; color:#FFFFFF; font-weight:700; font-size:13px; padding:3px 10px; border-radius:4px;">{{assignment_status}}</span>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- 안내 문구 -->
+        <tr>
+          <td class="px" style="padding:24px 40px 40px 40px; font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',Arial,sans-serif;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td style="border-left:3px solid #93B4F5; background-color:#F8FAFE; padding:14px 16px; font-size:14px; line-height:1.65; color:#4B5563;">
+                  {{guidance}}
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- 푸터 -->
+        <tr>
+          <td class="px" style="padding:22px 40px; background-color:#F5F8FD; border-top:1px solid #DCE3EE; font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',Arial,sans-serif;">
+            <p style="margin:0; font-size:12px; line-height:1.7; color:#6B7280;">
+              본 메일은 원가관리시스템에서 자동 발송된 발신 전용 메일입니다. 회신하셔도 답변되지 않습니다.
+            </p>
+            <p style="margin:6px 0 0 0; font-size:12px; line-height:1.7; color:#9CA3AF;">
+              발송 일시 {{sent_at}} · © 원가관리시스템 SI PROJECT COST
+            </p>
+          </td>
+        </tr>
+
+      </table>
+
+    </td>
+  </tr>
+</table>
+
+</body>
+</html>

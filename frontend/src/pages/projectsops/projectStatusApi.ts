@@ -96,9 +96,14 @@ export const getProjectDefaults = (
   request<ProjectDefaults>(
     `/api/projects/defaults?${new URLSearchParams({ contractAmount, contractType })}`,
   );
-export const getProjectOptions = (purpose: "ASSIGNMENT" | "BILLING", q = "") =>
+export const getProjectOptions = (purpose: "ASSIGNMENT" | "BILLING" | "CANDIDATE_HISTORY", q = "") =>
   request<{ items: ProjectOption[] }>(
     `/api/projects/options?${new URLSearchParams({ purpose, q })}`,
+  );
+export const getCandidateProjectPage = (q: string, page: number, signal?: AbortSignal) =>
+  request<{ items: ProjectOption[]; total: number }>(
+    `/api/projects/options?${new URLSearchParams({ purpose: "CANDIDATE_HISTORY", q, page: String(page) })}`,
+    { signal },
   );
 export const getProjectLossPreview = (id: string) =>
   request<ProjectLossPreview>(`${projectPath(id)}/loss-preview`);

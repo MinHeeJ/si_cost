@@ -295,11 +295,17 @@ it("dirty 취소 계속 작성은 입력 보존과 서버 요청0", async () => 
   expect(close).not.toHaveBeenCalled();
   expect(api.createDeveloper).not.toHaveBeenCalled();
 });
-it("dirty 명시적 나가기만 폐기", async () => {
+it("등록 상단에는 제목과 목록만 표시하고 미저장 확인 후 닫는다", async () => {
   const close = vi.fn();
   render(<DeveloperForm onClose={close} onSaved={vi.fn()} />);
   await fill();
-  await userEvent.click(screen.getByTestId("developer-form-cancel"));
+  const dialog = screen.getByRole("dialog", { name: "개발자 등록" });
+  const heading = within(dialog).getByRole("heading", { name: "개발자 등록" });
+  const header = within(heading.closest("header")!);
+  expect(header.getAllByRole("button")).toHaveLength(1);
+  expect(header.queryByText("UI-02")).not.toBeInTheDocument();
+  expect(header.queryByText("기준정보 › 개발자 풀")).not.toBeInTheDocument();
+  await userEvent.click(header.getByRole("button", { name: "목록" }));
   await userEvent.click(screen.getByRole("button", { name: "나가기" }));
   expect(close).toHaveBeenCalledOnce();
 });

@@ -1,5 +1,5 @@
 import { ScreenLoading } from "../shared/ScreenLoading";
-import { useSensitivePermission } from "../shared/permission/PermissionBoundary";
+import { usePermission, useSensitivePermission } from "../shared/permission/PermissionBoundary";
 import "../pages/shared/financialDisplay.css";
 import { AuthenticationBoundary } from "../pages/authentication/AuthenticationBoundary";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -315,6 +315,7 @@ function BusinessPartnersWorkspace({
   const preferences = usePreferences(),
     location = useLocation();
   const sensitive = useSensitivePermission();
+  const canDownload = usePermission("UI-15", "DNLD");
   const allowedColumns = clientExportColumns.filter((id) => sensitive || id !== "account");
   const [columnsOpen, setColumnsOpen] = useState(false),
     [upload, setUpload] = useState(false);
@@ -357,27 +358,25 @@ function BusinessPartnersWorkspace({
   const unit = preferences.get("AMT_UNIT")?.value;
   const amountUnit = unit === "원" || unit === "백만원" ? unit : "천원";
   const dense = preferences.get("DENSE")?.value === "좁게";
-  async function download(filters?: ClientFilters) {
+  async function download(filters: ClientFilters) {
     if (pending) return;
     setPending(true);
     setError(undefined);
     try {
-      if (!filters) saveDownload(await getB7Template());
-      else
-        saveMasterDataDownload(
-          await createMasterDataExport({
-            view: "CLIENTS",
-            filters,
-            sort: filters.sort,
-            direction: filters.direction,
-            amountUnit,
-            columns: allowedColumns
-              .filter((id) => id === "name" || !view?.hidden.includes(id))
-              .sort((a, b) =>
-                view ? view.order.indexOf(a) - view.order.indexOf(b) : 0,
-              ),
-          }),
-        );
+      saveMasterDataDownload(
+        await createMasterDataExport({
+          view: "CLIENTS",
+          filters,
+          sort: filters.sort,
+          direction: filters.direction,
+          amountUnit,
+          columns: allowedColumns
+            .filter((id) => id === "name" || !view?.hidden.includes(id))
+            .sort((a, b) =>
+              view ? view.order.indexOf(a) - view.order.indexOf(b) : 0,
+            ),
+        }),
+      );
     } catch (e) {
       setError(e);
     } finally {
@@ -407,7 +406,6 @@ function BusinessPartnersWorkspace({
             .put("DENSE", "*", dense ? "넓게" : "좁게")
             .catch(setError);
         }}
-        onTemplate={() => void download()}
         onUpload={() => setUpload(true)}
         onExport={(filters) => void download(filters)}
         renderParts={
@@ -450,6 +448,7 @@ function BusinessPartnersWorkspace({
         <ExcelUploadDialog
           onClose={() => setUpload(false)}
           onApplied={notifyClientsCommitted}
+          onTemplate={canDownload ? async () => saveDownload(await getB7Template()) : undefined}
           onDirtyChange={uploadDirty}
         />
       )}
@@ -564,6 +563,7 @@ const peopleColumns: Record<"developers" | "candidates", PreferenceColumn[]> = {
     { id: "currentProjects", label: "현재 프로젝트" },
     { id: "withdrawalDate", label: "철수 예정일" },
     { id: "monthlyRate", label: "월 단가" },
+    { id: "email", label: "이메일" },
   ],
   candidates: [
     { id: "name", label: "이름", required: true },
@@ -577,6 +577,7 @@ const peopleColumns: Record<"developers" | "candidates", PreferenceColumn[]> = {
     { id: "contactStatus", label: "연락 상태" },
     { id: "lastContactDate", label: "최근 연락" },
     { id: "source", label: "출처" },
+    { id: "workedWithCompany", label: "우리 회사 협업 이력" },
   ],
 };
 
@@ -1073,6 +1074,10 @@ function RegisteredWorkforceRecommendations() {
             year={Number(context.serverDate.slice(0, 4))}
             today={context.serverDate}
             actionsEnabled={canAct}
+            selectedNeedRemaining={context.target.needs.find(
+              (need) => need.needSn === currentNeedSn,
+            )?.remainingCount}
+            onTentativeRefresh={context.onTentativeRefresh}
             onRefresh={context.onRefresh}
             onReset={context.onReset}
             onDeveloperDetails={setDeveloper}

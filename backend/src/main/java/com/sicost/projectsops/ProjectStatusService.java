@@ -26,6 +26,8 @@ public class ProjectStatusService implements org.springframework.context.Applica
     private final CurrentUserProvider users;
     private final ChangeHistoryWriter history;
     private final Clock clock;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.sicost.permission.PermissionService permissions;
     private final AssignmentMonthlyService monthly;
     public ProjectStatusService(ProjectStatusRepository repository,WriteCoordinator writes,RevisionService revisions,
                                 CurrentUserProvider users,ChangeHistoryWriter history,Clock clock,AssignmentMonthlyService monthly) {
@@ -50,7 +52,20 @@ public class ProjectStatusService implements org.springframework.context.Applica
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
     public Options options(String purpose,String q) {
         users.currentUser();LocalDate day=today();
-        return new Options(repository.mapper().options(new Selection(purpose,q,day,db(YearMonth.from(day)))));
+        var items=repository.mapper().options(new Selection(purpose,q,day,db(YearMonth.from(day))));
+        if ("CANDIDATE_HISTORY".equals(purpose) && permissions!=null)
+            items=items.stream().filter(item->permissions.currentProjectAllowed(item.id())).limit(30).toList();
+        return new Options(items);
+    }
+    @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
+    public Options candidateOptions(String q,int page) {
+        users.currentUser();
+        LocalDate day = today();
+        var scope = permissions.capabilities().scope();
+        var query = new Selection("CANDIDATE_HISTORY",q,day,db(YearMonth.from(day)),scope,(page - 1L) * 10);
+        var mapper = repository.mapper();
+        long total = mapper.countOptions(query);
+        return new Options(query.offset() < total ? mapper.options(query) : List.of(),total);
     }
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
     public Preview preview(String id) {

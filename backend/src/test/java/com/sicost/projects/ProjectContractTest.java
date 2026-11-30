@@ -66,7 +66,7 @@ class ProjectContractTest {
         when(repository.pm(anyString())).thenReturn(List.of());when(repository.assignments(anyString(),anyBoolean())).thenReturn(List.of());when(repository.history(anyString())).thenReturn(List.of());
         when(repository.actualMmTotal(anyString())).thenReturn("0.00");when(repository.expenseTotal(anyString())).thenReturn("0");
         when(plans.getProjectPlans(anyString())).thenReturn(new ProjectPlansData(List.of(),"0.00","0.00","0.00","revision"));
-        when(repository.list(any())).thenAnswer(c->List.of(new ListRow(row.id(),row.name(),row.contractType(),row.startDate(),row.endDate(),row.contractAmount(),ProjectRules.effectiveStatus(row,LocalDate.of(2026,7,1)),"고객사",0,"본사")));
+        when(repository.list(any())).thenAnswer(c->List.of(new ListRow(row.id(),row.name(),row.contractType(),row.startDate(),row.endDate(),row.contractAmount(),ProjectRules.effectiveStatus(row,LocalDate.of(2026,7,1)),"고객사",0,"본사",false)));
         when(repository.count(any())).thenReturn(31L);when(repository.unassignedCount(any())).thenReturn(7L);
         when(registration.reservedIds(any())).thenReturn(new HashSet<>(Set.of("P-0009","manual-id")));
         doAnswer(c->{row=((Mutation)c.getArgument(0)).project();return null;}).when(repository).update(any());

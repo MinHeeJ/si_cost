@@ -68,7 +68,11 @@ button.project-unassigned:hover {
   font-weight: 700;
   padding: 0 8px;
 }
-.project-form-dialog .sicost-form-page > header {
+.sicost-screen[data-screen-id="SCR-UI-01"]:has(.projects-screen[data-registering])
+  > .sicost-titlebar {
+  display: none;
+}
+.project-form-dialog .sicost-form-page > .sicost-form-heading {
   padding: 0 0 16px;
 }
 .project-form-dialog .project-toolbar {
@@ -213,4 +217,30 @@ button.project-unassigned:hover {
   box-shadow:
     0 1px 2px rgba(17, 24, 39, 0.1),
     0 0 0 1px rgba(17, 24, 39, 0.04);
+}
+
+.project-extension-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 32px;
+  align-items: start;
+}
+.project-extension-checkbox {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+}
+.project-extension-checkbox input[type="checkbox"] {
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
+@media (max-width: 767px) {
+  .project-extension-fields {
+    grid-template-columns: 1fr;
+  }
+}
+.project-history-reason {
+  min-width: 10rem;
 }

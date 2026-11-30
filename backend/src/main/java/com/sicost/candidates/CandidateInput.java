@@ -8,7 +8,7 @@ import java.util.*;
 public final class CandidateInput {
     private CandidateInput() {}
     public static final Set<String> SORTS=Set.of("name","employeeType","job","grade","desiredRate","availableDate","contactStatus","lastContactDate","source");
-    private static final Set<String> FIELDS=Set.of("name","employeeType","companyId","phone","email","consent","jobCode","subJobCode","gradeCode","homeAreaCode","desiredRate","availableDate","sourceCode","memo","skills");
+    private static final Set<String> FIELDS=Set.of("name","employeeType","companyId","phone","email","consent","jobCode","subJobCode","gradeCode","homeAreaCode","desiredRate","availableDate","sourceCode","memo","skills","workedWithCompany","projectIds");
     public record Save(Map<String,Object> values,String expectedRevision,List<Warning> warnings) {}
     public record Warning(String field,String message) {}
     public record Query(Map<String,String> filters,String sort,String direction,int page,int size) {}
@@ -33,6 +33,20 @@ public final class CandidateInput {
         List<String> skills=new ArrayList<>();for(JsonNode skill:body.get("skills")){if(!skill.isTextual())throw InputValidator.invalid("skills");skills.add(skill.textValue());}
         values.put("skills",PeopleInputPolicy.skills(skills,true));
         if(Objects.equals(values.get("jobCode"),values.get("subJobCode")))values.put("subJobCode",null);
+        if (body.has("workedWithCompany")) {
+            if (!body.path("workedWithCompany").isBoolean()) throw InputValidator.invalid("workedWithCompany");
+            values.put("workedWithCompany",body.path("workedWithCompany").asBoolean());
+        }
+        if (body.has("projectIds")) {
+            JsonNode projects = body.path("projectIds");
+            if (!projects.isArray() || projects.size()>50) throw InputValidator.invalid("projectIds");
+            Set<String> ids = new TreeSet<>();
+            for (JsonNode project : projects) {
+                if (!project.isTextual() || !project.textValue().matches("[A-Za-z0-9_-]{1,20}") ||
+                        !ids.add(project.textValue())) throw InputValidator.invalid("projectIds");
+            }
+            values.put("projectIds",List.copyOf(ids));
+        }
         List<Warning> warnings=new ArrayList<>();
         if("FL".equals(values.get("employeeType"))&&values.get("companyId")!=null){values.put("companyId",null);warnings.add(new Warning("companyId","프리랜서는 업체를 저장하지 않습니다."));}
         return new Save(Collections.unmodifiableMap(values),editing?text(body,"expectedRevision",200,true):null,List.copyOf(warnings));

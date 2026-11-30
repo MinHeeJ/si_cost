@@ -44,6 +44,7 @@ export type ProjectListItem = Pick<
   customerName: string | null;
   personCount: number;
   partName: string | null;
+  contractExtended?: boolean;
   distribution: DistributionBadge | null;
 };
 export type ProjectPart = {
@@ -76,11 +77,13 @@ export type ProjectHistory = {
   after: string | null;
   actor: string;
   registeredAt: string;
+  reason?: string | null;
 };
 export type ProjectDetail = {
   project: Project;
   revision: string;
   effectiveStatus: ProjectStatus;
+  contractExtended?: boolean;
   readOnly: boolean;
   parts: ProjectPart[];
   pm: { userId: string; name: string; scopeSn: number }[];
@@ -139,7 +142,7 @@ export type CreateProjectRequest = ProjectFields & {
   initialStatus: "ING" | "PRE";
   partId?: string | null;
 };
-export type PutProjectRequest = ProjectFields & { expectedRevision: string };
+export type PutProjectRequest = ProjectFields & { expectedRevision: string; extensionReason?: string };
 export type ProjectDefaults = {
   contractAmount: string;
   contractType: ContractType;

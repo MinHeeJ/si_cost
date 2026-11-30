@@ -12,6 +12,7 @@
   </select>
   <select id="snapshot" resultType="string">
     SELECT jsonb_build_object('candidate',to_jsonb(c),
+      'projects',COALESCE((SELECT jsonb_agg(p.proj_id ORDER BY p.proj_id) FROM tb_hr_cand_proj p WHERE p.cand_id=c.cand_id),'[]'::jsonb),
       'skills',COALESCE((SELECT jsonb_agg(to_jsonb(s) ORDER BY s.skill_nm) FROM tb_hr_cand_skill s WHERE s.cand_id=c.cand_id),'[]'::jsonb),
       'contacts',COALESCE((SELECT jsonb_agg(to_jsonb(t) ORDER BY t.cntc_sn) FROM tb_hr_cand_cntc t WHERE t.cand_id=c.cand_id),'[]'::jsonb))::text
     FROM tb_hr_cand c WHERE c.cand_id=#{id}

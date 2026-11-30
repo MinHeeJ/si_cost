@@ -8,6 +8,7 @@ import { Dialog } from "../../shared/Dialog";
 import { UnsavedDialog } from "../../shared/UnsavedDialog";
 import { ErrorBanner } from "../../shared/Feedback";
 import { ApiError } from "../../shared/api";
+import { CandidateProjectPicker } from "./CandidateProjectPicker";
 import { ClientSelect } from "../clientsops/ClientSelect";
 import * as api from "./peopleClient";
 import { useResumeExtraction } from "../../shared/useResumeExtraction";
@@ -53,6 +54,8 @@ export function CandidateForm({
           sourceCode: candidate.sourceCode,
           memo: candidate.memo,
           skills: candidate.skills,
+          workedWithCompany: candidate.workedWithCompany ?? false,
+          projectIds: candidate.projects?.map((project) => project.id) ?? [],
         }
       : {
           name: "",
@@ -70,8 +73,12 @@ export function CandidateForm({
           sourceCode: "SITE",
           memo: null,
           skills: [],
+          workedWithCompany: false,
+          projectIds: [],
         },
   );
+  const [selectedProjects, setSelectedProjects] = useState(candidate?.projects ?? []);
+  const [projectPickerOpen, setProjectPickerOpen] = useState(false);
   const [codes, setCodes] = useState<Record<string, api.CandidateCode[]>>({});
   const [error, setError] = useState<unknown>(),
     [lookupError, setLookupError] = useState<unknown>();
@@ -138,6 +145,11 @@ export function CandidateForm({
     onDirtyChange?.(true);
     setFields((f) => ({ ...f, [key]: "" }));
   }
+  function selectProjects(projects: api.CandidateProject[]) {
+    setSelectedProjects(projects);
+    change("projectIds", projects.map((project) => project.id));
+  }
+
   function options(key: string, current: string | null) {
     const list = codes[key] ?? [];
     return current && !list.some((c) => c.code === current)
@@ -383,6 +395,23 @@ export function CandidateForm({
             />
           )}
           {text("availableDate", "투입 가능일 *")}
+          <div className="candidate-collaboration">
+            <CodeSelect
+              label="우리 회사 협업 이력"
+              value={form.workedWithCompany ? "yes" : "no"}
+              options={[{ code: "no", name: "없음" }, { code: "yes", name: "있음" }]}
+              onChange={(value) => {
+                change("workedWithCompany", value === "yes");
+                if (value !== "yes") selectProjects([]);
+              }}
+              disabled={pending}
+            />
+            <button type="button" aria-haspopup="dialog"
+              disabled={!form.workedWithCompany || pending} onClick={() => setProjectPickerOpen(true)}
+            >프로젝트 검색</button>
+            {selectedProjects.length > 0 && <small>선택된 프로젝트 {selectedProjects.length}건</small>}
+            {fields.projectIds && <small className="sicost-field-error" role="alert">{fields.projectIds}</small>}
+          </div>
           <div className="candidate-form-wide">
             <AddressSelector
               value={form.homeAreaCode}
@@ -429,6 +458,16 @@ export function CandidateForm({
           )}
         </div>
       </Dialog>
+      {open && projectPickerOpen && (
+        <CandidateProjectPicker
+          selected={selectedProjects}
+          onClose={() => setProjectPickerOpen(false)}
+          onSelect={(projects) => {
+            if (projects !== selectedProjects) selectProjects(projects);
+            setProjectPickerOpen(false);
+          }}
+        />
+      )}
       <UnsavedDialog
         open={open && leaving}
         onContinue={() => setLeaving(false)}

@@ -1,5 +1,7 @@
 package com.sicost.projectsops;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.sicost.permission.PermissionService.Scope;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.List;
@@ -12,7 +14,9 @@ public final class ProjectStatusDtos {
         String projectExpenseAmount,String budgetManual,LocalDate lossDate,String lossReason,String lossMemo,String opportunityId) {}
     public record Option(String id,String name,String contractType,LocalDate startDate,LocalDate endDate,
         String contractAmount,String status,String customerName,long personCount,String partName,Object distribution) {}
-    public record Options(List<Option> items) {}
+    public record Options(List<Option> items, @JsonInclude(JsonInclude.Include.NON_NULL) Long total) {
+        public Options(List<Option> items) { this(items, null); }
+    }
     public record Defaults(String contractAmount,String contractType,String budgetAmount,String targetMarginRate,
         String teamExpenseAmount,String projectExpenseAmount,String basisMonth,List<String> warnings) {}
     public record Assignment(String assignmentId,String developerId,String managementNo,String name,String jobCode,
@@ -22,7 +26,11 @@ public final class ProjectStatusDtos {
     public record Progress(int year,String expectedRevision) {}
     public record Loss(int year,String expectedRevision,String lossReason,String lossMemo,String previewToken) {}
     public record Result(Project value,String revision,boolean changed) {}
-    public record Selection(String purpose,String q,LocalDate today,String month) {}
+    public record Selection(String purpose,String q,LocalDate today,String month,Scope scope,Long offset) {
+        public Selection(String purpose,String q,LocalDate today,String month) {
+            this(purpose,q,today,month,null,null);
+        }
+    }
     public record ProjectWrite(String id,String status,LocalDate date,String reason,String memo,String actor,LocalDateTime now) {}
     public record Event(String id,int serial,String before,String after,LocalDate date,String actor,LocalDateTime now) {}
     public record AssignmentRow(String id,String developerId,LocalDate startDate,LocalDate endDate,BigDecimal contractMm,BigDecimal price,String status) {}

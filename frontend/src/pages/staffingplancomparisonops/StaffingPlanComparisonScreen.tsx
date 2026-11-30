@@ -1,5 +1,4 @@
 import { ScreenLoading } from "../../shared/ScreenLoading";
-import { TableControlIcon } from "../../shared/Icon";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiError } from "../../shared/api";
@@ -119,7 +118,6 @@ export function StaffingComparisonContent({
   });
   const [page, setPage] = useState(1),
     [size, setSize] = useState<20 | 50 | 100>(shared.pageSize ?? 50);
-  const [dense, setDense] = useState(shared.dense ?? false);
   const [sort, setSort] = useState<{
     id: "differenceMm" | "projectId" | "jobCode";
     direction: "ASC" | "DESC";
@@ -298,15 +296,6 @@ export function StaffingComparisonContent({
       )}
       <div className="staffing-comparison-toolbar">
         <strong>총 {data?.total ?? 0}건</strong>
-        <button
-          data-testid="comparison-density"
-          type="button"
-          aria-pressed={dense}
-          onClick={() => setDense((v) => !v)}
-        >
-          <TableControlIcon name="rows" />
-          {dense ? "넓게 보기" : "좁게 보기"}
-        </button>
         <StaffingComparisonDownload
           filter={filter}
           amountUnit={amountUnit}
@@ -322,7 +311,7 @@ export function StaffingComparisonContent({
           loading={loading}
           empty="조건에 맞는 결과가 없습니다."
           emptyAction={<button type="button" data-testid="comparison-empty-reset" onClick={reset}>조건 초기화</button>}
-          dense={dense}
+          dense={shared.dense}
           page={page}
           size={size}
           total={data?.total ?? 0}

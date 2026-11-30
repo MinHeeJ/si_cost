@@ -195,14 +195,6 @@ export function ClientsTableScreen({
           <>
             <button
               type="button"
-              data-testid="clients-template-button"
-              disabled={pending}
-              onClick={() => void download(api.getB7Template)}
-            >
-              양식 내려받기
-            </button>
-            <button
-              type="button"
               data-testid="clients-upload-button"
               onClick={() => setUpload(true)}
             >
@@ -416,6 +408,7 @@ export function ClientsTableScreen({
         <ExcelUploadDialog
           onClose={() => setUpload(false)}
           onApplied={load}
+          onTemplate={async () => api.saveDownload(await api.getB7Template())}
           onDirtyChange={onDirtyChange}
         />
       )}

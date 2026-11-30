@@ -3,7 +3,10 @@ import { authenticatedFetch, request } from "../../shared/api";
 import { ApiError } from "../../shared/api";
 import type { PeopleAreaPath } from "../../shared/areaClient";
 
+export type CandidateProject = { id: string; name: string };
 export type CandidateFields = {
+  workedWithCompany?: boolean;
+  projectIds?: string[];
   name: string;
   employeeType: string;
   companyId: string | null;
@@ -21,6 +24,7 @@ export type CandidateFields = {
   skills: string[];
 };
 export type CandidateItem = {
+  workedWithCompany?: boolean;
   id: string;
   name: string;
   employeeType: string;
@@ -40,6 +44,7 @@ export type CandidateItem = {
 export type CandidateDetail = CandidateItem &
   Omit<CandidateFields, "desiredRate"> & {
     addressPath: PeopleAreaPath;
+    projects?: CandidateProject[];
     consentDate: string | null;
     consentUserId: string | null;
     consentUserName: string | null;

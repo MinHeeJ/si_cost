@@ -37,7 +37,7 @@
   overflow-wrap: anywhere;
 }
 .candidate-contacts-panel td {
-  vertical-align: top;
+  vertical-align: middle;
 }
 .candidate-contact-cards {
   display: flex;

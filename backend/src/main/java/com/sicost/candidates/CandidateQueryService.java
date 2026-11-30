@@ -22,6 +22,8 @@ public class CandidateQueryService {
     private final Clock clock;
     private com.sicost.permission.PermissionProjectionService projection;
     @org.springframework.beans.factory.annotation.Autowired
+    private com.sicost.permission.PermissionService permissions;
+    @org.springframework.beans.factory.annotation.Autowired
     public void setProjection(com.sicost.permission.PermissionProjectionService projection) {this.projection=projection;}
     public CandidateQueryService(CandidateRepository repository,CandidateRevisionService revisions,AddressService addresses,ObjectMapper json,Clock clock){this.repository=repository;this.revisions=revisions;this.addresses=addresses;this.json=json;this.clock=clock;}
     public LocalDate today(){return PeopleInputPolicy.today(clock);}
@@ -49,7 +51,12 @@ public class CandidateQueryService {
         if(projection==null || projection.candidateRate())result.put("desiredRate",row.get("desiredRate").toString());
         for(String key:List.of("availableDate","lastContactDate"))result.put(key,date(row.get(key)));
         result.put("skills",repository.mapper().skills(id));result.put("revision",revisions.revision(id,false));
+        boolean worked=Boolean.TRUE.equals(row.get("workedWithCompany"));
+        result.put("workedWithCompany",worked);
         if(detail){
+            result.put("projects", worked ? repository.mapper().projects(id).stream()
+                .filter(project -> permissions == null || permissions.currentProjectAllowed(project.get("id").toString()))
+                .toList() : List.of());
             for(String key:List.of("companyId","phone","email","consent","jobCode","subJobCode","gradeCode","homeAreaCode","sourceCode","memo","consentUserId"))result.put(key,row.get(key));
             result.put("consentDate",date(row.get("consentDate")));result.put("consentUserName",labels.get("consentUserName"));
             result.put("addressPath",row.get("homeAreaCode")==null?new AreaPath(List.of(),null):addresses.getPath(row.get("homeAreaCode").toString()));

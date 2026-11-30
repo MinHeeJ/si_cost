@@ -69,6 +69,7 @@ export function WorkforceRecommendationsScreen({
       target: api.RecommendationTarget;
       serverDate: string;
       onRefresh(): Promise<void>;
+      onTentativeRefresh(needSn: string, message: string): Promise<void>;
       onReset(): void;
     },
   ): ReactNode;
@@ -178,6 +179,49 @@ export function WorkforceRecommendationsScreen({
       if (active.current && current === generation.current) {
         setPending(false);
         busy.current = false;
+      }
+    }
+  }
+  async function refreshAfterTentative(needSn: string, message: string) {
+    const applied = result?.appliedCondition;
+    if (
+      !active.current ||
+      applied?.targetType !== "OPPORTUNITY" ||
+      selection.current?.targetType !== applied.targetType ||
+      selection.current.targetId !== applied.targetId
+    ) return;
+    if (busy.current)
+      throw new Error("추천 조회가 끝난 뒤 다시 조회해 주세요.");
+    const current = ++generation.current;
+    const controller = new AbortController();
+    request.current?.abort();
+    request.current = controller;
+    busy.current = true;
+    setPending(true);
+    setNotice("");
+    try {
+      const latest = await api.getWorkforceRecommendationTargets(controller.signal);
+      if (!active.current || current !== generation.current) return;
+      const target = latest.items.find(
+        (item) =>
+          item.targetType === applied.targetType && item.targetId === applied.targetId,
+      );
+      if (!target || !target.needs.some((need) => need.needSn === needSn))
+        throw new Error("가배정 자리가 변경되었습니다. 대상을 새로고침해 주세요.");
+      const value = await api.requestTargetRecommendation(
+        { ...applied, needSn },
+        controller.signal,
+      );
+      if (!active.current || current !== generation.current) return;
+      selection.current = target;
+      setTargets(latest);
+      setSelected(target);
+      setResult(value);
+      setNotice(message);
+    } finally {
+      if (active.current && current === generation.current) {
+        busy.current = false;
+        setPending(false);
       }
     }
   }
@@ -432,7 +476,7 @@ export function WorkforceRecommendationsScreen({
                         {n.needSn}.{" "}
                         {jobs.find((j) => j.code === n.jobCode)?.name ??
                           name("JOB", n.jobCode)}{" "}
-                        {n.needCount}명 · {n.startMonth}
+                        {n.needCount}명 · 남은 자리 {n.remainingCount}명 · {n.startMonth}
                       </option>
                     ))}
                   </select>
@@ -520,6 +564,7 @@ export function WorkforceRecommendationsScreen({
         >
           {renderRecommendation && selected && targets ? (
             renderRecommendation(result, draft?.needSn ?? null, canAct, {
+              onTentativeRefresh: refreshAfterTentative,
               target: selected,
               serverDate: targets.serverDate,
               onReset: () => {
