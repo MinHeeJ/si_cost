@@ -326,6 +326,10 @@ button:disabled {
   color: var(--info);
   background: var(--info-bg);
 }
+.sicost-badge.sicost-tone-purple {
+  color: #5b21b6;
+  background: #ede9fe;
+}
 .sicost-tone-lock {
   color: var(--lock);
   background: var(--lock-bg);
@@ -629,6 +633,10 @@ button[aria-pressed="true"] {
 
 /* 요구15 §7.2: 기기 테마와 현재 활성 화면 인쇄. */
 @media (prefers-color-scheme: dark) {
+  .sicost-badge.sicost-tone-purple {
+    color: #ddd6fe;
+    background: #3b0764;
+  }
   :root {
     --primary: #3b82f6;
     --primary-hover: #2563eb;

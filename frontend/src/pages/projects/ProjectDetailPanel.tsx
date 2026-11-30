@@ -17,7 +17,8 @@ import { ApiError } from "../../shared/api";
 import { ProjectBudgetDialog } from "../budget/ProjectBudgetDialog";
 import { ProjectPlansPanel } from "../plans/ProjectPlansPanel";
 import { ProjectExpensesPanel } from "../expenses/ProjectExpensesPanel";
-import { projectAmount, projectStatusTone } from "./projectFormat";
+import { projectAmount } from "./projectFormat";
+import { ProjectStatusBadge } from "./ProjectStatusBadge";
 import * as api from "./projectsApi";
 import {
   getProjectProgress,
@@ -418,11 +419,11 @@ export function ProjectDetailPanel({
                     )}
                     <dt>상태</dt>
                     <dd>
-                      <StatusBadge
-                        tone={projectStatusTone[detail.effectiveStatus]}
-                      >
-                        {detail.contractExtended && detail.effectiveStatus === "ING" ? "연장" : labels("PROJ_STAT", detail.effectiveStatus)}
-                      </StatusBadge>
+                      <ProjectStatusBadge
+                        status={detail.effectiveStatus}
+                        contractExtended={detail.contractExtended}
+                        statusLabel={labels("PROJ_STAT", detail.effectiveStatus)}
+                      />
                     </dd>
                     <dt>특징</dt>
                     <dd>{p.feature ?? "–"}</dd>

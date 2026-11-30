@@ -26,15 +26,12 @@ import { B9UploadActions } from "../b9/B9UploadDialog";
 import { ProjectDistributionPanel } from "../distribution/ProjectDistributionPanel";
 import type { ProjectDistributionPanelProps } from "../distribution/ProjectDistributionPanel";
 import { ProjectForm } from "./ProjectForm";
+import { ProjectStatusBadge } from "./ProjectStatusBadge";
 import {
   ProjectDetailPanel,
   type ProjectDetailRegistration,
 } from "./ProjectDetailPanel";
-import {
-  projectAmount,
-  projectColumns,
-  projectStatusTone,
-} from "./projectFormat";
+import { projectAmount, projectColumns } from "./projectFormat";
 import { downloadFilename } from "../shared/downloadFilename";
 import * as api from "./projectsApi";
 import "./projects.css";
@@ -345,9 +342,11 @@ export function ProjectsScreen({
               : (row.partName ?? <StatusBadge tone="warn">미지정</StatusBadge>);
           case "status":
             return (
-              <StatusBadge tone={projectStatusTone[row.status]}>
-                {row.contractExtended && row.status === "ING" ? "연장" : label("PROJ_STAT", row.status)}
-              </StatusBadge>
+              <ProjectStatusBadge
+                status={row.status}
+                contractExtended={row.contractExtended}
+                statusLabel={label("PROJ_STAT", row.status)}
+              />
             );
           case "distribution":
             return row.contractType !== "TK" ? (
@@ -691,9 +690,11 @@ export function ProjectsScreen({
                   <p>
                     {row.customerName ?? "–"} · {row.startDate} ~ {row.endDate}
                   </p>
-                  <StatusBadge tone={projectStatusTone[row.status]}>
-                    {row.contractExtended && row.status === "ING" ? "연장" : label("PROJ_STAT", row.status)}
-                  </StatusBadge>
+                  <ProjectStatusBadge
+                    status={row.status}
+                    contractExtended={row.contractExtended}
+                    statusLabel={label("PROJ_STAT", row.status)}
+                  />
                   <p>
                     {projectAmount(row.contractAmount, amountUnit)} {amountUnit}{" "}
                     · {row.partName ?? "미지정"}

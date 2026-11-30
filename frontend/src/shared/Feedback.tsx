@@ -18,7 +18,7 @@ export function StatusBadge({
   tone,
   children,
 }: {
-  tone: Tone;
+  tone: Tone | "purple";
   children: ReactNode;
 }) {
   return <span className={`sicost-badge sicost-tone-${tone}`}>{children}</span>;
