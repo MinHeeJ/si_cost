@@ -33,12 +33,14 @@ export type RecommendationCandidatesProps = {
   selectedNeedSn: string | null;
   amountUnit?: AmountUnit;
   selectedNeedLabel?: string;
+  selectedNeedRemaining?: number;
   year: number;
   today: string;
   loading?: boolean;
   error?: unknown;
   actionsEnabled?: boolean;
   onRefresh(): Promise<void>;
+  onTentativeRefresh?(needSn: string, message: string): Promise<void>;
   onReset?(): void;
   onDeveloperDetails(id: string): void;
   onTargetDetails(type: "OPPORTUNITY" | "PROJECT", id: string): void;
@@ -123,13 +125,17 @@ export function WorkforceRecommendationCandidates(
   const current = useRef(signature);
   current.current = signature;
   const active = useRef(false);
-  const { commit, pending, message } = useCommitRefresh(
+  const committedTentative = useRef<{ needSn: string; message: string }>();
+  const [needsFreshResults, setNeedsFreshResults] = useState(false);
+  const { commit, pending, message, clearOutcome } = useCommitRefresh(
     "저장됐지만 다시 불러오지 못했습니다",
   );
   useEffect(() => {
     setExcluding(undefined);
     setConfirming(undefined);
     setAssignment(undefined);
+    committedTentative.current = undefined;
+    setNeedsFreshResults(false);
     setHidden([]);
     setChosen({});
     setError(undefined);
@@ -159,7 +165,28 @@ export function WorkforceRecommendationCandidates(
       live = false;
     };
   }, [excluding]);
-  const disabled = pending || opening || loading || !actionsEnabled || !rcmdId;
+  const disabled =
+    pending || opening || loading || needsFreshResults || !actionsEnabled || !rcmdId;
+  const slotFull =
+    type === "AI" && target.type === "OPPORTUNITY" && props.selectedNeedRemaining === 0;
+  async function refreshResults() {
+    const committed = committedTentative.current;
+    if (committed && props.onTentativeRefresh) {
+      await props.onTentativeRefresh(committed.needSn, committed.message);
+      if (committedTentative.current === committed) {
+        committedTentative.current = undefined;
+        setNeedsFreshResults(false);
+      }
+    } else {
+      await props.onRefresh();
+    }
+  }
+  async function retryRefresh() {
+    await refreshResults();
+    clearOutcome();
+    setError(undefined);
+    setNotice("다시 조회했습니다.");
+  }
   async function save(
     row: api.RecommendationCandidate,
     request: () => Promise<api.RecommendationActionResult>,
@@ -178,12 +205,23 @@ export function WorkforceRecommendationCandidates(
           setExcluding(undefined);
           setConfirming(undefined);
           setNotice(result.message);
+          if (
+            result.selection.actionCode === "TENT" &&
+            props.onTentativeRefresh &&
+            result.selection.finalNeedSn
+          ) {
+            committedTentative.current = {
+              needSn: result.selection.finalNeedSn,
+              message: result.message,
+            };
+            setNeedsFreshResults(true);
+          }
           if (result.selection.actionCode === "EXCL")
             setHidden((old) => [...old, row.rank]);
           else setChosen((old) => ({ ...old, [row.rank]: result.selection }));
         },
         async () => {
-          if (current.current === started) await props.onRefresh();
+          if (current.current === started) await refreshResults();
         },
       );
     } catch (e) {
@@ -276,7 +314,7 @@ export function WorkforceRecommendationCandidates(
       <AssignmentError
         error={props.error ?? error}
         retry={() => {
-          void props.onRefresh().catch(setError);
+          void retryRefresh().catch(setError);
         }}
       />
       {(notice || message) && (
@@ -291,15 +329,13 @@ export function WorkforceRecommendationCandidates(
           type="button"
           data-testid="recommendation-refresh"
           onClick={() => {
-            void props
-              .onRefresh()
-              .then(() => setNotice("다시 조회했습니다."))
-              .catch(setError);
+            void retryRefresh().catch(setError);
           }}
         >
           재조회
         </button>
       )}
+      {slotFull && <p role="status">선택한 가배정 자리가 모두 찼습니다.</p>}
       {loading ? (
         <ScreenLoading message="추천을 불러오는 중입니다." />
       ) : candidates.filter(
@@ -559,6 +595,7 @@ export function WorkforceRecommendationCandidates(
                         data-testid={`recommendation-assign-${row.rank}`}
                         disabled={
                           disabled ||
+                          slotFull ||
                           ((target.type === "OPPORTUNITY" || type === "NEXT") &&
                             !needSn)
                         }
@@ -670,7 +707,8 @@ export function WorkforceRecommendationCandidates(
           pending={pending}
           confirmLabel="확인 후 가배정"
           confirmDisabled={
-            !actionsEnabled ||
+            disabled ||
+            slotFull ||
             (type === "AI" && selectedNeedSn !== confirming.needSn)
           }
           onCancel={() => setConfirming(undefined)}

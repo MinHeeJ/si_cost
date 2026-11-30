@@ -1074,6 +1074,10 @@ function RegisteredWorkforceRecommendations() {
             year={Number(context.serverDate.slice(0, 4))}
             today={context.serverDate}
             actionsEnabled={canAct}
+            selectedNeedRemaining={context.target.needs.find(
+              (need) => need.needSn === currentNeedSn,
+            )?.remainingCount}
+            onTentativeRefresh={context.onTentativeRefresh}
             onRefresh={context.onRefresh}
             onReset={context.onReset}
             onDeveloperDetails={setDeveloper}
