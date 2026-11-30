@@ -1,5 +1,5 @@
 import { ScreenLoading } from "../shared/ScreenLoading";
-import { useSensitivePermission } from "../shared/permission/PermissionBoundary";
+import { usePermission, useSensitivePermission } from "../shared/permission/PermissionBoundary";
 import "../pages/shared/financialDisplay.css";
 import { AuthenticationBoundary } from "../pages/authentication/AuthenticationBoundary";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -315,6 +315,7 @@ function BusinessPartnersWorkspace({
   const preferences = usePreferences(),
     location = useLocation();
   const sensitive = useSensitivePermission();
+  const canDownload = usePermission("UI-15", "DNLD");
   const allowedColumns = clientExportColumns.filter((id) => sensitive || id !== "account");
   const [columnsOpen, setColumnsOpen] = useState(false),
     [upload, setUpload] = useState(false);
@@ -357,27 +358,25 @@ function BusinessPartnersWorkspace({
   const unit = preferences.get("AMT_UNIT")?.value;
   const amountUnit = unit === "원" || unit === "백만원" ? unit : "천원";
   const dense = preferences.get("DENSE")?.value === "좁게";
-  async function download(filters?: ClientFilters) {
+  async function download(filters: ClientFilters) {
     if (pending) return;
     setPending(true);
     setError(undefined);
     try {
-      if (!filters) saveDownload(await getB7Template());
-      else
-        saveMasterDataDownload(
-          await createMasterDataExport({
-            view: "CLIENTS",
-            filters,
-            sort: filters.sort,
-            direction: filters.direction,
-            amountUnit,
-            columns: allowedColumns
-              .filter((id) => id === "name" || !view?.hidden.includes(id))
-              .sort((a, b) =>
-                view ? view.order.indexOf(a) - view.order.indexOf(b) : 0,
-              ),
-          }),
-        );
+      saveMasterDataDownload(
+        await createMasterDataExport({
+          view: "CLIENTS",
+          filters,
+          sort: filters.sort,
+          direction: filters.direction,
+          amountUnit,
+          columns: allowedColumns
+            .filter((id) => id === "name" || !view?.hidden.includes(id))
+            .sort((a, b) =>
+              view ? view.order.indexOf(a) - view.order.indexOf(b) : 0,
+            ),
+        }),
+      );
     } catch (e) {
       setError(e);
     } finally {
@@ -407,7 +406,6 @@ function BusinessPartnersWorkspace({
             .put("DENSE", "*", dense ? "넓게" : "좁게")
             .catch(setError);
         }}
-        onTemplate={() => void download()}
         onUpload={() => setUpload(true)}
         onExport={(filters) => void download(filters)}
         renderParts={
@@ -450,6 +448,7 @@ function BusinessPartnersWorkspace({
         <ExcelUploadDialog
           onClose={() => setUpload(false)}
           onApplied={notifyClientsCommitted}
+          onTemplate={canDownload ? async () => saveDownload(await getB7Template()) : undefined}
           onDirtyChange={uploadDirty}
         />
       )}

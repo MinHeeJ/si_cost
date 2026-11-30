@@ -39,7 +39,6 @@ export type ClientsScreenProps = {
   onColumnsChange?(): void;
   onDensityChange?(): void;
   onDirtyChange?(dirty: boolean): void;
-  onTemplate?(): void;
   onUpload?(): void;
   onExport?(filters: ClientFilters): void;
   renderParts?: ReactNode;
@@ -53,7 +52,6 @@ export function ClientsScreen({
   onColumnsChange,
   onDensityChange,
   onDirtyChange,
-  onTemplate,
   onUpload,
   onExport,
   renderParts,
@@ -398,15 +396,6 @@ export function ClientsScreen({
             <div className="clients-toolbar">
               <h2 className="sicost-sr-only">거래처</h2>
               <div className="clients-actions">
-                {!mobile && canDownload && onTemplate && (
-                  <button
-                    type="button"
-                    data-testid="clients-template"
-                    onClick={onTemplate}
-                  >
-                    양식 내려받기
-                  </button>
-                )}
                 {!mobile && uploadPermission && managePartners && onUpload && (
                   <button
                     type="button"

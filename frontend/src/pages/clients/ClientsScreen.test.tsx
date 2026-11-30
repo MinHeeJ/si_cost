@@ -61,7 +61,7 @@ it.each([
       screens: { ...businessCapabilities.screens, "UI-15": actions },
     }}>
       <SharedScreenContext.Provider value={{ menus: [], favorites: [], pending: false, roleIds: [role], star: vi.fn() }}>
-        <ClientsScreen onUpload={vi.fn()} onTemplate={vi.fn()} onExport={vi.fn()} />
+        <ClientsScreen onUpload={vi.fn()} onExport={vi.fn()} />
       </SharedScreenContext.Provider>
     </PermissionContext.Provider>,
   );

@@ -97,9 +97,7 @@ it("등록·양식·업로드·내보내기를 실제 작업에 연결한다", a
   await screen.findByText(client.name);
   await userEvent.click(screen.getByRole("button", { name: "등록" }));
   expect(onRegister).toHaveBeenCalledOnce();
-  await userEvent.click(screen.getByRole("button", { name: "양식 내려받기" }));
-  await waitFor(() => expect(api.saveDownload).toHaveBeenCalledWith(download));
-  expect(api.getB7Template).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("button", { name: "양식 내려받기" })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "목록 다운로드" }));
   expect(api.downloadB7File).toHaveBeenCalledWith(
     "/api/exports/master-data",
@@ -128,6 +126,10 @@ it("등록·양식·업로드·내보내기를 실제 작업에 연결한다", a
   expect(
     screen.getByRole("dialog", { name: "엑셀 업로드 결과 · 거래처" }),
   ).toBeInTheDocument();
+  await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "양식 내려받기" }));
+  await waitFor(() => expect(api.saveDownload).toHaveBeenCalledTimes(2));
+  expect(api.saveDownload).toHaveBeenLastCalledWith(download);
+  expect(api.getB7Template).toHaveBeenCalledOnce();
   await userEvent.click(
     within(screen.getByRole("dialog")).getByRole("button", { name: "취소" }),
   );

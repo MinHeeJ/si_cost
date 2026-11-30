@@ -2014,10 +2014,11 @@ describe("공식 진입점 합성", () => {
     );
     await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByTestId("clients-workspace-tab"));
-    await userEvent.click(screen.getByTestId("clients-template"));
-    await waitFor(() => expect(b7.saveDownload).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "양식 내려받기" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByTestId("clients-upload"));
-    expect(await screen.findByTestId("b7-upload-dialog")).toBeInTheDocument();
+    const upload = await screen.findByTestId("b7-upload-dialog");
+    await userEvent.click(within(upload).getByRole("button", { name: "양식 내려받기" }));
+    await waitFor(() => expect(b7.saveDownload).toHaveBeenCalled());
     expect(
       applicationRoutes.some((route) => route.path?.includes("upload")),
     ).toBe(false);
