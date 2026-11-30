@@ -305,7 +305,7 @@ it("등록 상단에는 제목과 목록만 표시하고 미저장 확인 후 �
   expect(header.getAllByRole("button")).toHaveLength(1);
   expect(header.queryByText("UI-02")).not.toBeInTheDocument();
   expect(header.queryByText("기준정보 › 개발자 풀")).not.toBeInTheDocument();
-  await userEvent.click(header.getByRole("button", { name: "목록", exact: true }));
+  await userEvent.click(header.getByRole("button", { name: "목록" }));
   await userEvent.click(screen.getByRole("button", { name: "나가기" }));
   expect(close).toHaveBeenCalledOnce();
 });
