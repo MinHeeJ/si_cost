@@ -50747,6 +50747,8 @@ components:
           - UPLD_DONE
           - AI_DONE
           - QUOTE_REJ
+          - INVC_MISS
+          - RCPT_MISS
         content:
           type: string
           maxLength: 300

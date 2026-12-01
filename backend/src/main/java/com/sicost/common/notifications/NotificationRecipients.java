@@ -49,6 +49,13 @@ public final class NotificationRecipients {
         return List.copyOf(selected.values());
     }
 
+    /** Bill issue / receipt notices (INVC_MISS, RCPT_MISS) go to finance only. */
+    public static List<Recipient> finance(List<Role> roles) {
+        Map<String, Recipient> selected = new TreeMap<>();
+        add(selected, new ArrayList<>(), roles, r -> r.role().equals("FIN"), "");
+        return List.copyOf(selected.values());
+    }
+
     public static List<Recipient> cash(List<Role> roles) {
         Map<String, Recipient> selected = new TreeMap<>();
         add(selected, new ArrayList<>(), roles, r -> List.of("ADMIN", "EXEC", "FIN").contains(r.role()), "");

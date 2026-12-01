@@ -105,6 +105,22 @@ describe("알림 배지와 읽음", () => {
     );
     expect(screen.getByText("미수 알림")).toHaveClass("sicost-tone-warn");
   });
+  it("세금계산서 미발행·입금 미확인 알림은 경고 배지로 이름을 표시한다", async () => {
+    vi.mocked(api.getNotifications).mockResolvedValue(
+      page([
+        { ...item("1"), typeCode: "INVC_MISS", sendMethodCode: "SYS", content: "세금계산서 미발행: 프로젝트 · B-202607-001" },
+        { ...item("2"), typeCode: "RCPT_MISS", sendMethodCode: "SYS", content: "입금 미확인: 프로젝트 · B-202607-002" },
+      ]),
+    );
+    render(<NotificationBell />);
+    await open();
+    expect(screen.getByText("세금계산서 미발행")).toHaveClass("sicost-tone-warn");
+    expect(screen.getByText("입금 미확인")).toHaveClass("sicost-tone-warn");
+    expect(api.notificationDestination({ screenId: "UI-13", linkKey: "B-202607-001" })).toEqual({
+      screenId: "UI-13",
+      state: { fromNotification: true, billId: "B-202607-001" },
+    });
+  });
   it("읽음 commit 응답 뒤 반환된 실제 키로 이동하고 벨과 목록을 갱신한다", async () => {
     const onOpenTarget = vi.fn().mockResolvedValue(true);
     let resolve!: (value: {

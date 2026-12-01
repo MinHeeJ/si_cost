@@ -39,6 +39,21 @@ class DailyAutomationStagesTest {
         }
         verifyNoInteractions(actions,notifications);
     }
+    @Test void nineOClockStageFiveSendsInvoiceThenReceiptFinanceNoticesInKeyOrder() {
+        when(notifications.invoiceMissingKeys(today)).thenReturn(List.of("B-2","B-1"));
+        when(notifications.receiptMissingKeys(today)).thenReturn(List.of("B-3"));
+        stages.execute(new Key("RECEIVABLE_DUNNING",today),5);
+        var order=inOrder(notifications);
+        order.verify(notifications).invoiceMissing("B-1",today);order.verify(notifications).invoiceMissing("B-2",today);order.verify(notifications).receiptMissing("B-3",today);
+        verifyNoInteractions(dunning,actions);
+    }
+    @Test void financeNoticeWithoutFinanceUserFailsOnlyStageFiveWithSafeReason() {
+        when(notifications.invoiceMissingKeys(today)).thenReturn(List.of("B-1"));
+        doThrow(new com.sicost.common.api.ApiException(409,"RECIPIENT_UNASSIGNED","알림 수신자 미지정")).when(notifications).invoiceMissing("B-1",today);
+        assertThatThrownBy(()->stages.execute(new Key("RECEIVABLE_DUNNING",today),5))
+            .isInstanceOfSatisfying(DailyAutomationStages.ItemFailure.class,e->assertThat(e.publicMessage()).contains("단계 5","B-1","알림 수신자 미지정"));
+        verify(notifications,never()).receiptMissing(anyString(),any());
+    }
     @Test void absentDeliveryIntegrationFailsInsteadOfInventingSuccess() {
         when(provider.getIfAvailable()).thenReturn(null);
         assertThatThrownBy(()->stages.execute(new Key("RECEIVABLE_DUNNING",today),1)).isInstanceOf(DailyAutomationStages.ItemFailure.class);

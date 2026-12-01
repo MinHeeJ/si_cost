@@ -40,6 +40,11 @@ class NotificationRecipientsTest {
         assertThat(cash(roles)).extracting(Recipient::userId).containsExactly("admin","exec","fin");
         assertThat(withdrawal("P",null,roles,List.of(new Scope("pm","PROJ",null,"P")))).extracting(Recipient::userId).containsExactly("admin","exec","fin","pm");
     }
+    @Test void billIssueAndReceiptNoticesGoOnlyToFinance() {
+        var roles=List.of(role("admin","ADMIN"),role("exec","EXEC"),role("fin","FIN"),role("fin2","FIN"),role("pm","PM"),role("sales","SALES_LDR"));
+        assertThat(finance(roles)).extracting(Recipient::userId).containsExactly("fin","fin2");
+        assertThat(finance(List.of(role("admin","ADMIN")))).isEmpty();
+    }
     @Test void emptyRecipientsRemainEmptyAndNeverUseTemporaryAdministratorAsFallback() {
         assertThat(dunning("P",null,List.of(role("admin","ADMIN")),List.of()).get(2).recipients()).isEmpty();
         assertThat(cash(List.of())).isEmpty();

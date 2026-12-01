@@ -9,7 +9,9 @@ export type NotificationItem = {
     | "CASH_SHORT"
     | "UPLD_DONE"
     | "AI_DONE"
-    | "QUOTE_REJ";
+    | "QUOTE_REJ"
+    | "INVC_MISS"
+    | "RCPT_MISS";
   content: string;
   sendMethodCode: "SYS" | "BOTH";
   read: boolean;

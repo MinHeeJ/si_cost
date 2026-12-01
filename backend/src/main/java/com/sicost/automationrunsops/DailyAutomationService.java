@@ -74,7 +74,7 @@ public class DailyAutomationService {
     private void execute(Key key,DailyAutomationSessionLocks.Lease lease) {
         try(lease) {
             int checkpoint=repository.find(key).lastStep();
-            int count=key.jobCode().equals("DAILY_OPERATIONS")?7:4;
+            int count=key.jobCode().equals("DAILY_OPERATIONS")?7:5;
             for(int stage=checkpoint+1;stage<=count;stage++) {
                 try {
                     com.sicost.permission.PermissionTaskContext.checkpoint();

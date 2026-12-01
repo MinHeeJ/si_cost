@@ -38,7 +38,7 @@ public class NotificationProjectionService {
         String key=link.linkKey();
         if(key==null || !key.matches("[A-Za-z0-9_-]{1,50}"))return false;
         return switch(item.typeCode()) {
-            case "DUN" -> link.screenId().equals("UI-13") && project(targets.bill(key),capabilities);
+            case "DUN","INVC_MISS","RCPT_MISS" -> link.screenId().equals("UI-13") && project(targets.bill(key),capabilities);
             case "WTHDR" -> link.screenId().equals("UI-05") && project(targets.assignment(key),capabilities);
             case "CASH_SHORT" -> link.screenId().equals("UI-21") && capabilities.scope().all() && key.matches("[0-9]{4}-(0[1-9]|1[0-2])");
             case "QUOTE_REJ" -> {

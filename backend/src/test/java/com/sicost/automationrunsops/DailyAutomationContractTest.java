@@ -101,10 +101,10 @@ class DailyAutomationContractTest {
         assertThat(stored.get().errorMessage()).contains("단계 2","DEV-001").doesNotContain("SQL","Exception");
         verify(stages,never()).execute(any(),eq(3));verify(lease).close();
     }
-    @Test void nineOClockUsesFourStagesOfSameCoordinator() throws Exception {
+    @Test void nineOClockUsesFourDunningStagesThenFinanceNotices() throws Exception {
         mvc.perform(post(url("RECEIVABLE_DUNNING"))).andExpect(status().isAccepted());worker.get().run();
-        for(int stage=1;stage<=4;stage++)verify(stages).execute(new Key("RECEIVABLE_DUNNING",today),stage);
-        verify(stages,never()).execute(any(),eq(5));assertThat(stored.get().lastStep()).isEqualTo(4);
+        for(int stage=1;stage<=5;stage++)verify(stages).execute(new Key("RECEIVABLE_DUNNING",today),stage);
+        verify(stages,never()).execute(any(),eq(6));assertThat(stored.get().lastStep()).isEqualTo(5);
     }
     @ParameterizedTest @ValueSource(strings={"date","time","force","runDate","actor","userId"})
     void unknownQueriesCannotRunPastDates(String field) throws Exception {

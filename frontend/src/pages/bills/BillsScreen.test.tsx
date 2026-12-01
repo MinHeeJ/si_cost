@@ -369,7 +369,7 @@ it("알림이 선택한 실제 청구번호로 기존 상세를 연다", async (
     await screen.findByRole("button", { name: bill.id }),
   ).toBeInTheDocument();
 });
-it("목록은 13개 열·이월·취소 원금과 전체필터 합계를 보인다", async () => {
+it("목록은 14개 열(세금계산서 포함)·이월·취소 원금과 전체필터 합계를 보인다", async () => {
   vi.mocked(api.getBills).mockResolvedValue({
     ...page,
     items: [
@@ -385,7 +385,7 @@ it("목록은 13개 열·이월·취소 원금과 전체필터 합계를 보인�
   });
   render(<BillsScreen />);
   await screen.findByRole("button", { name: bill.id }, { timeout: 5000 });
-  expect(screen.getAllByRole("columnheader")).toHaveLength(14);
+  expect(screen.getAllByRole("columnheader")).toHaveLength(15);
   expect(
     screen.getAllByText("취소됨").some((n) => n.title === "시험 취소"),
   ).toBe(true);
@@ -1026,6 +1026,39 @@ it("uses close-check month and checks tab without overwriting saved period", asy
   expect(shared.putSharedPreference).not.toHaveBeenCalled();
 });
 
+it("세금계산서 열은 번호를 보여 주고, 번호가 없으면 청구일 경과 여부에 따라 미발행 배지를 표시한다", async () => {
+  vi.mocked(api.getBills).mockResolvedValue({
+    ...page,
+    total: 4,
+    items: [
+      { ...bill, id: "B-202607-001", billingDate: "2026-07-14" },
+      { ...bill, id: "B-202607-002", billingDate: "2026-07-15" },
+      { ...bill, id: "B-202607-003", taxInvoiceNo: "2026071500001", taxInvoiceWarning: null },
+      { ...bill, id: "B-202607-004", cancelled: true, status: "CNCL" },
+    ],
+  });
+  render(<BillsScreen />);
+  await screen.findByRole("button", { name: "B-202607-001" });
+  const passed = screen.getByTestId("bill-invoice-missing-b-202607-001");
+  expect(passed).toHaveTextContent("미발행");
+  expect(passed).toHaveClass("sicost-tone-bad");
+  expect(passed.title).toContain("청구일이 지났는데");
+  const upcoming = screen.getByTestId("bill-invoice-missing-b-202607-002");
+  expect(upcoming).toHaveClass("sicost-tone-lock");
+  expect(upcoming.title).toContain("청구일 전입니다");
+  expect(screen.queryByTestId("bill-invoice-missing-b-202607-003")).toBeNull();
+  expect(screen.getAllByText("2026071500001").length).toBeGreaterThan(0);
+  expect(screen.queryByTestId("bill-invoice-missing-b-202607-004")).toBeNull();
+  expect(screen.getByRole("columnheader", { name: "세금계산서" })).toBeInTheDocument();
+  const filter = screen.getByTestId("bill-missing-invoice-filter");
+  expect(within(filter).getByRole("option", { name: "미발행만" })).toBeInTheDocument();
+  fireEvent.change(filter, { target: { value: "true" } });
+  await waitFor(() =>
+    expect(api.getBills).toHaveBeenLastCalledWith(
+      expect.objectContaining({ missingInvoiceNo: true }),
+    ),
+  );
+});
 it("번호누락 이동 조건은 화면과 다운로드에 유지되고 초기화 가능하다", async () => {
   const fetchMock = vi.fn().mockResolvedValue(
     new Response(new Blob(["x"]), {

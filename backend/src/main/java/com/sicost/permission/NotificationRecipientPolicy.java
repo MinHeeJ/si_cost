@@ -36,22 +36,23 @@ public class NotificationRecipientPolicy {
         }
         if(event.type().equals("AI_DONE"))return key!=null&&key.matches("[0-9]{1,12}")&&user.equals(mapper.questionOwner(key))?new Event(event.key(),event.type(),"AI 예측 완료",null,event.dunning()):null;
         var capabilities=permissions.capabilitiesFor(user);
-        String screen=switch(event.type()) {case "DUN"->"UI-13";case "WTHDR"->"UI-05";case "CASH_SHORT"->"UI-21";case "QUOTE_REJ"->"UI-29";default->"";};
+        String screen=switch(event.type()) {case "DUN","INVC_MISS","RCPT_MISS"->"UI-13";case "WTHDR"->"UI-05";case "CASH_SHORT"->"UI-21";case "QUOTE_REJ"->"UI-29";default->"";};
         if(!capabilities.screens().getOrDefault(screen,Set.of()).contains("INQ") || event.link()==null || !screen.equals(event.link().screenId()) || key==null)return null;
         boolean allowed=switch(event.type()) {
-            case "DUN" -> project(targets.bill(key),capabilities);
+            case "DUN","INVC_MISS","RCPT_MISS" -> project(targets.bill(key),capabilities);
             case "WTHDR" -> project(targets.assignment(key),capabilities);
             case "CASH_SHORT" -> capabilities.scope().all();
             case "QUOTE_REJ" -> {var target=targets.opportunity(key);yield target!=null&&(capabilities.scope().all() || target.partId()!=null&&capabilities.scope().partIds().contains(target.partId()) || target.projectId()!=null&&capabilities.scope().projectIds().contains(target.projectId()));}
             default -> false;
         };
         if(!allowed)return null;
-        if(Set.of("DUN","WTHDR","CASH_SHORT").contains(event.type()) && !qualified(event,user,key))return null;
+        if(Set.of("DUN","WTHDR","CASH_SHORT","INVC_MISS","RCPT_MISS").contains(event.type()) && !qualified(event,user,key))return null;
         return event.type().equals("QUOTE_REJ") && !capabilities.sensitive()?new Event(event.key(),event.type(),"견적 검토 결과가 도착했습니다.",event.link(),event.dunning()):event;
     }
     private boolean qualified(Event event,String user,String key) {
         var roles=publication.eligibleRoles();
         if(event.type().equals("CASH_SHORT"))return com.sicost.common.notifications.NotificationRecipients.cash(roles).stream().anyMatch(person->person.userId().equals(user));
+        if(Set.of("INVC_MISS","RCPT_MISS").contains(event.type()))return com.sicost.common.notifications.NotificationRecipients.finance(roles).stream().anyMatch(person->person.userId().equals(user));
         var target=event.type().equals("DUN")?targets.bill(key):targets.assignment(key);
         if(target==null || target.projectId()==null)return false;
         String month=target.month()==null?YearMonth.now(clock.withZone(TimeConfiguration.SEOUL)).toString().replace("-",""):target.month();
