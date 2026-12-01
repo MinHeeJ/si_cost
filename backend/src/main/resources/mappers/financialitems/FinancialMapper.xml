@@ -28,6 +28,9 @@
       UNION ALL SELECT substring(trgt_key from 3)::numeric FROM tb_sy_chg_hist WHERE trgt_tbl_nm='TB_FI_CARD' AND trgt_key ~ '^K-[0-9]+$'
     ) ids
   </select>
+  <select id="cardHistory" resultType="string">
+    SELECT to_jsonb(t)::text FROM tb_fi_card_pay t WHERE pay_ym &lt; #{month} ORDER BY pay_ym,card_id
+  </select>
   <insert id="insert">
     INSERT INTO ${scope.kind.table}(<foreach collection="cells" item="cell" separator=",">${cell.column}</foreach>,reg_user_id,reg_dttm)
     VALUES(<foreach collection="cells" item="cell" separator=",">#{cell.value}</foreach>,#{actor},#{now})

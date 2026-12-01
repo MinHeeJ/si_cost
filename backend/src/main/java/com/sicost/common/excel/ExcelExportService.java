@@ -174,6 +174,8 @@ public class ExcelExportService {
                 case "개발자_업로드검사" -> "B8_검사";
                 case "재무_등록양식" -> "B2_재무양식";
                 case "재무_업로드검사" -> "B2_검사";
+                case "법인카드_등록양식" -> "B13_법인카드양식";
+                case "법인카드_업로드검사" -> "B13_검사";
                 default -> specification.kind();
             };
             String kind = (displayName.equals(specification.kind()) ? prefix : displayName) + (specification.uploadId() == null ? "" : "_" + specification.uploadId())
@@ -233,6 +235,8 @@ public class ExcelExportService {
                 case "개발자_업로드검사" -> "B8_검사";
                 case "재무_등록양식" -> "B2_재무양식";
                 case "재무_업로드검사" -> "B2_검사";
+                case "법인카드_등록양식" -> "B13_법인카드양식";
+                case "법인카드_업로드검사" -> "B13_검사";
                 default -> specification.kind();
             };
             String kind = (displayName.equals(specification.kind()) ? prefix : displayName) + (specification.uploadId() == null ? "" : "_" + specification.uploadId()) + generated.qualifier();
@@ -265,7 +269,7 @@ public class ExcelExportService {
             case "UI-02" -> Set.of("개발자", "개발자_등록양식", "개발자_업로드검사", "사외프로젝트_등록양식", "월별급여", "급여_등록양식", "급여_업로드검사");
             case "UI-12" -> Set.of("투입배정", "투입_신규양식", "투입_업로드검사");
             case "UI-13" -> Set.of("청구", "청구누락점검", "미수알림", "청구입금_등록양식", "청구입금_업로드검사");
-            case "UI-10" -> Set.of("재무_등록양식", "재무_업로드검사");
+            case "UI-10" -> Set.of("재무_등록양식", "재무_업로드검사", "법인카드_등록양식", "법인카드_업로드검사");
             case "UI-18" -> Set.of("사업계획_등록양식", "사업계획_업로드검사");
             case "UI-08" -> Set.of("영업이익표", "이관손익_등록양식", "이관손익_업로드검사");
             case "UI-33" -> Set.of("외부인력후보");
@@ -273,7 +277,7 @@ public class ExcelExportService {
             default -> throw InputValidator.invalid("screenId");
         };
         if (!kinds.contains(specification.kind())) throw InputValidator.invalid("kind");
-        if (Set.of("거래처_업로드검사", "개발자_업로드검사", "프로젝트_업로드검사", "턴키배분표_업로드검사", "급여_업로드검사", "투입_업로드검사", "재무_업로드검사", "사업계획_업로드검사", "이관손익_업로드검사", "청구입금_업로드검사").contains(specification.kind())) {
+        if (Set.of("거래처_업로드검사", "개발자_업로드검사", "프로젝트_업로드검사", "턴키배분표_업로드검사", "급여_업로드검사", "투입_업로드검사", "재무_업로드검사", "사업계획_업로드검사", "이관손익_업로드검사", "청구입금_업로드검사", "법인카드_업로드검사").contains(specification.kind())) {
             if (specification.uploadId() == null || !specification.uploadId().matches("[0-9]{1,12}")) throw InputValidator.invalid("uploadId");
         } else if (specification.uploadId() != null) throw InputValidator.invalid("uploadId");
         if (specification.columns() == null || specification.columns().isEmpty()) throw InputValidator.invalid("columns");

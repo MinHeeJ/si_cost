@@ -17,11 +17,12 @@ class SchemaInstallationTest {
         // V15 adds TB_BL_BILL.BILL_CLNT_ID/BILL_MEMO (2 columns) and FK_TB_BL_BILL_03 to TB_BS_CLNT.
         // V16 adds the FORM_TYPE B12 code (청구·입금 upload): tb_sy_code 391 -> 392.
         // V17 adds NOTI_TYPE INVC_MISS/RCPT_MISS (재무 알림): tb_sy_code 392 -> 394.
+        // V18 adds TB_FI_CARD.CARD_MGR_NM, TB_FI_CARD_PAY.BASE_AMT/ADD_AMT (3 columns) and FORM_TYPE B13 (법인카드 대금 upload): tb_sy_code 394 -> 395.
         // The original catalog's per-column/default/key contract is still checked below.
         assertThat(db.sql.queryForList("SELECT table_name FROM information_schema.tables WHERE table_schema=? AND table_name IN ('tb_sy_automation_run','tb_sy_delivery_task') ORDER BY table_name",String.class,db.schema))
             .containsExactly("tb_sy_automation_run","tb_sy_delivery_task");
         assertThat(db.sql.queryForObject("SELECT count(*) FROM information_schema.tables WHERE table_schema = ? AND table_name LIKE 'tb_%'", Long.class, db.schema)).isEqualTo(73);
-        assertThat(db.sql.queryForObject("SELECT count(*) FROM information_schema.columns WHERE table_schema = ? AND table_name LIKE 'tb_%'", Long.class, db.schema)).isEqualTo(896);
+        assertThat(db.sql.queryForObject("SELECT count(*) FROM information_schema.columns WHERE table_schema = ? AND table_name LIKE 'tb_%'", Long.class, db.schema)).isEqualTo(899);
         assertThat(db.sql.queryForObject("SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=? AND c.relkind='S'", Long.class, db.schema)).isEqualTo(21);
         for (var expected : java.util.Map.of("f",80L,"c",58L,"u",6L,"p",73L).entrySet()) {
             assertThat(db.sql.queryForObject("SELECT count(*) FROM pg_constraint c JOIN pg_namespace n ON n.oid=c.connamespace WHERE n.nspname=? AND c.contype::text=? AND c.conrelid::regclass::text NOT LIKE '%flyway%'", Long.class, db.schema, expected.getKey())).isEqualTo(expected.getValue());
@@ -53,7 +54,7 @@ class SchemaInstallationTest {
     }
     @Test void fullSeedAndRestartPreserveAllCounts() throws Exception {
         PostgreSqlDatabase db = new PostgreSqlDatabase(); db.install();
-        var counts = java.util.Map.of("tb_sy_code_grp",64L,"tb_sy_code",394L,"tb_sy_oper_std",43L,"tb_sy_role",5L,"tb_sy_menu",40L,"tb_sy_role_menu_auth",150L,"tb_sy_user",1L,"tb_sy_user_role",1L,"tb_sy_calc_rule",94L,"tb_bs_part",1L);
+        var counts = java.util.Map.of("tb_sy_code_grp",64L,"tb_sy_code",395L,"tb_sy_oper_std",43L,"tb_sy_role",5L,"tb_sy_menu",40L,"tb_sy_role_menu_auth",150L,"tb_sy_user",1L,"tb_sy_user_role",1L,"tb_sy_calc_rule",94L,"tb_bs_part",1L);
         counts.forEach((table, count) -> assertThat(db.count(table)).as(table).isEqualTo(count));
         assertThat(db.sql.queryForList("""
                 SELECT scrn_id FROM tb_sy_menu WHERE upper_menu_id='G003' ORDER BY sort_ord

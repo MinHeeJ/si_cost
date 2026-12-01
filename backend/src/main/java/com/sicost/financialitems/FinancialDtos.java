@@ -11,8 +11,8 @@ public final class FinancialDtos {
         ADJUSTMENTS("TB_CO_PREV_ADJ","adjustmentId","adj_id","aply_ym","adj_id", "targetMonth:trgt_ym,itemCode:adj_item_cd,amount:adj_amt,reason:adj_rsn"),
         TRANSFERS("TB_FI_XFER","transferId","xfer_sn","xfer_dt","xfer_dt,xfer_sn", "date:xfer_dt,classCode:xfer_cls_cd,itemName:item_nm,receiver:rcvr_nm,amount:amt,remark:rmrk"),
         LOANS("TB_FI_LOAN","loanId","loan_sn","loan_dt","loan_dt,loan_sn", "date:loan_dt,direction:io_cd,amount:amt,counterparty:cntprt_nm,remark:rmrk"),
-        CARDS("TB_FI_CARD","cardId","card_id",null,"CASE WHEN card_id ~ '^K-[0-9]+$' THEN substring(card_id from 3)::numeric END NULLS LAST,card_id", "cardName:card_nm,last4:card_no_l4,useYn:use_yn"),
-        PAYMENTS("TB_FI_CARD_PAY","cardId","card_id","pay_ym","card_id", "amount:pay_amt"),
+        CARDS("TB_FI_CARD","cardId","card_id",null,"CASE WHEN card_id ~ '^K-[0-9]+$' THEN substring(card_id from 3)::numeric END NULLS LAST,card_id", "cardName:card_nm,last4:card_no_l4,useYn:use_yn,manager:card_mgr_nm"),
+        PAYMENTS("TB_FI_CARD_PAY","cardId","card_id","pay_ym","card_id", "amount:pay_amt,baseAmount:base_amt,addAmount:add_amt"),
         CARD_MONTH("TB_FI_CARD_MON","month","pay_ym","pay_ym","pay_ym", "cardSumAmount:card_sum_amt,cashAmount:cash_amt,editYn:edit_yn"),
         ANNUAL("TB_FI_CORP_TAX","year","tax_yr",null,"tax_yr", "estimatedTax:est_tax_amt"),
         TAX_PAYMENTS("TB_FI_TAX_PAY","year","tax_yr",null,"tax_yr,pay_type_cd", "payType:pay_type_cd,dueDate:pay_due_dt,payAmount:pay_amt,paidDate:pay_dt,payYn:pay_yn");

@@ -46,6 +46,8 @@ public class FinancialRepository {
     public String code(String group,String code){return code==null?null:mapper.code(group,code);}
     public String nextId(Kind kind){return mapper.nextId(kind);}
     public String greatestCardNumber(){return mapper.greatestCardNumber();}
+    /** 그 달 이전(같은 해) 이월금액 계산과 기준액 이어받기에 쓰는 카드 결제 행: 선택월 이전 전부. */
+    public List<ObjectNode> cardHistory(YearMonth month){return mapper.cardHistory(db(month)).stream().map(this::parse).toList();}
     public Map<String,Object> view(Kind kind,ObjectNode row){
         Map<String,Object> result=new LinkedHashMap<>();result.put(kind.id,text(row,kind.idColumn));
         if(kind.scope!=null&&kind!=Kind.CARDS)result.put("month",kind.isDated()?text(row,kind.scope).substring(0,7):apiMonth(text(row,kind.scope)).toString());
@@ -63,7 +65,7 @@ public class FinancialRepository {
         int count=after==null?mapper.delete(write):before==null?mapper.insert(write):mapper.update(write);
         if(count!=1)throw new IllegalStateException("재무 항목 저장 범위가 달라졌습니다.");
         String target=kind==Kind.ITEMS||kind==Kind.PAYMENTS?db(month)+":"+key:kind==Kind.TAX_PAYMENTS?key+":"+after.get("pay_type_cd"):key;
-        String type=after==null?"DEL":before==null?"NEW":kind==Kind.CARDS?("N".equals(after.get("use_yn"))?"STOP":"RESUME"):"UPD";
+        String type=after==null?"DEL":before==null?"NEW":kind==Kind.CARDS&&after.containsKey("use_yn")?("N".equals(after.get("use_yn"))?"STOP":"RESUME"):"UPD";
         Set<String> fields=new LinkedHashSet<>();if(before!=null)before.fieldNames().forEachRemaining(fields::add);if(after!=null)fields.addAll(after.keySet());
         for(String field:fields){if(after!=null&&Set.of("reg_user_id","reg_dttm","mod_user_id","mod_dttm").contains(field))continue;
             String b=before==null?null:text(before,field),a=after==null?null:after.containsKey(field)?string(after.get(field)):b;

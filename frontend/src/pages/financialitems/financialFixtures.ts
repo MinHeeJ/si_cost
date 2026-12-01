@@ -19,6 +19,7 @@ export function financialEditorFixture(
     loans: [],
     cards: [],
     cardPayments: [],
+    cardBalances: [],
     cardMonth: {
       cardSumAmount: "0",
       cashAmount: "0",

@@ -25,7 +25,7 @@ public final class FinancialPreviewInput {
         if(b.has("taxSchedules"))for(JsonNode n:array(b.get("taxSchedules"),"taxSchedules")){
             ObjectNode r=object(n,"taxSchedules","year payType dueDate payAmount");year(text(r,"year",4,true));choice(r,"payType","MID","CNFM");date(r,"dueDate",true);if(!r.has("payAmount"))throw invalid("taxSchedules.payAmount");if(!r.get("payAmount").isNull())won(r,"payAmount",false,false);
         }
-        if(b.has("cards"))cards(object(b.get("cards"),"cards","add states payments cashOverride"));
+        if(b.has("cards"))cards(object(b.get("cards"),"cards","add states managers payments cashOverride"));
         return b;
     }
     private static String fields(String collection,String mode){return switch(collection){
@@ -49,9 +49,10 @@ public final class FinancialPreviewInput {
         }
     }
     private static void cards(ObjectNode c){
-        if(c.has("add"))for(JsonNode n:array(c.get("add"),"cards.add")){ObjectNode r=object(n,"cards.add","clientKey cardName last4 amount");text(r,"clientKey",100,true);text(r,"cardName",100,true);if(!text(r,"last4",4,true).matches("[0-9]{4}"))throw invalid("last4");if(r.has("amount"))won(r,"amount",false,false);}
+        if(c.has("add"))for(JsonNode n:array(c.get("add"),"cards.add")){ObjectNode r=object(n,"cards.add","clientKey cardName last4 amount manager baseAmount addAmount");text(r,"clientKey",100,true);text(r,"cardName",100,true);if(!text(r,"last4",4,true).matches("[0-9]{4}"))throw invalid("last4");if(r.has("amount"))won(r,"amount",false,false);text(r,"manager",50,false);optionalWon(r,"baseAmount");optionalWon(r,"addAmount");}
         if(c.has("states"))for(JsonNode n:array(c.get("states"),"cards.states")){ObjectNode r=object(n,"cards.states","cardId useYn");text(r,"cardId",20,true);choice(r,"useYn","Y","N");}
-        if(c.has("payments"))for(JsonNode n:array(c.get("payments"),"cards.payments")){ObjectNode r=object(n,"cards.payments","cardId amount");text(r,"cardId",20,true);won(r,"amount",false,false);}
+        if(c.has("payments"))for(JsonNode n:array(c.get("payments"),"cards.payments")){ObjectNode r=object(n,"cards.payments","cardId amount baseAmount addAmount");text(r,"cardId",20,true);won(r,"amount",false,false);optionalWon(r,"baseAmount");optionalWon(r,"addAmount");}
+        if(c.has("managers"))for(JsonNode n:array(c.get("managers"),"cards.managers")){ObjectNode r=object(n,"cards.managers","cardId manager");text(r,"cardId",20,true);text(r,"manager",50,false);}
         if(c.has("cashOverride")){ObjectNode r=object(c.get("cashOverride"),"cashOverride","mode amount");choice(r,"mode","AUTO","MANUAL");if(r.path("mode").asText().equals("MANUAL"))won(r,"amount",false,false);else if(r.has("amount"))throw invalid("cards.cashOverride.amount");}
     }
     public static String identity(String collection){return switch(collection){case "items"->"itemSn";case "adjustments"->"adjustmentId";case "transfers"->"transferId";default->"loanId";};}
@@ -62,6 +63,8 @@ public final class FinancialPreviewInput {
     private static void choice(ObjectNode r,String field,String... values){String value=text(r,field,30,true);if(!List.of(values).contains(value))throw invalid(field);}
     private static void date(ObjectNode r,String field,boolean required){String v=text(r,field,10,required);if(v==null)return;try{if(!v.matches("(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}"))throw invalid(field);LocalDate.parse(v);}catch(DateTimeException e){throw invalid(field);}}
     private static void won(ObjectNode r,String field,boolean signed,boolean nonzero){JsonNode n=r.get(field);if(n==null||!n.isTextual())throw invalid(field);String v=n.asText().replaceAll("[\\s\\p{Z},]","").replaceFirst("원$","");if(!v.matches((signed?"-?":"")+"(0|[1-9][0-9]{0,14})")||(nonzero&&new BigDecimal(v).signum()==0))throw invalid(field);r.put(field,new BigDecimal(v).toPlainString());}
+    /** 기준액·추가금액: 빠지거나 null·빈칸이면 비움, 넣으면 0 이상 원 정수. */
+    private static void optionalWon(ObjectNode r,String field){JsonNode n=r.get(field);if(n==null||n.isNull()||n.isTextual()&&n.asText().isBlank())return;won(r,field,false,false);}
     public static ApiException unknown(String field){return new ApiException(400,"UNKNOWN_FIELD","허용되지 않은 입력 항목입니다.",field,null);}
     public static ApiException invalid(String field){String collection=field.contains(".")?field.substring(0,field.indexOf('.')):field;String tab=Set.of("cards","transfers","loans").contains(collection)?"CARD_TRANSFER_LOAN":"FINANCIAL_TAX_ADJUSTMENT";return new ApiException(400,"VALIDATION_ERROR","입력 항목의 형식과 범위를 확인해 주세요.",field,Map.of("financial",Map.of("violations",List.of(Map.of("tab",tab,"collection",collection,"rowId","","field",field,"message","입력 항목을 확인해 주세요.")))));}
 }

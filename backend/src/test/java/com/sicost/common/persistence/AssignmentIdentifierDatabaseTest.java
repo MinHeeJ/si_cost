@@ -62,8 +62,8 @@ class AssignmentIdentifierDatabaseTest {
         db.install();
         assertThat(db.sql.queryForList("SELECT * FROM flyway_schema_history WHERE version IN ('1','2','3','4','5') ORDER BY installed_rank")).isEqualTo(applied);
         assertThat(db.sql.queryForList("SELECT * FROM tb_sy_oper_std ORDER BY std_cd,aply_bgn_ym")).isEqualTo(standards);
-        // V16 adds the FORM_TYPE B12 (청구·입금 upload) code and V17 adds NOTI_TYPE INVC_MISS/RCPT_MISS; every seed row from V1-V5 must stay unchanged.
-        assertThat(db.sql.queryForList("SELECT * FROM tb_sy_code WHERE NOT (code_grp_id='FORM_TYPE' AND code='B12') AND NOT (code_grp_id='NOTI_TYPE' AND code IN ('INVC_MISS','RCPT_MISS')) ORDER BY code_grp_id,code")).isEqualTo(codes);
+        // V16 adds the FORM_TYPE B12 (청구·입금 upload) code, V17 adds NOTI_TYPE INVC_MISS/RCPT_MISS and V18 adds FORM_TYPE B13 (법인카드 대금 upload); every seed row from V1-V5 must stay unchanged.
+        assertThat(db.sql.queryForList("SELECT * FROM tb_sy_code WHERE NOT (code_grp_id='FORM_TYPE' AND code IN ('B12','B13')) AND NOT (code_grp_id='NOTI_TYPE' AND code IN ('INVC_MISS','RCPT_MISS')) ORDER BY code_grp_id,code")).isEqualTo(codes);
     }
     @Test void initializationUsesExactNumericMaximumAndIgnoresNonNumericIds() {
         BigInteger maximum=new BigInteger("9007199254740993");

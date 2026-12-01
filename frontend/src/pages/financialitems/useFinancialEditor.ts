@@ -31,18 +31,26 @@ function fromEditor(
     adjustments: api.draftRows(editor.adjustments, "adjustments"),
     transfers: api.draftRows(editor.transfers, "transfers"),
     loans: api.draftRows(editor.loans, "loans"),
-    cards: editor.cards.map((card) => ({
-      key: card.cardId,
-      id: card.cardId,
-      values: {
-        cardName: card.cardName,
-        last4: card.last4,
-        useYn: card.useYn,
-        amount:
-          editor.cardPayments.find((p) => p.cardId === card.cardId)?.amount ??
-          "0",
-      },
-    })),
+    cards: editor.cards.map((card) => {
+      const payment = editor.cardPayments.find((p) => p.cardId === card.cardId);
+      const balance = editor.cardBalances?.find(
+        (b) => b.cardId === card.cardId,
+      );
+      return {
+        key: card.cardId,
+        id: card.cardId,
+        values: {
+          cardName: card.cardName,
+          last4: card.last4,
+          useYn: card.useYn,
+          manager: card.manager ?? "",
+          // 기준액은 적용값(이 달 저장값 또는 이어받은 값)을 보여주고, 바꾼 경우에만 이 달 값으로 저장한다.
+          baseAmount: balance?.baseAmount ?? payment?.baseAmount ?? "0",
+          addAmount: payment?.addAmount ?? "0",
+          amount: payment?.amount ?? "0",
+        },
+      };
+    }),
     estimatedTax: editor.corporateTax?.estimatedTax ?? null,
     taxSchedules: editor.taxPayments.map((p) => ({
       year: p.year,
@@ -184,9 +192,12 @@ export function financialPayload(
   const cards: {
     add: unknown[];
     states: unknown[];
+    managers: unknown[];
     payments: unknown[];
     cashOverride?: FinancialDraft["cashOverride"];
-  } = { add: [], states: [], payments: [] };
+  } = { add: [], states: [], managers: [], payments: [] };
+  const optionalMoney = (key: string, field: string, value?: string | null) =>
+    value?.trim() ? requiredMoney("cards", key, field, value) : null;
   for (const row of draft.cards) {
     const original = base.cards.find(
       (old) => old.id === row.id && row.id !== undefined,
@@ -207,19 +218,54 @@ export function financialPayload(
           "last4",
           "끝 4자리는 숫자 4개를 입력해 주세요.",
         );
+      const manager = row.values.manager?.trim();
+      const base = optionalMoney(row.key, "baseAmount", row.values.baseAmount);
+      const added = optionalMoney(row.key, "addAmount", row.values.addAmount);
       cards.add.push({
         clientKey: row.key,
         cardName: name,
         last4: row.values.last4,
         amount: requiredMoney("cards", row.key, "amount", row.values.amount),
+        ...(manager ? { manager } : {}),
+        ...(base !== null && base !== "0" ? { baseAmount: base } : {}),
+        ...(added !== null && added !== "0" ? { addAmount: added } : {}),
       });
     } else {
       if (original.values.useYn !== row.values.useYn)
         cards.states.push({ cardId: row.id, useYn: row.values.useYn });
-      if (original.values.amount !== row.values.amount)
+      if ((original.values.manager ?? "") !== (row.values.manager ?? ""))
+        cards.managers.push({
+          cardId: row.id,
+          manager: row.values.manager?.trim() || null,
+        });
+      const baseChanged = original.values.baseAmount !== row.values.baseAmount,
+        addChanged = original.values.addAmount !== row.values.addAmount;
+      if (
+        original.values.amount !== row.values.amount ||
+        baseChanged ||
+        addChanged
+      )
         cards.payments.push({
           cardId: row.id,
           amount: requiredMoney("cards", row.key, "amount", row.values.amount),
+          ...(baseChanged
+            ? {
+                baseAmount: optionalMoney(
+                  row.key,
+                  "baseAmount",
+                  row.values.baseAmount,
+                ),
+              }
+            : {}),
+          ...(addChanged
+            ? {
+                addAmount: optionalMoney(
+                  row.key,
+                  "addAmount",
+                  row.values.addAmount,
+                ),
+              }
+            : {}),
         });
     }
   }
@@ -239,10 +285,13 @@ export function financialPayload(
   if (
     cards.add.length ||
     cards.states.length ||
+    cards.managers.length ||
     cards.payments.length ||
     cards.cashOverride
-  )
-    body.cards = cards;
+  ) {
+    const { managers, ...rest } = cards;
+    body.cards = managers.length ? cards : rest;
+  }
   if (draft.estimatedTax !== base.estimatedTax && draft.estimatedTax !== null)
     body.estimatedTax = requiredMoney(
       "corporateTax",
@@ -354,8 +403,8 @@ export function useFinancialEditor(
   }, [month, retry, adopt]);
   const dirty = Boolean(
     editor &&
-      draft &&
-      JSON.stringify(draft) !== JSON.stringify(fromEditor(editor, false)),
+    draft &&
+    JSON.stringify(draft) !== JSON.stringify(fromEditor(editor, false)),
   );
   useEffect(() => {
     const generation = ++calculationSequence.current;

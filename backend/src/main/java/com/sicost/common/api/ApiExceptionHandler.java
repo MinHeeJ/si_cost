@@ -35,7 +35,8 @@ public class ApiExceptionHandler {
             return error(413, "PAYLOAD_TOO_LARGE", "파일은 10MiB 이하로 선택해 주세요.", "file", null, request);
         if (java.util.Set.of("/api/excel/B7/validate", "/api/excel/B7/apply", "/api/excel/B8/validate", "/api/excel/B8/apply",
                 "/api/excel/B9/validate", "/api/excel/B9/apply", "/api/excel/B6/validate", "/api/excel/B6/apply",
-                "/api/excel/B12/validate", "/api/excel/B12/apply").contains(request.getRequestURI()))
+                "/api/excel/B12/validate", "/api/excel/B12/apply",
+                "/api/excel/B13/validate", "/api/excel/B13/apply").contains(request.getRequestURI()))
             return error(413, "FILE_TOO_LARGE", "파일은 10MiB 이하로 선택해 주세요.", "file", null, request);
         return unexpected(e, request);
     }
