@@ -1,6 +1,6 @@
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { FieldHelp } from "../../shared/FieldHelp";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   UserProjectDialog,
   type UserProjectChoice,
@@ -38,6 +38,9 @@ export function BusinessUserForm({
   const [fields, setFields] = useState<Record<string, string>>({}),
     [discard, setDiscard] = useState(false);
   const [headOffice, setHeadOffice] = useState(user?.headOffice ?? false);
+  const partFieldId = useId();
+  const assignedSalesParts = user?.assignedParts?.filter((part) => !part.headOffice)
+    .map((part) => part.name).join(", ");
   const [projects, setProjects] = useState<
     (UserProjectChoice & { confirmed: boolean })[]
   >([]);
@@ -207,23 +210,24 @@ export function BusinessUserForm({
               </p>
             )}
           </fieldset>
-          <label className="sicost-field">
-            담당파트
-            <FieldHelp label="담당파트" />
+          <div className="sicost-field">
+            <div className="businessusers-part-label">
+              <label htmlFor={partFieldId}>담당 파트</label>
+              <FieldHelp label="담당 파트" screenId="UI-23" />
+            </div>
             <select
+              id={partFieldId}
               data-testid="business-user-head-office"
               value={headOffice ? "HQ" : ""}
               disabled={pending}
               onChange={(e) => setHeadOffice(e.target.value === "HQ")}
             >
-              <option value="">–</option>
+              <option value="">
+                {assignedSalesParts ? `${assignedSalesParts} (지정됨)` : "추후 영업 파트 지정"}
+              </option>
               <option value="HQ">본사(직접 영업)</option>
             </select>
-          </label>
-          <p>
-            영업1·영업2 같은 영업 파트의 파트장은 기준정보 › 거래처·영업
-            파트에서 정합니다.
-          </p>
+          </div>
           {!user && roles.includes("PM") && (
             <fieldset disabled={pending}>
               <legend>담당프로젝트</legend>
@@ -255,10 +259,12 @@ export function BusinessUserForm({
               </button>
             </fieldset>
           )}
-          <p className="sicost-banner sicost-tone-info">
-            로그인용 비밀번호 발급은 인증 기능 적용 시 제공합니다.
-          </p>
-          {user && <p>전체 표시 역할: {user.roles.join(", ")}</p>}
+          {!user && (
+            <p className="sicost-banner sicost-tone-info">
+              등록하면 입력한 이메일로 임시 비밀번호를 발송합니다.
+              사용자는 첫 로그인 시 비밀번호를 변경해야 합니다.
+            </p>
+          )}
           {error != null && (
             <div role="alert" className="sicost-banner sicost-tone-bad">
               {error instanceof Error ? error.message : "처리하지 못했습니다."}

@@ -483,11 +483,7 @@ export function BusinessUsersScreen({
           onSaved={async (result) => {
             setForm(undefined);
             setDetail(result.user.userId);
-            setNotice(
-              form.user
-                ? result.message
-                : "등록했습니다. 로그인용 비밀번호 발급은 인증 기능 적용 시 제공합니다.",
-            );
+            setNotice(result.message);
             api.notifyBusinessUsersCommitted();
             try {
               await Promise.all([load(), Promise.resolve(onCommitted?.())]);
