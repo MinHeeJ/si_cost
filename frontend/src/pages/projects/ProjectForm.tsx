@@ -20,7 +20,7 @@ import {
   getSalesPartOptions,
   type PartOption,
 } from "../salespartsops/partStandardsApi";
-import { projectMoneyInput } from "./projectFormat";
+import { isProjectPeriodError, projectMoneyInput, projectSaveError } from "./projectFormat";
 import * as api from "./projectsApi";
 import { CodeName } from "../../shared/codeNames";
 
@@ -303,7 +303,7 @@ export function ProjectForm({
       await refresh(result);
     } catch (e) {
       setError(e);
-      if (e instanceof ApiError) setFields(e.fieldMessages);
+      if (e instanceof ApiError && !isProjectPeriodError(e)) setFields(e.fieldMessages);
     } finally {
       busy.current = false;
       setPending(false);
@@ -354,9 +354,7 @@ export function ProjectForm({
   const content = (
     <FormPage
       title={p ? "프로젝트 수정" : "프로젝트 등록"}
-      compactHeader={!p}
-      breadcrumb="프로젝트·투입 › 프로젝트"
-      screenId="UI-01"
+      compactHeader
       actions={
         <button
           type="button"
@@ -364,7 +362,7 @@ export function ProjectForm({
           disabled={pending}
           onClick={close}
         >
-          {p ? "‹ 목록" : "목록"}
+          목록
         </button>
       }
     >
@@ -378,24 +376,10 @@ export function ProjectForm({
         )}
         {error != null && (
           <ErrorBanner
-            message={
-              error instanceof Error ? error.message : "저장하지 못했습니다."
-            }
-            requestId={
-              error instanceof ApiError ? error.body.requestId : undefined
-            }
+            message={projectSaveError(error, detail?.assignments)}
+            requestId={error instanceof ApiError ? error.body.requestId : undefined}
+            focusOnShow
           />
-        )}
-        {error instanceof ApiError && error.body.details && (
-          <p role="alert">
-            충돌 대상과 월: {JSON.stringify(error.body.details)}
-          </p>
-        )}
-        {error instanceof ApiError && error.body.code === "STALE_WRITE" && (
-          <p>
-            다시 조회한 뒤 수정해 주세요. 입력을 유지하며 자동 재저장하지
-            않습니다.
-          </p>
         )}
         <form
           ref={node}
