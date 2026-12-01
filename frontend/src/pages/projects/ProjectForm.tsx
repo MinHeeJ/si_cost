@@ -20,7 +20,7 @@ import {
   getSalesPartOptions,
   type PartOption,
 } from "../salespartsops/partStandardsApi";
-import { projectMoneyInput } from "./projectFormat";
+import { isProjectPeriodError, projectMoneyInput, projectSaveError } from "./projectFormat";
 import * as api from "./projectsApi";
 import { CodeName } from "../../shared/codeNames";
 
@@ -51,6 +51,7 @@ export function ProjectForm({
     name: p?.name ?? "",
     customerId: p?.customerId ?? "",
     contractType: p?.contractType ?? ("" as string),
+    billingMethod: p?.billingMethod ?? "MM",
     initialStatus: "ING",
     partId: "",
     startDate: p?.startDate ?? "",
@@ -85,6 +86,7 @@ export function ProjectForm({
     [leaving, setLeaving] = useState(false),
     [committed, setCommitted] = useState<api.SaveProjectResult>();
   const [refreshFailed, setRefreshFailed] = useState(false);
+  const supportsBillingMethod = ["MO", "DP"].includes(form.contractType);
   const internal = form.contractType === "IN",
     dirty =
       !committed && JSON.stringify(form) !== JSON.stringify(initial.current);
@@ -223,6 +225,8 @@ export function ProjectForm({
     if (!form.name.trim() || [...form.name.trim()].length > 100)
       errors.name = "프로젝트명은 1~100자로 입력해 주세요.";
     if (!form.contractType) errors.contractType = "계약유형을 선택해 주세요.";
+    if (supportsBillingMethod && !form.billingMethod)
+      errors.billingMethod = "청구 계산 방식을 선택해 주세요.";
     if (!form.startDate) errors.startDate = "계약 시작일을 입력해 주세요.";
     if (!form.endDate || form.endDate < form.startDate)
       errors.endDate = "계약 종료일은 시작일 이후여야 합니다.";
@@ -261,6 +265,7 @@ export function ProjectForm({
       const body: api.ProjectFields = {
         year,
         name: form.name.trim(),
+        ...(supportsBillingMethod ? { billingMethod: form.billingMethod } : {}),
         startDate: form.startDate,
         endDate: form.endDate,
         customerId: internal ? null : form.customerId,
@@ -298,7 +303,7 @@ export function ProjectForm({
       await refresh(result);
     } catch (e) {
       setError(e);
-      if (e instanceof ApiError) setFields(e.fieldMessages);
+      if (e instanceof ApiError && !isProjectPeriodError(e)) setFields(e.fieldMessages);
     } finally {
       busy.current = false;
       setPending(false);
@@ -335,6 +340,7 @@ export function ProjectForm({
       required={[
         "customerId",
         "contractType",
+        "billingMethod",
         "initialStatus",
         "partId",
       ].includes(key)}
@@ -348,9 +354,7 @@ export function ProjectForm({
   const content = (
     <FormPage
       title={p ? "프로젝트 수정" : "프로젝트 등록"}
-      compactHeader={!p}
-      breadcrumb="프로젝트·투입 › 프로젝트"
-      screenId="UI-01"
+      compactHeader
       actions={
         <button
           type="button"
@@ -358,7 +362,7 @@ export function ProjectForm({
           disabled={pending}
           onClick={close}
         >
-          {p ? "‹ 목록" : "목록"}
+          목록
         </button>
       }
     >
@@ -372,24 +376,10 @@ export function ProjectForm({
         )}
         {error != null && (
           <ErrorBanner
-            message={
-              error instanceof Error ? error.message : "저장하지 못했습니다."
-            }
-            requestId={
-              error instanceof ApiError ? error.body.requestId : undefined
-            }
+            message={projectSaveError(error, detail?.assignments)}
+            requestId={error instanceof ApiError ? error.body.requestId : undefined}
+            focusOnShow
           />
-        )}
-        {error instanceof ApiError && error.body.details && (
-          <p role="alert">
-            충돌 대상과 월: {JSON.stringify(error.body.details)}
-          </p>
-        )}
-        {error instanceof ApiError && error.body.code === "STALE_WRITE" && (
-          <p>
-            다시 조회한 뒤 수정해 주세요. 입력을 유지하며 자동 재저장하지
-            않습니다.
-          </p>
         )}
         <form
           ref={node}
@@ -429,6 +419,11 @@ export function ProjectForm({
                 </p>
               </div>
             )}
+            {supportsBillingMethod &&
+              select("billingMethod", "청구 계산 방식", [
+                { code: "MM", name: "MM 계산" },
+                { code: "DAY", name: "일수 계산" },
+              ])}
             {input("startDate", "계약 시작일", {
               required: true,
               type: "date",

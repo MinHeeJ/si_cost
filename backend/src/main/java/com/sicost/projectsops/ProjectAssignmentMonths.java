@@ -24,6 +24,10 @@ public final class ProjectAssignmentMonths {
         for(ValueHistory h:effective)if("INPUT".equals(h.type()))return mm?h.mm():h.price();
         return fallback;
     }
+    public static BigDecimal dailyOverride(List<ValueHistory> histories,YearMonth month) {
+        return histories.stream().filter(h->"DUPRC".equals(h.type())&&YearMonth.from(h.date()).equals(month))
+            .max(Comparator.comparingInt(ValueHistory::serial)).map(ValueHistory::price).orElse(null);
+    }
     public static int days(YearMonth month,LocalDate start,LocalDate end) {
         LocalDate from=start.isAfter(month.atDay(1))?start:month.atDay(1);
         LocalDate to=end.isBefore(month.atEndOfMonth())?end:month.atEndOfMonth();
@@ -31,6 +35,24 @@ public final class ProjectAssignmentMonths {
     }
     public static BigDecimal mm(BigDecimal contractMm,int days,YearMonth month) {
         return contractMm.multiply(BigDecimal.valueOf(days)).divide(BigDecimal.valueOf(month.lengthOfMonth()),2,RoundingMode.HALF_UP);
+    }
+    public static int workingDays(YearMonth month,LocalDate start,LocalDate end,Set<LocalDate> holidays) {
+        LocalDate from=start.isAfter(month.atDay(1))?start:month.atDay(1);
+        LocalDate to=end.isBefore(month.atEndOfMonth())?end:month.atEndOfMonth();
+        if (from.isAfter(to)) return 0;
+        return Math.toIntExact(from.datesUntil(to).filter(day->workingDay(day,holidays)).count())
+            + (workingDay(to,holidays)?1:0);
+    }
+    private static boolean workingDay(LocalDate day,Set<LocalDate> holidays) {
+        return day.getDayOfWeek().getValue()<=5 && !holidays.contains(day);
+    }
+    public static BigDecimal billingMm(BigDecimal contractMm,int days,int basis) {
+        if (basis==0) return BigDecimal.ZERO.setScale(2);
+        return contractMm.multiply(BigDecimal.valueOf(days)).divide(BigDecimal.valueOf(basis),2,RoundingMode.HALF_UP);
+    }
+    public static BigDecimal workingDayRevenue(BigDecimal unitPrice,BigDecimal contractMm,int days,int basis) {
+        if (basis==0) return BigDecimal.ZERO;
+        return unitPrice.multiply(contractMm).multiply(BigDecimal.valueOf(days)).divide(BigDecimal.valueOf(basis),0,RoundingMode.DOWN);
     }
     public static String eventMemo(String reason) {
         String value="프로젝트 실주: "+reason;

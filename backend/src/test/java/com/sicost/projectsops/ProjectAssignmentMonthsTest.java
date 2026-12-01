@@ -3,6 +3,7 @@ package com.sicost.projectsops;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import static com.sicost.projectsops.ProjectStatusDtos.*;
 import static org.assertj.core.api.Assertions.*;
@@ -16,6 +17,26 @@ class ProjectAssignmentMonthsTest {
         int days=ProjectAssignmentMonths.days(month,LocalDate.of(2028,2,15),LocalDate.of(2028,3,20));
         assertThat(days).isEqualTo(15);assertThat(ProjectAssignmentMonths.mm(BigDecimal.ONE,days,month)).isEqualByComparingTo("0.52");
         assertThat(ProjectAssignmentMonths.days(month,LocalDate.of(2028,3,1),LocalDate.of(2028,3,2))).isZero();
+    }
+    @Test void workingDaysUseInclusiveAssignmentAndFinalRevenueKeepsExactRatio() {
+        var november=YearMonth.of(2026,11);
+        var start=LocalDate.of(2026,11,16);
+        var end=LocalDate.of(2026,12,2);
+        var price=new BigDecimal("8000000");
+        int days=ProjectAssignmentMonths.workingDays(november,start,end,Set.of());
+        int basis=ProjectAssignmentMonths.workingDays(november,november.atDay(1),november.atEndOfMonth(),Set.of());
+        assertThat(days).isEqualTo(11);
+        assertThat(basis).isEqualTo(21);
+        assertThat(ProjectAssignmentMonths.billingMm(BigDecimal.ONE,days,basis)).isEqualByComparingTo("0.52");
+        assertThat(ProjectAssignmentMonths.workingDayRevenue(price,BigDecimal.ONE,days,basis)).isEqualByComparingTo("4190476");
+        assertThat(ProjectAssignmentMonths.workingDayRevenue(price,new BigDecimal("0.50"),days,basis)).isEqualByComparingTo("2095238");
+        assertThat(ProjectAssignmentMonths.workingDayRevenue(price,BigDecimal.ONE,basis,basis)).isEqualByComparingTo(price);
+
+        var holidays=Set.of(start,LocalDate.of(2026,11,21));
+        assertThat(ProjectAssignmentMonths.workingDays(november,start,end,holidays)).isEqualTo(10);
+        assertThat(ProjectAssignmentMonths.workingDays(november,november.atDay(1),november.atEndOfMonth(),holidays)).isEqualTo(20);
+        assertThat(ProjectAssignmentMonths.workingDays(november,start.minusDays(2),start.minusDays(1),holidays)).isZero();
+        assertThat(ProjectAssignmentMonths.workingDayRevenue(price,BigDecimal.ONE,0,0)).isZero();
     }
     @Test void latestEffectiveDateAndSerialWinIndependentlyForMmAndPrice() {
         var histories=List.of(h(1,"INPUT","2028-01-01","1","100","N",null),h(2,"RATE","2028-02-01","2",null,"N",null),

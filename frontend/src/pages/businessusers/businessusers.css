@@ -38,6 +38,11 @@
   display: grid;
   gap: 16px;
 }
+.businessusers-part-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .businessusers-form fieldset {
   border: 1px solid var(--divider);
   border-radius: 4px;
@@ -72,6 +77,72 @@
 .businessusers-tabs [aria-selected="true"] {
   color: var(--primary);
   border-bottom: 2px solid var(--primary);
+}
+.businessusers-basic-panel {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.businessusers-detail-card {
+  padding: 16px;
+  gap: 12px;
+}
+.businessusers-detail-card .sicost-section-heading {
+  padding-bottom: 10px;
+}
+.businessusers-detail-card .sicost-section-heading h2 {
+  font-size: 15px;
+  margin: 0;
+}
+.businessusers-scope-value,
+.businessusers-scope-note,
+.businessusers-account-controls > [role="status"] {
+  margin: 0;
+}
+.businessusers-scope-value {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.businessusers-scope-note {
+  color: var(--text-sub);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.businessusers-account-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.businessusers-account-row + .businessusers-account-row {
+  border-top: 1px solid var(--divider);
+  padding-top: 12px;
+}
+.businessusers-account-row > strong {
+  font-size: 13px;
+  line-height: 34px;
+}
+.businessusers-account-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  margin-inline-start: auto;
+  min-width: 0;
+}
+.businessusers-state-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.businessusers-account-controls button {
+  min-height: 34px;
+}
+.businessusers-account-controls .businessusers-stop-button {
+  color: var(--bad);
+  border-color: var(--bad);
 }
 .businessusers-info {
   display: grid;

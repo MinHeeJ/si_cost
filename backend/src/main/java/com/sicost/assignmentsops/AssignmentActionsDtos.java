@@ -21,12 +21,18 @@ public final class AssignmentActionsDtos {
     public record BulkItem(String id,String outcome,String revision,ApiError error,List<String> protectedMonths) {}
     public record BulkResult(int requested,int applied,int noChange,int rejected,List<BulkItem> items) {}
     public record Create(int year,String projectId,String developerId,String jobCode,LocalDate startDate,LocalDate endDate,
-        BigDecimal contractMm,String billingUnitPrice,String inputType,String contractDeveloperId,com.sicost.common.assignments.RecommendationReference recommendationRef) {
+        BigDecimal contractMm,String billingUnitPrice,String inputType,String contractDeveloperId,com.sicost.common.assignments.RecommendationReference recommendationRef, java.util.Map<String,BigDecimal> dailyUnitPrices) {
+        public Create(int year,String projectId,String developerId,String jobCode,LocalDate startDate,LocalDate endDate,BigDecimal contractMm,String billingUnitPrice,String inputType,String contractDeveloperId,com.sicost.common.assignments.RecommendationReference recommendationRef){this(year,projectId,developerId,jobCode,startDate,endDate,contractMm,billingUnitPrice,inputType,contractDeveloperId,recommendationRef,java.util.Map.of());}
         public Create(int year,String projectId,String developerId,String jobCode,LocalDate startDate,LocalDate endDate,BigDecimal contractMm,String billingUnitPrice,String inputType,String contractDeveloperId){this(year,projectId,developerId,jobCode,startDate,endDate,contractMm,billingUnitPrice,inputType,contractDeveloperId,null);}
     }
     public record Change(int year,String expectedRevision,String type,LocalDate applyDate,YearMonth applyMonth,
         LocalDate newEndDate,LocalDate withdrawalDate,BigDecimal newUnitPrice,BigDecimal newContractMm,
-        String extensionPossibility,String inputType,String reasonCode,String memo) {}
+        String extensionPossibility,String inputType,String reasonCode,String memo,BigDecimal newDailyUnitPrice) {
+        public Change(int year,String expectedRevision,String type,LocalDate applyDate,YearMonth applyMonth,LocalDate newEndDate,LocalDate withdrawalDate,
+            BigDecimal newUnitPrice,BigDecimal newContractMm,String extensionPossibility,String inputType,String reasonCode,String memo) {
+            this(year,expectedRevision,type,applyDate,applyMonth,newEndDate,withdrawalDate,newUnitPrice,newContractMm,extensionPossibility,inputType,reasonCode,memo,null);
+        }
+    }
     public record PreviewRequest(Create assignment,String id,Change change) {}
     public record Preview(List<Warning> warnings,List<String> affectedMonths,List<String> protectedMonths,List<Month> months) {}
     public record Candidate(String developerId,String developerName,String managementNo,String lastAssignmentId,LocalDate withdrawalDate,String defaultUnitPrice) {}
@@ -38,7 +44,7 @@ public final class AssignmentActionsDtos {
     public record SubResult(Assignment assignment,List<String> withdrawnIds,boolean changed,List<Warning> warnings,List<String> protectedMonths,String turnkeyNotice) {}
     public record Assignment(String id,String projectId,String projectName,String developerId,String developerName,String managementNo,String jobCode,String jobName,
         LocalDate startDate,LocalDate endDate,String contractMm,String billingUnitPrice,String inputType,String contractDeveloperId,String extensionPossibility,
-        int extensionCount,String earlyWithdrawal,String assignmentStatus,String yearMm,String revision,List<Warning> warnings,List<String> protectedMonths) {}
+        int extensionCount,String earlyWithdrawal,String assignmentStatus,String yearMm,String revision,List<Warning> warnings,List<String> protectedMonths,String billingMethod) {}
     public record Save(Assignment assignment,boolean changed,List<Warning> warnings,List<String> protectedMonths) {}
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.ALWAYS)
     public record ExtensionResult(String assignmentId,String extensionPossibility,boolean changed,String revision,String historySerial,LocalDate appliedDate) {}

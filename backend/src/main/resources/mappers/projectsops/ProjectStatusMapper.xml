@@ -16,7 +16,7 @@
       (SELECT count(DISTINCT a.dev_id) FROM tb_pj_asgn a WHERE a.proj_id=p.proj_id AND a.asgn_stat_cd='ACT'
         AND a.input_bgn_dt &lt;= #{today} AND a.input_end_dt &gt;= #{today}) AS "personCount",
       (SELECT b.part_nm FROM tb_pj_proj_part r LEFT JOIN tb_bs_part b ON b.part_id=r.part_id
-        WHERE r.proj_id=p.proj_id AND r.aply_bgn_ym &lt;= #{month} ORDER BY r.aply_bgn_ym DESC LIMIT 1) AS "partName",NULL AS "distribution"
+        WHERE r.proj_id=p.proj_id AND r.aply_bgn_ym &lt;= #{month} ORDER BY r.aply_bgn_ym DESC LIMIT 1) AS "partName",NULL AS "distribution",p.bill_calc_cd AS "billingMethod"
     <include refid="optionSource"/>
     ORDER BY p.proj_nm,p.proj_id
     <if test="offset != null">LIMIT 10 OFFSET #{offset}</if>

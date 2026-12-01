@@ -22,7 +22,7 @@ export type Completeness = {
   missingBeforeMonth: string | null;
 };
 export type CostAlert = {
-  kind: "LOW_MARGIN" | "BUDGET_OVER";
+  kind: "LOW_MARGIN" | "BUDGET_OVER" | "CONTRACT_OVERRUN";
   message: string;
   actualNumerator: string;
   actualDenominator: string;

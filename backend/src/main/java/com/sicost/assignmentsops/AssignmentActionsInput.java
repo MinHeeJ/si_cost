@@ -35,7 +35,7 @@ public final class AssignmentActionsInput {
         String value=string(node,"extensionPossibility",false);return value==null?null:choice(value,Set.of("H","M","L"),"extensionPossibility");
     }
     public static Create create(JsonNode n) {
-        object(n,Set.of("year","projectId","developerId","jobCode","startDate","endDate","contractMm","billingUnitPrice","inputType","contractDeveloperId","recommendationRef"));
+        object(n,Set.of("year","projectId","developerId","jobCode","startDate","endDate","contractMm","billingUnitPrice","inputType","contractDeveloperId","recommendationRef","dailyUnitPrices"));
         InputValidator.all(
             () -> text(string(n,"projectId",true),20,"projectId"),
             () -> text(string(n,"developerId",true),20,"developerId"),
@@ -49,7 +49,22 @@ public final class AssignmentActionsInput {
         if("SUB".equals(kind)&&contract==null||!"SUB".equals(kind)&&contract!=null)throw invalid("contractDeveloperId");
         var start=date(string(n,"startDate",true),"startDate");var end=date(string(n,"endDate",true),"endDate");dateRange(start,end);
         return new Create(year(n),text(string(n,"projectId",true),20,"projectId"),text(string(n,"developerId",true),20,"developerId"),text(string(n,"jobCode",true),10,"jobCode"),
-            start,end,AssignmentInputPolicy.contractMm(string(n,"contractMm",false),true),string(n,"billingUnitPrice",false),kind,contract,recommendationRef(n));
+            start,end,AssignmentInputPolicy.contractMm(string(n,"contractMm",false),true),string(n,"billingUnitPrice",false),kind,contract,recommendationRef(n),dailyPrices(n));
+    }
+    private static Map<String,java.math.BigDecimal> dailyPrices(JsonNode input) {
+        JsonNode prices=input.get("dailyUnitPrices");
+        if(prices==null)return Map.of();
+        if(!prices.isObject())throw invalid("dailyUnitPrices");
+        var result=new TreeMap<String,java.math.BigDecimal>();
+        prices.fields().forEachRemaining(entry->{
+            String key=month(entry.getKey(),"dailyUnitPrices").toString();
+            if(!entry.getValue().isTextual())throw invalid("dailyUnitPrices");
+            result.put(key,dailyPrice(entry.getValue().textValue(),"dailyUnitPrices"));
+        });
+        return Collections.unmodifiableMap(result);
+    }
+    private static java.math.BigDecimal dailyPrice(String value,String field) {
+        try {return AssignmentInputPolicy.paidUnitPrice(value);} catch(com.sicost.common.api.ApiException e) {throw invalid(field);}
     }
     private static com.sicost.common.assignments.RecommendationReference recommendationRef(JsonNode n){
         JsonNode ref=n.get("recommendationRef");if(ref==null||ref.isNull())return null;
@@ -58,22 +73,25 @@ public final class AssignmentActionsInput {
         return new com.sicost.common.assignments.RecommendationReference(id,ref.path("rank").intValue());
     }
     public static Change change(JsonNode n) {
-        if(n==null||!n.isObject())throw invalid("change");String type=choice(string(n,"type",true),Set.of("EXT","EARLY","UPRC","RATE","EXTP","KIND"),"type");
+        if(n==null||!n.isObject())throw invalid("change");String type=choice(string(n,"type",true),Set.of("EXT","EARLY","UPRC","DUPRC","RATE","EXTP","KIND"),"type");
+        if("DUPRC".equals(type)&&!n.has("newDailyUnitPrice"))throw invalid("newDailyUnitPrice");
         if("EXTP".equals(type)) {
             object(n,Set.of("year","expectedRevision","type","extensionPossibility"));
             return new Change(year(n),expectedRevision(string(n,"expectedRevision",true)),type,null,null,null,null,null,null,possibility(n),null,null,null);
         }
         Set<String> allowed=new HashSet<>(Set.of("year","expectedRevision","type","reasonCode","memo"));
-        allowed.addAll(switch(type){case "EXT"->Set.of("newEndDate");case "EARLY"->Set.of("withdrawalDate");case "UPRC"->Set.of("applyMonth","newUnitPrice");case "RATE"->Set.of("applyMonth","newContractMm");case "EXTP"->Set.of("applyDate","extensionPossibility");default->Set.of("applyDate","inputType");});object(n,allowed);
+        allowed.addAll(switch(type){case "EXT"->Set.of("newEndDate");case "EARLY"->Set.of("withdrawalDate");case "UPRC"->Set.of("applyMonth","newUnitPrice");case "DUPRC"->Set.of("applyMonth","newDailyUnitPrice");case "RATE"->Set.of("applyMonth","newContractMm");case "EXTP"->Set.of("applyDate","extensionPossibility");default->Set.of("applyDate","inputType");});object(n,allowed);
         return new Change(year(n),expectedRevision(string(n,"expectedRevision",true)),type,
             Set.of("EXTP","KIND").contains(type)?date(string(n,"applyDate",true),"applyDate"):null,
-            Set.of("RATE","UPRC").contains(type)?month(string(n,"applyMonth",true),"applyMonth"):null,
+            Set.of("RATE","UPRC","DUPRC").contains(type)?month(string(n,"applyMonth",true),"applyMonth"):null,
             "EXT".equals(type)?date(string(n,"newEndDate",true),"newEndDate"):null,
             "EARLY".equals(type)?date(string(n,"withdrawalDate",true),"withdrawalDate"):null,
             "UPRC".equals(type)?AssignmentInputPolicy.paidUnitPrice(string(n,"newUnitPrice",true)):null,
             "RATE".equals(type)?AssignmentInputPolicy.contractMm(string(n,"newContractMm",true),false):null,
             "EXTP".equals(type)?possibility(n):null,"KIND".equals(type)?choice(string(n,"inputType",true),Set.of("NEW","ADD"),"inputType"):null,
-            optionalText(string(n,"reasonCode",false),10,"reasonCode"),AssignmentInputPolicy.memo(string(n,"memo",false)));
+            optionalText(string(n,"reasonCode",false),10,"reasonCode"),AssignmentInputPolicy.memo(string(n,"memo",false)),
+            "DUPRC".equals(type)&&string(n,"newDailyUnitPrice",false)!=null?
+                dailyPrice(string(n,"newDailyUnitPrice",false),"newDailyUnitPrice"):null);
     }
     public static PreviewRequest preview(JsonNode n) {
         if(n.has("id")||n.has("change")){object(n,Set.of("id","change"));return new PreviewRequest(null,text(string(n,"id",true),20,"id"),change(n.get("change")));}

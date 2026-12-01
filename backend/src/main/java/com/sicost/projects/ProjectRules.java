@@ -68,9 +68,11 @@ public final class ProjectRules {
         change(result,"PEXP","프로젝트경비",old.projectExpenseAmount(),next.projectExpenseAmount());
         change(result,"ETC","견적 금액",old.estimateAmount(),next.estimateAmount());
         change(result,"ETC","특징",old.feature(),next.feature());
+        change(result,"ETC","청구 계산 방식", billingLabel(old.billingMethod()), billingLabel(next.billingMethod()));
         change(result,"ETC","상태",old.status(),next.status());
         return result;
     }
+    private static String billingLabel(String value) { return "DAY".equals(value) ? "일수 계산" : "MM 계산"; }
     private static String budgetValue(Project p) { return "budgetAmount="+Objects.toString(p.budgetAmount(),"NULL")+",budgetManual="+p.budgetManual(); }
     private static void change(List<ProjectChange> changes,String code,String name,String before,String after) {
         if (!Objects.equals(before,after)) changes.add(new ProjectChange(code,name,before,after));

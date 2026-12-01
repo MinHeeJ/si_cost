@@ -11,6 +11,7 @@ import { UserStateActions } from "../businessusersops/UserStateActions";
 import { DetailDrawer } from "../../shared/DetailDrawer";
 import { DataTable, type Column } from "../../shared/DataTable";
 import { ErrorBanner } from "../../shared/Feedback";
+import { SectionCard } from "../../shared/Surface";
 import * as api from "./businessUsersApi";
 import { PasswordResetAction } from "../authentication/PasswordResetAction";
 import {
@@ -235,74 +236,88 @@ export function BusinessUserDetail({
         )}
         {!error && !user && <ScreenLoading message="불러오는 중입니다." />}
         {user && tab === "basic" && (
-          <dl
+          <div
             role="tabpanel"
-            className="businessusers-info"
+            className="businessusers-basic-panel"
             data-testid="business-user-basic-panel"
           >
-            <dt>아이디</dt>
-            <dd>{user.userId}</dd>
-            <dt>이름</dt>
-            <dd>{user.name}</dd>
-            <dt>이메일</dt>
-            <dd>{user.email}</dd>
-            <dt>표시 역할</dt>
-            <dd>
-              {user.roles.map((role) => (
-                <span
-                  data-testid={`business-user-detail-role-${role.toLowerCase().replace(/_/g, "-")}`}
-                  key={role}
-                  className="sicost-badge sicost-tone-info"
-                >
-                  {role}
-                </span>
-              ))}
-            </dd>
-            <dt>편집 업무 역할</dt>
-            <dd>{user.businessRoleIds.join(", ") || "–"}</dd>
-            <dt>상태</dt>
-            <dd>
-              {user.status === "USE"
-                ? "사용"
-                : user.status === "LOCK"
-                  ? "잠김"
-                  : "중지"}
-            </dd>
-            <dt>마지막 접속</dt>
-            <dd>{user.lastLoginAt ?? "–"}</dd>
-            <dt>임시비밀번호 여부</dt>
-            <dd>
-              {user.tempPassword == null
-                ? "–"
-                : user.tempPassword
-                  ? "예"
-                  : "아니오"}
-            </dd>
-            <dt>본사 연결</dt>
-            <dd>{user.headOffice ? "본사(직접 영업)" : "–"}</dd>
-          </dl>
-        )}
-        {user && tab === "basic" && (
-          <>
+            <dl className="businessusers-info">
+              <dt>아이디</dt>
+              <dd>{user.userId}</dd>
+              <dt>이름</dt>
+              <dd>{user.name}</dd>
+              <dt>이메일</dt>
+              <dd>{user.email}</dd>
+              <dt>표시 역할</dt>
+              <dd>
+                {user.roles.map((role) => (
+                  <span
+                    data-testid={`business-user-detail-role-${role.toLowerCase().replace(/_/g, "-")}`}
+                    key={role}
+                    className="sicost-badge sicost-tone-info"
+                  >
+                    {role}
+                  </span>
+                ))}
+              </dd>
+              <dt>편집 업무 역할</dt>
+              <dd>{user.businessRoleIds.join(", ") || "–"}</dd>
+              <dt>상태</dt>
+              <dd>
+                {user.status === "USE"
+                  ? "사용"
+                  : user.status === "LOCK"
+                    ? "잠김"
+                    : "중지"}
+              </dd>
+              <dt>마지막 접속</dt>
+              <dd>{user.lastLoginAt ?? "–"}</dd>
+              <dt>임시비밀번호 여부</dt>
+              <dd>
+                {user.tempPassword == null
+                  ? "–"
+                  : user.tempPassword
+                    ? "예"
+                    : "아니오"}
+              </dd>
+              <dt>본사 연결</dt>
+              <dd>{user.headOffice ? "본사(직접 영업)" : "–"}</dd>
+            </dl>
             <UserScopesPanel
               key={`${user.userId}-${user.revision}`}
               id={user.userId}
             />
-            <PasswordResetAction
-              id={user.userId}
-              email={user.email}
-              stopped={user.status === "STOP"}
-              onChanged={() => setRefresh((v) => v + 1)}
-            />
-            <UserStateActions
-              user={user}
-              onCommitted={async () => {
-                const latest = await api.getBusinessUser(id);
-                setUser(latest);
-                await onCommitted?.();
-              }}
-            />
-          </>
+            {canUpdate && (
+              <SectionCard
+                title="계정 관리"
+                className="businessusers-detail-card"
+                testId="business-user-account-actions"
+              >
+                <div className="businessusers-account-row">
+                  <strong>비밀번호</strong>
+                  <div className="businessusers-account-controls">
+                    <PasswordResetAction
+                      id={user.userId}
+                      email={user.email}
+                      stopped={user.status === "STOP"}
+                      onChanged={() => setRefresh((v) => v + 1)}
+                    />
+                  </div>
+                </div>
+                <div className="businessusers-account-row">
+                  <strong>사용 상태</strong>
+                  <UserStateActions
+                    user={user}
+                    onCommitted={async () => {
+                      const latest = await api.getBusinessUser(id);
+                      setUser(latest);
+                      await onCommitted?.();
+                    }}
+                  />
+                </div>
+              </SectionCard>
+            )}
+          </div>
         )}
         {user && tab === "activity" && (
           <UserActivityPanel key={user.userId} id={user.userId} />

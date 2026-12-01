@@ -11,17 +11,36 @@
     FROM tb_pj_asgn_hist WHERE asgn_id=#{id} ORDER BY aply_dt,hist_sn
   </select>
   <select id="months" resultType="com.sicost.common.assignments.AssignmentMonthlyService$StoredMonth">
-    SELECT input_ym AS "month",input_day_cnt::int AS "days",mon_mm AS "mm",aply_uprc AS "price",sales_amt AS "sales",fix_yn AS "fixed"
+    SELECT input_ym AS "month",input_day_cnt::int AS "days",mon_mm AS "mm",aply_uprc AS "price",sales_amt AS "sales",fix_yn AS "fixed",bill_calc_cd AS "billingMethod",bill_basis_day_cnt::int AS "billingBasisDays"
     FROM tb_pj_asgn_mon WHERE asgn_id=#{id} ORDER BY input_ym
+  </select>
+  <select id="billingMethod" resultType="string">
+    SELECT bill_calc_cd FROM tb_pj_proj WHERE proj_id=#{projectId}
+  </select>
+  <select id="holidays" resultType="string">
+    SELECT code FROM tb_sy_code WHERE code_grp_id='BILL_HOL' AND use_yn='Y' AND del_yn='N'
+      AND code BETWEEN #{from} AND #{to}
+  </select>
+  <select id="activeAssignments" resultType="string">
+    SELECT asgn_id FROM tb_pj_asgn WHERE proj_id=#{projectId} AND asgn_stat_cd='ACT' ORDER BY asgn_id
+  </select>
+  <select id="workingDayProjects" resultType="com.sicost.common.assignments.AssignmentMonthlyService$BillingProject">
+    SELECT proj_id AS id,ctrt_type_cd AS "type",proj_stat_cd AS status,ctrt_end_dt AS "endDate"
+    FROM tb_pj_proj WHERE bill_calc_cd='DAY' ORDER BY proj_id
+  </select>
+  <select id="contractOverrun" resultType="boolean">
+    SELECT EXISTS(SELECT 1 FROM tb_pj_proj p JOIN tb_pj_asgn_mon m ON m.proj_id=p.proj_id
+      WHERE p.proj_id=#{projectId} AND p.ctrt_type_cd IN ('MO','DP') AND m.input_ym&lt;=#{month}
+      GROUP BY p.proj_id,p.ctrt_amt HAVING SUM(m.sales_amt)&gt;p.ctrt_amt)
   </select>
   <select id="cashBase" resultType="string">SELECT std_val::bigint::text FROM tb_sy_oper_std WHERE std_cd='CASH_BASE_YM' ORDER BY aply_bgn_ym DESC LIMIT 1</select>
   <select id="closeStatus" resultType="string">SELECT close_stat_cd FROM tb_cl_close WHERE close_ym=#{month}</select>
   <update id="lockClose">LOCK TABLE tb_cl_close IN SHARE MODE</update>
   <delete id="deleteMonth">DELETE FROM tb_pj_asgn_mon WHERE asgn_id=#{id} AND input_ym=#{month} AND fix_yn='N'</delete>
   <insert id="saveMonth">
-    INSERT INTO tb_pj_asgn_mon(asgn_id,input_ym,dev_id,proj_id,input_day_cnt,mon_mm,aply_uprc,sales_amt,fix_yn,reg_user_id,reg_dttm)
-    VALUES(#{source.id},#{month},#{source.developerId},#{source.projectId},#{value.inputDays},CAST(#{value.monthlyMm} AS numeric),CAST(#{value.appliedUnitPrice,jdbcType=VARCHAR} AS numeric),CAST(#{value.salesAmount} AS numeric),'N',#{actor},#{now})
-    ON CONFLICT(asgn_id,input_ym) DO UPDATE SET input_day_cnt=EXCLUDED.input_day_cnt,mon_mm=EXCLUDED.mon_mm,aply_uprc=EXCLUDED.aply_uprc,sales_amt=EXCLUDED.sales_amt,mod_user_id=#{actor},mod_dttm=#{now}
+    INSERT INTO tb_pj_asgn_mon(asgn_id,input_ym,dev_id,proj_id,input_day_cnt,mon_mm,aply_uprc,sales_amt,fix_yn,bill_calc_cd,bill_basis_day_cnt,reg_user_id,reg_dttm)
+    VALUES(#{source.id},#{month},#{source.developerId},#{source.projectId},#{value.inputDays},CAST(#{value.monthlyMm} AS numeric),CAST(#{value.appliedUnitPrice,jdbcType=VARCHAR} AS numeric),CAST(#{value.salesAmount} AS numeric),'N',#{value.billingMethod},#{value.billingBasisDays},#{actor},#{now})
+    ON CONFLICT(asgn_id,input_ym) DO UPDATE SET input_day_cnt=EXCLUDED.input_day_cnt,mon_mm=EXCLUDED.mon_mm,aply_uprc=EXCLUDED.aply_uprc,sales_amt=EXCLUDED.sales_amt,bill_calc_cd=EXCLUDED.bill_calc_cd,bill_basis_day_cnt=EXCLUDED.bill_basis_day_cnt,mod_user_id=#{actor},mod_dttm=#{now}
     WHERE tb_pj_asgn_mon.fix_yn='N'
   </insert>
   <update id="project">UPDATE tb_pj_asgn SET ctrt_mm=#{mm},bill_uprc=#{price,jdbcType=NUMERIC},mod_user_id=#{actor},mod_dttm=#{now} WHERE asgn_id=#{id}</update>

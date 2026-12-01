@@ -411,6 +411,38 @@ it.each([
     ).toBeInTheDocument();
   },
 );
+it("일수 계산 배정의 변경 기록에서 월별 기본 일 단가와 수정 매출을 확인한다", async () => {
+  const month:api.Month={
+    month:"2026-12", projectId:row.projectId, developerId:row.developerId,
+    inputDays:6, billingBasisDays:22, billingMethod:"DAY", contractMm:"1.00", monthlyMm:"0.27",
+    appliedUnitPrice:"5000000", dailyUnitPrice:"227272.73", dailyUnitPriceOverridden:false,
+    salesAmount:"1363636", fixed:"N",
+  };
+  vi.mocked(api.getMonths).mockResolvedValue({items:[month],total:1,page:1,size:20});
+  vi.mocked(api.preview).mockResolvedValue({warnings:[],protectedMonths:[],affectedMonths:["2026-12"],
+    months:[{...month,dailyUnitPrice:"230000",dailyUnitPriceOverridden:true,salesAmount:"1380000"}]});
+  render(
+    <PermissionContext.Provider value={{
+      screens:{"UI-12":["INQ","UPD"]},fields:{"UI-12":["billingUnitPrice"]},sensitive:true,
+      features:{},scope:{all:true,partIds:[],projectIds:[]},
+    }}>
+      <AssignmentChangeDialog
+        assignment={{...row,billingMethod:"DAY",startDate:"2026-12-23",endDate:"2027-01-31"}}
+        year={2026} today="2026-12-01" onClose={vi.fn()} onChanged={vi.fn()}
+      />
+    </PermissionContext.Provider>,
+  );
+  await userEvent.selectOptions(screen.getByLabelText("변경 종류"),"DUPRC");
+  const price=await screen.findByTestId("assignment-change-newDailyUnitPrice");
+  await screen.findByText(/기본 일 단가 227,272.73원/);
+  await userEvent.type(price,"230000");
+  await userEvent.click(screen.getByRole("button",{name:"저장"}));
+  await screen.findByText("적용 후 월 매출 1,380,000원");
+  await userEvent.click(screen.getByRole("button",{name:"확인 후 저장"}));
+  expect(api.changeAssignment).toHaveBeenCalledWith(row.id,expect.objectContaining({
+    type:"DUPRC",applyMonth:"2026-12",newDailyUnitPrice:"230000",
+  }));
+});
 it("변경 기록의 같은 연장 가능성 거부는 창을 유지하고 미정으로 다시 저장할 수 있다", async () => {
   const onClose = vi.fn(),
     onChanged = vi.fn().mockResolvedValue(undefined);
