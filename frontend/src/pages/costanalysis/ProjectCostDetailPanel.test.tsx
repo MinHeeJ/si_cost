@@ -119,7 +119,7 @@ const causes: api.Causes = {
     {
       kind: "FREE_SUPPORT",
       amount: "100",
-      formula: "FREE 노동비 합",
+      formula: "FREE 인건비 합",
       issues: [],
       targetScreenId: "UI-04",
       projectId: "contract",
@@ -245,7 +245,7 @@ it("renders the cross-year monthly source and preserves a zero reference instead
   for (const label of [
     "월",
     "MM",
-    "노동비",
+    "인건비",
     "팀비",
     "경비",
     "추가경비",
@@ -313,6 +313,7 @@ it("실제 투입자는 테두리 없는 이름 동작으로 같은 개발자 �
     new Error("개발자 조회 확인"),
   );
   panel("assignments");
+  expect(await screen.findByRole("columnheader", { name: "인건비" })).toBeInTheDocument();
   const person = await screen.findByRole("button", {
     name: "실제 개발자 · actual",
   });

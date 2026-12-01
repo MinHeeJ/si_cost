@@ -155,7 +155,7 @@ public class SettlementExportService {
     }
     private static Sheet sheet(String name,List<Column> columns,List<List<Object>> rows) {return new Sheet(name,columns,sink->rows.forEach(sink));}
     private static Sheet methods(boolean rate) {
-        List<List<Object>> rows=rate?List.of(List.of("현재 이익률","(기준월 매출R−노동비C)/R×100, 소수1자리 HALF_UP"),List.of("목표 단가","C/기준월MM m/(1−목표율/100), 만원 CEILING"),List.of("필요 인상률","max(0,(목표단가−현재단가U)/U×100)"),List.of("가정 연 증가","DOWN(U×가정율/100×계약MM k×12), 동일 계약MM 1년 가정"),List.of("목표 연 증가","DOWN(max(0,목표단가−U)×계약MM k×12)")):
+        List<List<Object>> rows=rate?List.of(List.of("현재 이익률","(기준월 매출R−인건비C)/R×100, 소수1자리 HALF_UP"),List.of("목표 단가","C/기준월MM m/(1−목표율/100), 만원 CEILING"),List.of("필요 인상률","max(0,(목표단가−현재단가U)/U×100)"),List.of("가정 연 증가","DOWN(U×가정율/100×계약MM k×12), 동일 계약MM 1년 가정"),List.of("목표 연 증가","DOWN(max(0,목표단가−U)×계약MM k×12)")):
             List.of(List.of("급여","첫 투입월 DOWN(유효 기본액×남은 달력일수/월일수), 나머지 월 업로드/유효 예정급여"),List.of("퇴직금","FT만 DOWN(파트 급여/12)"),List.of("비용 계","급여+월 공통관리비(OS는0)+퇴직금"),List.of("이익금","인력별 DOWN((단가−비용 계)×배분율/100), 음수도 0쪽 절사"),List.of("파트 이익금","인력 이익금 합−파트월 카드액 (월1회 차감)"));
         return sheet("계산 방법",List.of(new Column("metric","항목",CellType.TEXT),new Column("formula","산식·근거",CellType.TEXT)),rows);
     }
@@ -178,6 +178,6 @@ public class SettlementExportService {
         case "name"->r.name()+" / "+r.managementNo();case "employeeType"->r.employeeType();case "projectName"->r.projectName();case "renewalDate"->r.renewalDate();case "contractMm"->number(r.contractMm());
         case "unitPrice"->amount(r.unitPrice(),unit);case "monthlyLaborCost"->amount(r.monthlyLaborCost(),unit);case "marginRate"->number(r.marginRate());case "targetUnitPrice"->amount(r.targetUnitPrice(),unit);case "requiredIncreaseRate"->number(r.requiredIncreaseRate());default->amount(r.annualGain(),unit);
     };}
-    private static String rateTitle(String id) {return switch(id) {case "name"->"이름/관리번호";case "employeeType"->"구분";case "projectName"->"프로젝트";case "renewalDate"->"갱신일";case "contractMm"->"계약 MM";case "unitPrice"->"현재 단가";case "monthlyLaborCost"->"월 노동비";case "marginRate"->"이익률";case "targetUnitPrice"->"목표 단가";case "requiredIncreaseRate"->"필요 인상률";default->"가정 연 증가";};}
+    private static String rateTitle(String id) {return switch(id) {case "name"->"이름/관리번호";case "employeeType"->"구분";case "projectName"->"프로젝트";case "renewalDate"->"갱신일";case "contractMm"->"계약 MM";case "unitPrice"->"현재 단가";case "monthlyLaborCost"->"월 인건비";case "marginRate"->"이익률";case "targetUnitPrice"->"목표 단가";case "requiredIncreaseRate"->"필요 인상률";default->"가정 연 증가";};}
     private static String settlementTitle(String id) {return switch(id) {case "name"->"이름";case "managementNo"->"관리번호";case "employeeType"->"구분";case "projects"->"프로젝트";case "mm"->"MM";case "unitPrice"->"단가";case "payAmount"->"급여";case "salesExpenseAmount"->"공통관리비";case "retirementAmount"->"퇴직금";case "costAmount"->"비용 계";case "profitAmount"->"이익";case "profitShareAmount"->"이익금";default->"비고";};}
 }

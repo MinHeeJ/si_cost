@@ -286,7 +286,7 @@ beforeEach(() => {
   vi.mocked(clients.getClientOptions).mockResolvedValue({ items: [] });
   vi.mocked(parts.getSalesPartOptions).mockResolvedValue({ items: [] });
 });
-it("월 복합PK의 같은 프로젝트 두 투입을 정렬하고 원본 금액/원가/노동비를 복제 없이 보여준다", async () => {
+it("월 복합PK의 같은 프로젝트 두 투입을 정렬하고 원본 금액/원가/인건비를 복제 없이 보여준다", async () => {
   render(
     <ProfitabilityMonthlyLedger
       personId="owned"
@@ -298,6 +298,7 @@ it("월 복합PK의 같은 프로젝트 두 투입을 정렬하고 원본 금액
   const table = await screen.findByTestId(
     /^profitability-ledger-table-[a-f0-9-]+$/,
   );
+  expect(within(table).getByRole("columnheader", { name: /^배분 인건비/ })).toBeInTheDocument();
   const rows = within(table).getAllByRole("row").slice(1);
   expect(rows).toHaveLength(2);
   expect(rows[0]).toHaveTextContent("2026-01");
@@ -637,5 +638,5 @@ it("does not fetch or render a private monthly ledger for a UI32 exception user"
     <ProfitabilityMonthlyLedger personId="restricted-person" query={query} />
   </PermissionContext.Provider>);
   expect(api.getIndividualProfitabilityPerson).not.toHaveBeenCalled();
-  expect(screen.queryByText(/급여|노동비|원본 원장|계산 근거/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/급여|인건비|원본 원장|계산 근거/)).not.toBeInTheDocument();
 });

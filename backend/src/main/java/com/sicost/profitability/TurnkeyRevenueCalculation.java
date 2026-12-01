@@ -57,7 +57,7 @@ public class TurnkeyRevenueCalculation {
                         revenue = checked(MonthlyCostCalculation.allocate(new BigDecimal(row.laborAllocated()),
                             project.contractAmount(), project.budget()), original, issues);
                     } else {
-                        issues.add(issue(original, "턴키 대체 단가의 노동비 또는 계약금액이 없습니다.", "TB_PJ_PROJ", null));
+                        issues.add(issue(original, "턴키 대체 단가의 인건비 또는 계약금액이 없습니다.", "TB_PJ_PROJ", null));
                     }
                     revenues.put(row.key(), revenue);
                 }
