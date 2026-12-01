@@ -24,6 +24,10 @@ public final class ProjectAssignmentMonths {
         for(ValueHistory h:effective)if("INPUT".equals(h.type()))return mm?h.mm():h.price();
         return fallback;
     }
+    public static BigDecimal dailyOverride(List<ValueHistory> histories,YearMonth month) {
+        return histories.stream().filter(h->"DUPRC".equals(h.type())&&YearMonth.from(h.date()).equals(month))
+            .max(Comparator.comparingInt(ValueHistory::serial)).map(ValueHistory::price).orElse(null);
+    }
     public static int days(YearMonth month,LocalDate start,LocalDate end) {
         LocalDate from=start.isAfter(month.atDay(1))?start:month.atDay(1);
         LocalDate to=end.isBefore(month.atEndOfMonth())?end:month.atEndOfMonth();

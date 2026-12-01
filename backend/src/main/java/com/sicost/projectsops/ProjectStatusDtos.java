@@ -13,7 +13,12 @@ public final class ProjectStatusDtos {
         String originalContractAmount,String contractAmount,String budgetAmount,String teamExpenseAmount,
         String projectExpenseAmount,String budgetManual,LocalDate lossDate,String lossReason,String lossMemo,String opportunityId) {}
     public record Option(String id,String name,String contractType,LocalDate startDate,LocalDate endDate,
-        String contractAmount,String status,String customerName,long personCount,String partName,Object distribution) {}
+        String contractAmount,String status,String customerName,long personCount,String partName,Object distribution,String billingMethod) {
+        @org.apache.ibatis.annotations.AutomapConstructor public Option {}
+        public Option(String id,String name,String contractType,LocalDate startDate,LocalDate endDate,String contractAmount,String status,String customerName,long personCount,String partName,Object distribution) {
+            this(id,name,contractType,startDate,endDate,contractAmount,status,customerName,personCount,partName,distribution,"MM");
+        }
+    }
     public record Options(List<Option> items, @JsonInclude(JsonInclude.Include.NON_NULL) Long total) {
         public Options(List<Option> items) { this(items, null); }
     }

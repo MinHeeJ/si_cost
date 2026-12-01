@@ -24,10 +24,10 @@ public class AssignmentMonthlyService {
         }
     }
     public record Month(String month,String projectId,String developerId,int inputDays,String contractMm,String monthlyMm,
-        String appliedUnitPrice,String salesAmount,String fixed,String billingMethod,int billingBasisDays) {
+        String appliedUnitPrice,String salesAmount,String fixed,String billingMethod,int billingBasisDays,String dailyUnitPrice,boolean dailyUnitPriceOverridden) {
         public Month(String month,String projectId,String developerId,int inputDays,String contractMm,String monthlyMm,
             String appliedUnitPrice,String salesAmount,String fixed) {
-            this(month,projectId,developerId,inputDays,contractMm,monthlyMm,appliedUnitPrice,salesAmount,fixed,"MM",YearMonth.parse(month).lengthOfMonth());
+            this(month,projectId,developerId,inputDays,contractMm,monthlyMm,appliedUnitPrice,salesAmount,fixed,"MM",YearMonth.parse(month).lengthOfMonth(),null,false);
         }
     }
     public record BillingProject(String id,String type,String status,LocalDate endDate) {}
@@ -97,13 +97,25 @@ public class AssignmentMonthlyService {
             if("FREE".equals(source.inputType()))price=BigDecimal.ZERO;
             BigDecimal actual=workdays?ProjectAssignmentMonths.billingMm(mm,days,basis):ProjectAssignmentMonths.mm(mm,days,month);
             boolean paid=Set.of("ING","END").contains(projectStatus)&&Set.of("MO","DP").contains(contractType)&&!"FREE".equals(source.inputType());
-            BigDecimal sales=paid&&price!=null?charge(price,mm,actual,days,basis,workdays):BigDecimal.ZERO;
+            BigDecimal override=workdays&&price!=null&&price.signum()>0?ProjectAssignmentMonths.dailyOverride(histories,month):null;
+            BigDecimal calculated=price!=null&&(paid||override!=null)?charge(price,mm,actual,days,basis,workdays,override):BigDecimal.ZERO;
+            BigDecimal sales=paid?calculated:BigDecimal.ZERO;
             result.add(new Month(key,source.projectId(),source.developerId(),days,mm.setScale(2).toPlainString(),
-                actual.toPlainString(),amount(price),amount(sales),"N",workdays?"DAY":"MM",basis));
+                actual.toPlainString(),amount(price),amount(sales),"N",workdays?"DAY":"MM",basis,
+                dailyPrice(price,basis,workdays,override),override!=null));
         }
         return result;
     }
-    private static BigDecimal charge(BigDecimal price,BigDecimal mm,BigDecimal actual,int days,int basis,boolean workdays) {
+    private static String dailyPrice(BigDecimal price,int basis,boolean workdays,BigDecimal override) {
+        if (!workdays||price==null||basis==0) return null;
+        return override!=null?override.toPlainString():price.divide(BigDecimal.valueOf(basis),2,RoundingMode.HALF_UP).toPlainString();
+    }
+    private static BigDecimal charge(BigDecimal price,BigDecimal mm,BigDecimal actual,int days,int basis,boolean workdays,BigDecimal override) {
+        if(workdays&&override!=null) {
+            BigDecimal charge=override.multiply(mm).multiply(BigDecimal.valueOf(days)).setScale(0,RoundingMode.DOWN);
+            if(charge.precision()>15)throw new ApiException(400,"INVALID_INPUT","일 단가 적용 후 월 매출이 15자리 원 금액을 초과합니다.","dailyUnitPrice",null);
+            return charge;
+        }
         return workdays?ProjectAssignmentMonths.workingDayRevenue(price,mm,days,basis):
             price.multiply(actual).setScale(0,RoundingMode.DOWN);
     }
@@ -113,7 +125,7 @@ public class AssignmentMonthlyService {
         boolean workdays="DAY".equals(row.billingMethod());
         if (workdays&&protectedSource) return new BigDecimal(row.salesAmount());
         return charge(new BigDecimal(row.appliedUnitPrice()),new BigDecimal(row.contractMm()),new BigDecimal(row.monthlyMm()),
-            row.inputDays(),row.billingBasisDays(),workdays);
+            row.inputDays(),row.billingBasisDays(),workdays,row.dailyUnitPriceOverridden()?new BigDecimal(row.dailyUnitPrice()):null);
     }
 
     public boolean contractOverrun(String projectId,String month) {
@@ -154,8 +166,11 @@ public class AssignmentMonthlyService {
     }
     public Month view(Source source,StoredMonth row,List<ValueHistory> histories) {
         String key=api(row.month());BigDecimal mm=ProjectAssignmentMonths.value(histories,YearMonth.parse(key),true,source.contractMm());
-        return new Month(key,source.projectId(),source.developerId(),row.days(),mm.setScale(2).toPlainString(),row.mm().setScale(2).toPlainString(),amount(row.price()),amount(row.sales()),row.fixed(),row.billingMethod(),
-            row.billingBasisDays()==null?YearMonth.parse(key).lengthOfMonth():row.billingBasisDays());
+        boolean workdays="DAY".equals(row.billingMethod());
+        int basis=row.billingBasisDays()==null?YearMonth.parse(key).lengthOfMonth():row.billingBasisDays();
+        BigDecimal override=workdays&&row.price()!=null&&row.price().signum()>0?ProjectAssignmentMonths.dailyOverride(histories,YearMonth.parse(key)):null;
+        return new Month(key,source.projectId(),source.developerId(),row.days(),mm.setScale(2).toPlainString(),row.mm().setScale(2).toPlainString(),amount(row.price()),amount(row.sales()),row.fixed(),row.billingMethod(),basis,
+            dailyPrice(row.price(),basis,workdays,override),override!=null);
     }
     @Transactional(propagation=Propagation.MANDATORY)
     public void synchronize(Source source,String status,String type) {

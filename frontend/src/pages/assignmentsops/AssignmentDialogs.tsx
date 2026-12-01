@@ -1,3 +1,5 @@
+import { formatDecimal } from "../../shared/format";
+import { useFieldPermission } from "../../shared/permission/PermissionBoundary";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useEffect, useState, useRef } from "react";
 import { useFieldErrorFocus } from "../../shared/FieldErrors";
@@ -14,7 +16,8 @@ import { useCodeNames } from "../../shared/codeNames";
 export const changeLabels = {
   EXT: "연장",
   EARLY: "조기철수",
-  UPRC: "단가",
+  UPRC: "월 청구 단가 변경",
+  DUPRC: "일 단가 변경",
   RATE: "월MM",
   EXTP: "연장가능성",
   KIND: "투입구분",
@@ -240,6 +243,7 @@ export function AssignmentChangeDialog({
   onDirtyChange?(dirty: boolean): void;
 }) {
   const name = useCodeNames("ASGN_CHG_TYPE");
+  const canRate=useFieldPermission("UI-12","billingUnitPrice");
   const [type, setType] = useState<keyof typeof changeLabels>("EXT"),
     [date, setDate] = useState(today),
     [month, setMonth] = useState(today.slice(0, 7)),
@@ -254,10 +258,30 @@ export function AssignmentChangeDialog({
   const { pending, message, commit } = useCommitRefresh();
   const formRoot = useRef<HTMLDivElement>(null);
   useFieldErrorFocus(formRoot, fields);
+  const [dailyMonth, setDailyMonth] = useState<api.Month>();
+  const [dailyMonthLoading,setDailyMonthLoading]=useState(false);
+  useEffect(() => {
+    setDailyMonth(undefined);
+    setDailyMonthLoading(false);
+    if (type!=="DUPRC" || !month) return;
+    let active=true;
+    setDailyMonthLoading(true);
+    void api.getMonths(assignment.id,Number(month.slice(0,4)),1,20).then(({items}) => {
+      if (!active) return;
+      const row=items.find((item)=>item.month===month);
+      setDailyMonth(row);
+      setValue(row?.dailyUnitPriceOverridden ? row.dailyUnitPrice ?? "" : "");
+    }).catch((error) => { if (active) setError(error); })
+      .finally(() => {if (active) setDailyMonthLoading(false);});
+    return () => {active=false;};
+  }, [assignment.id,month,type]);
+  const blockedDailyMonth = type==="DUPRC" &&
+    (assignment.protectedMonths.includes(month) || dailyMonth?.fixed==="Y");
+  const previewDailyMonth=type==="DUPRC" ? preview?.months.find((row)=>row.month===month) : undefined;
   const extensionStart = new Date(`${assignment.endDate}T00:00:00Z`);
   extensionStart.setUTCDate(extensionStart.getUTCDate() + 1);
   const retroactive =
-    type === "UPRC" || type === "RATE"
+    type === "UPRC" || type === "DUPRC" || type === "RATE"
       ? month < today.slice(0, 7)
       : type === "EXT"
         ? extensionStart.toISOString().slice(0, 10) < today
@@ -285,6 +309,8 @@ export function AssignmentChangeDialog({
           applyMonth: month,
           newUnitPrice: value.replace(/,/g, ""),
         };
+      case "DUPRC":
+        return { ...common, type, applyMonth: month, newDailyUnitPrice: value.replace(/,/g,"") || null };
       case "RATE":
         return { ...common, type, applyMonth: month, newContractMm: value };
       case "EXTP":
@@ -311,10 +337,16 @@ export function AssignmentChangeDialog({
         setPreview(await api.preview({ id: assignment.id, change: body() }));
         return;
       }
-      await commit(async () => {
-        await api.changeAssignment(assignment.id, body());
-        onClose();
-      }, onChanged);
+      await commit(
+        () => api.changeAssignment(assignment.id, body()),
+        async () => {
+          try {
+            await onChanged();
+          } finally {
+            onClose();
+          }
+        },
+      );
     } catch (e) {
       setError(e);
       if (e instanceof ApiError) {
@@ -339,13 +371,13 @@ export function AssignmentChangeDialog({
         aria-label={label}
         type={kind}
         value={current}
-        disabled={pending || Boolean(preview)}
+        disabled={pending || Boolean(preview) || (name==="newDailyUnitPrice" && (blockedDailyMonth || !dailyMonth))}
         onChange={(e) =>
           set(
             kind === "text"
               ? sanitizeNumber(
                   e.target.value,
-                  name === "newUnitPrice" ? "amount" : "decimal",
+                  name === "newUnitPrice" || name === "newDailyUnitPrice" ? "amount" : "decimal",
                 )
               : e.target.value,
           )
@@ -364,7 +396,7 @@ export function AssignmentChangeDialog({
         onCancel={() => setLeaving(true)}
         onConfirm={submit}
         confirmLabel={preview ? "확인 후 저장" : "저장"}
-        confirmDisabled={stale}
+        confirmDisabled={stale || (type==="DUPRC" && (blockedDailyMonth || !dailyMonth))}
         feedback={preview && (
           <>
             <AssignmentWarnings warnings={preview.warnings} protectedMonths={preview.protectedMonths} />
@@ -408,16 +440,23 @@ export function AssignmentChangeDialog({
               disabled={pending || Boolean(preview)}
               value={type}
               onChange={(e) => {
-                setType(e.target.value as keyof typeof changeLabels);
+                const selected=e.target.value as keyof typeof changeLabels;
+                if (selected==="DUPRC") {
+                  const from=assignment.startDate.slice(0,7);
+                  const to=assignment.endDate.slice(0,7);
+                  const curr=today.slice(0,7);
+                  setMonth(curr<from ? from : curr>to ? to : curr);
+                }
+                setType(selected);
                 setValue("");
               }}
             >
               {Object.entries(changeLabels)
                 .filter(
                   ([key]) =>
-                    key !== "UPRC" ||
-                    (assignment.billingUnitPrice !== null &&
-                      assignment.inputType !== "FREE"),
+                    key === "DUPRC"
+                      ? canRate && assignment.billingMethod==="DAY" && assignment.billingUnitPrice!=null && assignment.inputType!=="FREE"
+                      : key !== "UPRC" || (assignment.billingUnitPrice !== null && assignment.inputType !== "FREE"),
                 )
                 .map(([key, label]) => (
                   <option
@@ -425,7 +464,7 @@ export function AssignmentChangeDialog({
                     key={key}
                     value={key}
                   >
-                    {name("ASGN_CHG_TYPE", key)}
+                    {key==="UPRC" || key==="DUPRC" ? label : name("ASGN_CHG_TYPE", key)}
                   </option>
                 ))}
             </select>
@@ -433,8 +472,11 @@ export function AssignmentChangeDialog({
           {type === "EXT" && <p>연장 시작일은 기존 종료일 다음 날입니다.</p>}
           {type === "EXTP"
             ? null
-            : type === "RATE" || type === "UPRC"
-              ? field("적용월", "applyMonth", "month", month, setMonth)
+            : type === "RATE" || type === "UPRC" || type === "DUPRC"
+              ? field("적용월", "applyMonth", "month", month, (value) => {
+                  setDailyMonth(undefined);
+                  setMonth(value);
+                })
               : field(
                   type === "EXT"
                     ? "새 종료일"
@@ -452,12 +494,27 @@ export function AssignmentChangeDialog({
                 )}
           {(type === "RATE" || type === "UPRC") &&
             field(
-              type === "RATE" ? "새 계약MM" : "새 단가 (원)",
+              type === "RATE" ? "새 계약MM" : "새 월 청구 단가 (원)",
               type === "RATE" ? "newContractMm" : "newUnitPrice",
               "text",
               value,
               setValue,
             )}
+          {type==="DUPRC" && (
+            <>
+              {dailyMonthLoading && <p>선택한 월의 일 단가를 불러오는 중입니다.</p>}
+              {!dailyMonthLoading && !dailyMonth && <p>투입 기간 안의 월을 선택해 주세요.</p>}
+              {dailyMonth?.appliedUnitPrice && dailyMonth.billingBasisDays ? (
+                <p>기본 일 단가 {formatDecimal((Number(dailyMonth.appliedUnitPrice)/dailyMonth.billingBasisDays).toFixed(2))}원
+                  {dailyMonth.dailyUnitPriceOverridden && ` · 적용 일 단가 ${formatDecimal(dailyMonth.dailyUnitPrice)}원`}
+                </p>
+              ) : null}
+              {field("적용할 일 단가 (원)", "newDailyUnitPrice", "text", value, setValue)}
+              <p>{blockedDailyMonth ? "마감하거나 고정한 월의 일 단가는 변경할 수 없습니다."
+                : "이 달에만 적용됩니다. 입력을 비우고 저장하면 기본 계산으로 돌아갑니다."}</p>
+              {previewDailyMonth && <p>적용 후 월 매출 {formatDecimal(previewDailyMonth.salesAmount)}원</p>}
+            </>
+          )}
           {(type === "EXTP" || type === "KIND") && (
             <label className="sicost-field">
               {type === "EXTP" ? "연장가능성" : "투입구분"}

@@ -24,6 +24,7 @@ export type Assignment = {
   endDate: string;
   contractMm: string;
   billingUnitPrice: string | null;
+  billingMethod?: "MM" | "DAY";
   inputType: string;
   contractDeveloperId: string | null;
   extensionPossibility: string | null;
@@ -42,6 +43,8 @@ export type Month = {
   inputDays: number;
   billingMethod?: "MM" | "DAY";
   billingBasisDays?: number;
+  dailyUnitPrice?: string | null;
+  dailyUnitPriceOverridden?: boolean;
   contractMm: string;
   monthlyMm: string;
   appliedUnitPrice: string | null;
@@ -73,6 +76,7 @@ export type Create = {
   endDate: string;
   contractMm?: string;
   billingUnitPrice?: string;
+  dailyUnitPrices?: Record<string, string>;
   inputType?: string;
   contractDeveloperId?: string | null;
 };
@@ -88,6 +92,7 @@ export type Change = CommonChange &
     | { type: "EARLY"; withdrawalDate: string }
     | { type: "RATE"; applyMonth: string; newContractMm: string }
     | { type: "UPRC"; applyMonth: string; newUnitPrice: string }
+    | { type: "DUPRC"; applyMonth: string; newDailyUnitPrice: string | null }
     | { type: "EXTP"; extensionPossibility: string | null }
     | { type: "KIND"; applyDate: string; inputType: "NEW" | "ADD" }
   );
@@ -244,6 +249,7 @@ export const correctHistory = (
     body,
   );
 export type ProjectOption = {
+  billingMethod?: "MM" | "DAY";
   id: string;
   name: string;
   contractType: string;

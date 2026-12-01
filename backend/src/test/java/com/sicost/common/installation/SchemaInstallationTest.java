@@ -51,7 +51,7 @@ class SchemaInstallationTest {
     }
     @Test void fullSeedAndRestartPreserveAllCounts() throws Exception {
         PostgreSqlDatabase db = new PostgreSqlDatabase(); db.install();
-        var counts = java.util.Map.of("tb_sy_code_grp",65L,"tb_sy_code",391L,"tb_sy_oper_std",43L,"tb_sy_role",5L,"tb_sy_menu",40L,"tb_sy_role_menu_auth",150L,"tb_sy_user",1L,"tb_sy_user_role",1L,"tb_sy_calc_rule",94L,"tb_bs_part",1L);
+        var counts = java.util.Map.of("tb_sy_code_grp",65L,"tb_sy_code",392L,"tb_sy_oper_std",43L,"tb_sy_role",5L,"tb_sy_menu",40L,"tb_sy_role_menu_auth",150L,"tb_sy_user",1L,"tb_sy_user_role",1L,"tb_sy_calc_rule",94L,"tb_bs_part",1L);
         counts.forEach((table, count) -> assertThat(db.count(table)).as(table).isEqualTo(count));
         assertThat(db.sql.queryForList("""
                 SELECT scrn_id FROM tb_sy_menu WHERE upper_menu_id='G003' ORDER BY sort_ord

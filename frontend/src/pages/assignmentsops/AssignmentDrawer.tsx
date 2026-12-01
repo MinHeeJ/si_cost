@@ -173,7 +173,7 @@ export function AssignmentDrawer({
                 ],
                 ["계약 월MM", row.contractMm],
                 [
-                  "청구 단가",
+                  "월 청구 단가",
                   unitPriceNote(
                     row.inputType,
                     row.billingUnitPrice,
@@ -234,7 +234,7 @@ export function AssignmentDrawer({
               },
               {
                 id: "price",
-                label: "단가 (원)",
+                label: "월 청구 단가 (원)",
                 render: (m) =>
                   (row &&
                     unitPriceNote(
@@ -245,6 +245,16 @@ export function AssignmentDrawer({
                   formatDecimal(m.appliedUnitPrice),
                 align: "right",
               },
+              ...(months?.items.some((m)=>m.billingMethod==="DAY" && m.dailyUnitPrice!=null)
+                ? [{
+                    id:"dailyUnitPrice",
+                    label:"일 단가 (원)",
+                    align:"right" as const,
+                    render:(m: api.Month)=>m.dailyUnitPrice!=null
+                      ? `${formatDecimal(m.dailyUnitPrice)}${m.dailyUnitPriceOverridden?" (직접 입력)":""}`
+                      : "–",
+                  }]
+                : []),
               {
                 id: "sales",
                 label: "매출 (원)",
@@ -277,6 +287,7 @@ export function AssignmentDrawer({
                 "EXT",
                 "EARLY",
                 "UPRC",
+                "DUPRC",
                 "RATE",
                 "EXTP",
                 "KIND",
