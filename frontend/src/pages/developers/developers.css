@@ -3,7 +3,7 @@
   gap: 20px;
   min-width: 0;
 }
-.sicost-screen[data-screen-id="SCR-UI-02"]:has(.developers-screen[data-registering])
+.sicost-screen[data-screen-id="SCR-UI-02"]:has(.developers-screen[data-form-open])
   > .sicost-titlebar {
   display: none;
 }
