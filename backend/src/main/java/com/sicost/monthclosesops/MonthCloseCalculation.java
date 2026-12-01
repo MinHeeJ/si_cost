@@ -35,6 +35,9 @@ public class MonthCloseCalculation {
     public record Candidate(String table,Map<String,Object> row) {}
     public record Plan(Sources sources,List<Candidate> candidates,List<Part> parts,List<Issue> issues,boolean estimated,CashImpact cashImpact) {}
     public Sources sources(String month,Map<String,List<Map<String,Object>>> data) {
+        return sources(month,data,new HashMap<>());
+    }
+    private Sources sources(String month,Map<String,List<Map<String,Object>>> data,Map<String,AssignmentMonthlyService.Month> evidence) {
         Sources source=monthly.loadRange(month);
         String db=month.replace("-","");List<Assignment> selected=new ArrayList<>();
         for(var row:data.get("TB_PJ_ASGN")) {
@@ -43,7 +46,10 @@ public class MonthCloseCalculation {
             var old=data.get("TB_PJ_ASGN_MON").stream().filter(m->id.equals(s(m,"asgn_id"))&&db.equals(s(m,"input_ym"))&&"Y".equals(s(m,"fix_yn"))).findFirst();
             var computed=old.isPresent()?assignments.mapper().months(id).stream().filter(m->db.equals(m.month())).map(m->assignments.view(original,m,assignments.mapper().histories(id))).toList():
                 assignments.calculate(original,assignments.mapper().histories(id),project.status(),project.contractType());
-            for(var m:computed)if(month.equals(m.month()))selected.add(new Assignment(db,m.developerId(),m.projectId(),id,new BigDecimal(m.monthlyMm()),decimal(m.appliedUnitPrice()),decimal(m.salesAmount()),m.fixed(),original.jobCode(),original.inputType(),original.contractDeveloperId(),original.status(),original.startDate(),original.endDate()));
+            for(var m:computed)if(month.equals(m.month())) {
+                evidence.put(id,m);
+                selected.add(new Assignment(db,m.developerId(),m.projectId(),id,new BigDecimal(m.monthlyMm()),decimal(m.appliedUnitPrice()),decimal(m.salesAmount()),m.fixed(),original.jobCode(),original.inputType(),original.contractDeveloperId(),original.status(),original.startDate(),original.endDate()));
+            }
         }
         var all=new ArrayList<>(source.assignments().stream().filter(a->!db.equals(a.month())).toList());all.addAll(selected);
         var projectMonths=new ArrayList<>(source.projectMonths().stream().filter(a->!db.equals(a.month())).toList());projectMonths.addAll(selected);
@@ -51,10 +57,12 @@ public class MonthCloseCalculation {
         return new Sources(period,source.actor(),source.asOfDate(),source.people(),source.prices(),source.states(),source.payroll(),List.copyOf(all),List.copyOf(projectMonths),source.projects(),source.projectParts(),source.turnkey(),source.storedCosts(),source.standards(),source.parts(),source.closes(),source.allowanceCodes());
     }
     public Plan plan(String month,Map<String,List<Map<String,Object>>> data) {
-        Sources source=sources(month,data);String db=month.replace("-","");List<Candidate> candidates=new ArrayList<>();List<Issue> issues=new ArrayList<>();
+        var evidence=new HashMap<String,AssignmentMonthlyService.Month>();
+        Sources source=sources(month,data,evidence);String db=month.replace("-","");List<Candidate> candidates=new ArrayList<>();List<Issue> issues=new ArrayList<>();
         for(Assignment a:source.assignments())if(db.equals(a.month())&&!"Y".equals(a.fixed())) {
-            int days=com.sicost.projectsops.ProjectAssignmentMonths.days(YearMonth.parse(month),a.fromDate(),a.toDate());
-            candidates.add(new Candidate("TB_PJ_ASGN_MON",row("asgn_id",a.assignmentId(),"input_ym",db,"dev_id",a.personId(),"proj_id",a.projectId(),"input_day_cnt",days,"mon_mm",a.assignmentMm(),"aply_uprc",a.appliedUnitPrice(),"sales_amt",a.salesAmount(),"fix_yn","Y")));
+            var basis=evidence.get(a.assignmentId());
+            candidates.add(new Candidate("TB_PJ_ASGN_MON",row("asgn_id",a.assignmentId(),"input_ym",db,"dev_id",a.personId(),"proj_id",a.projectId(),"input_day_cnt",basis.inputDays(),"mon_mm",a.assignmentMm(),"aply_uprc",a.appliedUnitPrice(),"sales_amt",a.salesAmount(),"fix_yn","Y",
+                "bill_calc_cd",basis.billingMethod(),"bill_basis_day_cnt",basis.billingBasisDays())));
         }
         var people=costs.calculate(source).items().stream().filter(p->db.equals(p.month())).toList();
         for(var person:people) {

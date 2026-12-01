@@ -59,6 +59,8 @@ class ProjectDatabaseTest {
         context.registerBean(ProjectRegistrationMapper.class,()->session.getMapper(ProjectRegistrationMapper.class));
         context.registerBean(ProjectPlanMapper.class,()->session.getMapper(ProjectPlanMapper.class));
         context.registerBean(ProjectDistributionMapper.class,()->session.getMapper(ProjectDistributionMapper.class));
+        context.registerBean(com.sicost.common.assignments.AssignmentMonthlyMapper.class,()->session.getMapper(com.sicost.common.assignments.AssignmentMonthlyMapper.class));
+        context.register(com.sicost.common.assignments.AssignmentMonthlyService.class);
         context.registerBean(AggregateLockMapper.class,()->session.getMapper(AggregateLockMapper.class));
         context.registerBean(CurrentUserMapper.class,()->session.getMapper(CurrentUserMapper.class));
         context.registerBean(ChangeHistoryMapper.class,()->session.getMapper(ChangeHistoryMapper.class));
@@ -87,6 +89,21 @@ class ProjectDatabaseTest {
         var p=sql.queryForMap("SELECT * FROM tb_pj_proj WHERE proj_id=?",id);assertThat(p.get("reg_user_id")).isEqualTo("admin");assertThat(p.get("opp_id")).isNull();assertThat(p.get("lose_dt")).isNull();
         var event=sql.queryForMap("SELECT * FROM tb_pj_proj_chg WHERE proj_id=?",id);assertThat(event.get("bfr_val")).isNull();assertThat(event.get("aft_val")).isEqualTo("0");
     }
+    @Test void projectBillingMethodPersistsOnCreateAndChangeAndDefaultsForTurnkey() throws Exception {
+        String text=mvc.perform(post("/api/projects").contentType("application/json")
+            .content(input().put("contractType","MO").put("billingMethod","DAY").toString()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.project.billingMethod").value("DAY"))
+            .andReturn().getResponse().getContentAsString();
+        String id=json.readTree(text).path("data").path("project").path("id").asText();
+        assertThat(queries.getProject(id,false).project().billingMethod()).isEqualTo("DAY");
+        ObjectNode body=input().put("expectedRevision",queries.getProject(id,false).revision()).put("billingMethod","MM");
+        body.remove(List.of("contractType","partId"));
+        mvc.perform(put("/api/projects/"+id).contentType("application/json").content(body.toString()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.project.billingMethod").value("MM"));
+        mvc.perform(post("/api/projects").contentType("application/json").content(input().put("billingMethod","DAY").toString()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.project.billingMethod").value("MM"));
+    }
+
     @Test void contractHistoryFailureRollsBackBodyPartAndAudit() throws Exception {
         long body=count("tb_pj_proj"),parts=count("tb_pj_proj_part"),audits=count("tb_sy_chg_hist");
         sql.execute("ALTER TABLE tb_pj_proj_chg ADD CONSTRAINT reject_project_contract CHECK(chg_item_cd <> 'CTRT')");

@@ -18,7 +18,7 @@ public class PermissionProjectionService {
     }
     private boolean forbidden(String screen,String key,boolean sensitive,boolean billingRate) {
         String normalized=key.replace("_","").toLowerCase(Locale.ROOT);
-        if(!billingRate && Set.of("monthlyrate","billingunitprice","appliedunitprice","defaultunitprice","newunitprice","unitprice","salesamount","newuprc").contains(normalized))return true;
+        if(!billingRate && Set.of("monthlyrate","billingunitprice","appliedunitprice","defaultunitprice","newunitprice","dailyunitprice","dailyunitprices","newdailyunitprice","unitprice","salesamount","newuprc").contains(normalized))return true;
         if(sensitive)return false;
         if(Set.of("UI-01","UI-31").contains(screen) && Set.of("costusage","costusagerate","costusageratio","costusagepercent","costprogressgap").contains(normalized))return false;
         if(screen.equals("UI-19") && normalized.equals("profitstatus"))return false;
@@ -36,13 +36,13 @@ public class PermissionProjectionService {
         ObjectNode copy=original.deepCopy();
         copy.fieldNames().forEachRemaining(field->{
             boolean protectedField=screen.equals("UI-02") && Set.of("monthlyRate","monthlyPay").contains(field)
-                || screen.equals("UI-12") && Set.of("billingUnitPrice","newUnitPrice").contains(field)
+                || screen.equals("UI-12") && Set.of("billingUnitPrice","newUnitPrice","dailyUnitPrices","newDailyUnitPrice").contains(field)
                 || screen.equals("UI-15") && Set.of("bankCode","accountNumber","depositor").contains(field)
                 || screen.equals("UI-19") && field.equals("cardAmount");
             if(protectedField)rejectForbidden(copy,field,!forbidden(screen,field,sensitive,billingRate));
         });
         List<String> remove=new ArrayList<>();copy.fields().forEachRemaining(entry->{
-            if((screen.equals("UI-02") && Set.of("monthlyRate","monthlyPay").contains(entry.getKey()) || screen.equals("UI-12") && Set.of("billingUnitPrice","newUnitPrice").contains(entry.getKey()) || screen.equals("UI-15") && Set.of("bankCode","accountNumber","depositor").contains(entry.getKey())) && forbidden(screen,entry.getKey(),sensitive,billingRate))remove.add(entry.getKey());
+            if((screen.equals("UI-02") && Set.of("monthlyRate","monthlyPay").contains(entry.getKey()) || screen.equals("UI-12") && Set.of("billingUnitPrice","newUnitPrice","dailyUnitPrices","newDailyUnitPrice").contains(entry.getKey()) || screen.equals("UI-15") && Set.of("bankCode","accountNumber","depositor").contains(entry.getKey())) && forbidden(screen,entry.getKey(),sensitive,billingRate))remove.add(entry.getKey());
             if(entry.getValue().isObject())copy.set(entry.getKey(),input(screen,entry.getValue(),sensitive,billingRate));
             else if(entry.getValue() instanceof com.fasterxml.jackson.databind.node.ArrayNode array)for(int i=0;i<array.size();i++)if(array.get(i).isObject())array.set(i,input(screen,array.get(i),sensitive,billingRate));
         });copy.remove(remove);return copy;

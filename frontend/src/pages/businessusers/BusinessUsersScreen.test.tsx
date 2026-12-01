@@ -53,7 +53,7 @@ beforeEach(() => {
   });
   vi.mocked(api.createBusinessUser).mockResolvedValue({
     changed: true,
-    message: "등록했습니다.",
+    message: "사용자를 등록하고 임시 비밀번호를 발송했습니다.",
     user,
   });
   vi.mocked(api.putBusinessUser).mockResolvedValue({
@@ -178,6 +178,14 @@ it("행 상세는 기본정보와 USER 변경이력을 조회하고 상태와 �
     await within(dialog).findByText("user@example.org"),
   ).toBeInTheDocument();
   expect(api.getBusinessUser).toHaveBeenCalledWith("ab12");
+  const basic = within(dialog).getByRole("tabpanel");
+  const scopes = within(basic).getByTestId("user-current-scopes");
+  expect(within(scopes).getByRole("heading", { name: "현재 담당 파트" })).toBeVisible();
+  expect(within(scopes).queryByTestId("user-state-actions")).not.toBeInTheDocument();
+  const account = within(basic).getByTestId("business-user-account-actions");
+  expect(within(account).getByRole("heading", { name: "계정 관리" })).toBeVisible();
+  expect(within(account).getByRole("button", { name: "새 비밀번호 다시 발급" })).toBeVisible();
+  expect(within(account).getByRole("button", { name: "사용 중지" })).toBeVisible();
   await userEvent.click(within(dialog).getByRole("tab", { name: "변경이력" }));
   expect(
     await within(dialog).findByText("변경 이력이 없습니다."),
@@ -225,7 +233,7 @@ it("신규는 DB 표시명과 PM만 기본 체크하고 등록 후 목록·상�
   );
   expect(
     await screen.findByText(
-      "등록했습니다. 로그인용 비밀번호 발급은 인증 기능 적용 시 제공합니다.",
+      "사용자를 등록하고 임시 비밀번호를 발송했습니다.",
     ),
   ).toBeInTheDocument();
   expect(api.notifyBusinessUsersCommitted).toHaveBeenCalledTimes(1);
@@ -274,6 +282,16 @@ it("등록 실패는 입력을 보존하며 성공 토스트와 자동 재시도
   expect(api.createBusinessUser).toHaveBeenCalledTimes(1);
   expect(screen.queryByText("등록했습니다.")).not.toBeInTheDocument();
   expect(api.getBusinessUsers).toHaveBeenCalledTimes(1);
+});
+it("사용자 등록은 성공하고 메일 발송이 실패하면 다시 발급 안내를 보여 준다", async () => {
+  const message = "사용자는 등록됐지만 비밀번호 발송에 실패했습니다. 사용자 상세에서 새 비밀번호 다시 발급을 이용해 주세요.";
+  vi.mocked(api.createBusinessUser).mockResolvedValueOnce({ changed: true, message, user });
+  render(<BusinessUsersScreen />);
+  const dialog = await openCreate();
+  await fillCreate(dialog);
+  await userEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+  expect(await screen.findByText(message)).toBeVisible();
+  expect(screen.getByRole("dialog", { name: "사용자 상세" })).toBeVisible();
 });
 it("미저장 취소는 계속 작성과 나가기로 나뉘며 저장하지 않는다", async () => {
   render(<BusinessUsersScreen />);

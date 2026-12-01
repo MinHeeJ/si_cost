@@ -162,6 +162,8 @@ beforeEach(() => {
     items: (group === "CTRT_TYPE"
       ? [
           { code: "TK", name: "턴키" },
+          { code: "MO", name: "월단위" },
+          { code: "DP", name: "파견" },
           { code: "IN", name: "내부" },
         ]
       : group === "PROJ_STAT"
@@ -522,6 +524,39 @@ it("new create sends zero and initial identity only with exact year and clears d
   );
   expect(dirty).toHaveBeenLastCalledWith(false);
 });
+it("defaults to MM for eligible contracts and saves the selected billing method", async () => {
+  render(<ProjectForm year={2026} onClose={vi.fn()} onSaved={vi.fn()} />);
+  await fillNew();
+  expect(screen.queryByLabelText("청구 계산 방식")).not.toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText("계약유형"), "MO");
+  expect(screen.getByLabelText("청구 계산 방식")).toHaveValue("MM");
+  await userEvent.selectOptions(screen.getByLabelText("청구 계산 방식"), "DAY");
+  await userEvent.click(screen.getByTestId("project-form-save"));
+  await waitFor(() =>
+    expect(api.createProject).toHaveBeenCalledWith(
+      expect.objectContaining({ contractType: "MO", billingMethod: "DAY" }),
+    ),
+  );
+});
+it("loads the saved billing method in dispatch project edit and can switch to MM", async () => {
+  render(
+    <ProjectForm
+      year={2026}
+      detail={{ ...detail, project: { ...detail.project, contractType: "DP", billingMethod: "DAY" } }}
+      onClose={vi.fn()}
+      onSaved={vi.fn()}
+    />,
+  );
+  await formReady();
+  expect(screen.getByLabelText("청구 계산 방식")).toHaveValue("DAY");
+  await userEvent.selectOptions(screen.getByLabelText("청구 계산 방식"), "MM");
+  await userEvent.click(screen.getByTestId("project-form-save"));
+  await waitFor(() =>
+    expect(api.putProject).toHaveBeenCalledWith(
+      expect.any(String), expect.objectContaining({ billingMethod: "MM" }),
+    ),
+  );
+});
 it("IN switching hides and clears customer part workplace budget while retaining estimate", async () => {
   render(<ProjectForm year={2026} onClose={vi.fn()} onSaved={vi.fn()} />);
   await fillNew();
@@ -679,6 +714,66 @@ it("server field error retains input and request id without automatic resubmit",
   await screen.findAllByText("이름 오류");
   expect(screen.getByTestId("project-name")).toHaveValue("유지할 이름");
   expect(screen.getByText(/req-form/)).toBeInTheDocument();
+  expect(api.putProject).toHaveBeenCalledOnce();
+});
+it("수정 화면의 공통 헤더와 투입 기간 충돌 안내를 한 화면에서 보여 준다", async () => {
+  vi.mocked(api.getProject).mockResolvedValue({
+    ...detail,
+    assignments: [{
+      assignmentId: "A-0001",
+      developerId: "D-0001",
+      managementNo: "DEV-01",
+      name: "홍길동",
+      jobCode: "BE",
+      jobName: "백엔드",
+      startDate: "2026-12-01",
+      endDate: "2026-12-31",
+      contractMm: "1.00",
+      monthlyMmTotal: "1.00",
+      status: "ACT",
+    }],
+  });
+  const details = {
+    violations: [],
+    targets: [
+      { target: "ACT:A-0001", month: "2026-12" },
+      { target: "ACT:A-0001", month: "2026-12" },
+      { target: "배분표:PLAN", month: "2027-01" },
+    ],
+  };
+  vi.mocked(api.putProject).mockRejectedValue(
+    new ApiError(409, {
+      success: false,
+      meta: {},
+      code: "PROJECT_PERIOD_IN_USE",
+      message: "사용 중인 투입·배분표·파트의 기간을 확인해 주세요.",
+      field: "startDate",
+      requestId: "req-period",
+      details,
+    }),
+  );
+
+  render(<ProjectsScreen {...props} />);
+  await userEvent.click(await screen.findByTestId("project-open-p-0042"));
+  await userEvent.click(await screen.findByTestId("project-detail-edit"));
+  const dialog = screen.getByRole("dialog", { name: "프로젝트 수정" });
+  const heading = within(dialog).getByRole("heading", { name: "프로젝트 수정" });
+  const header = within(heading.closest("header")!);
+  expect(header.getByRole("button", { name: "목록" })).toBeVisible();
+  expect(header.queryByText("UI-01")).not.toBeInTheDocument();
+  expect(header.queryByRole("button", { name: /즐겨찾기/ })).not.toBeInTheDocument();
+  await formReady();
+
+  const endDate = within(dialog).getByLabelText(/계약 종료일/);
+  fireEvent.change(endDate, { target: { value: "2026-11-30" } });
+  await userEvent.click(within(dialog).getByTestId("project-form-save"));
+  const banner = await within(dialog).findByRole("alert");
+  expect(banner).toHaveTextContent("요청 실패");
+  expect(banner).toHaveTextContent("2026년 12월 홍길동 님의 투입 배정, 2027년 1월 턴키 배분표");
+  expect(banner).toHaveTextContent("투입 배정 메뉴에서 해당 배정을 먼저 수정해 주세요.");
+  expect(banner).toHaveTextContent("문의 번호: req-period");
+  expect(banner).not.toHaveTextContent(/ACT:|targets|A-0001/);
+  expect(endDate).toHaveValue("2026-11-30");
   expect(api.putProject).toHaveBeenCalledOnce();
 });
 it("saved refresh failure cannot resave and explicit retry only refreshes", async () => {

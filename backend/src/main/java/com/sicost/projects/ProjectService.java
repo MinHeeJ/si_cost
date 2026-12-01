@@ -27,6 +27,8 @@ public class ProjectService implements org.springframework.context.ApplicationEv
     private final CurrentUserProvider users;
     private final ChangeHistoryWriter audit;
     private final Clock clock;
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private com.sicost.common.assignments.AssignmentMonthlyService assignmentMonths;
     public ProjectService(ProjectRepository repository,WriteCoordinator writes,ProjectRegistrationService registration,
                           CurrentUserProvider users,ChangeHistoryWriter audit,Clock clock) {
         this.repository=repository;this.writes=writes;this.registration=registration;this.users=users;this.audit=audit;this.clock=clock;
@@ -35,6 +37,7 @@ public class ProjectService implements org.springframework.context.ApplicationEv
     @Transactional
     public SaveResult createProject(CreateProjectRequest input) {
         String actor=users.userId();
+        if ("DAY".equals(input.fields().billingMethod())) assignmentMonths.lockBillingCalendar();
         String[] id=new String[1]; Project[] saved=new Project[1]; DefaultsRow[] standards=new DefaultsRow[1];
         LocalDateTime now=LocalDateTime.ofInstant(clock.instant(),TimeConfiguration.SEOUL);
         var result=writes.create(keys(ProjectRegistrationService.CREATION_LOCK),()->repository.snapshot(id[0]),()-> {
@@ -53,7 +56,7 @@ public class ProjectService implements org.springframework.context.ApplicationEv
             Project p=saved[0];
             registration.register(id[0],new ProjectRegistrationService.Project(p.name(),p.customerId(),p.contractType(),p.status(),
                 p.startDate(),p.endDate(),input.partId(),p.workplace(),number(p.estimateAmount()),number(p.contractAmount()),
-                number(p.budgetAmount()),p.budgetManual(),number(p.teamExpenseAmount()),number(p.projectExpenseAmount()),p.feature()),actor,now);
+                number(p.budgetAmount()),p.budgetManual(),number(p.teamExpenseAmount()),number(p.projectExpenseAmount()),p.feature(),null,p.billingMethod()),actor,now);
             audit.append(new ChangeHistoryWriter.Change("TB_PJ_PROJ",id[0],"NEW","등록",null,p.name(),null));
         });
         return result(repository.required(id[0]),result,standards[0]);
@@ -61,6 +64,7 @@ public class ProjectService implements org.springframework.context.ApplicationEv
     @Transactional
     public SaveResult putProject(String id,PutProjectRequest input) {
         ProjectInput.id(id);String actor=users.userId();
+        if (input.fields().billingMethod()!=null && assignmentMonths!=null) assignmentMonths.lockBillingCalendar();
         Project[] before=new Project[1],after=new Project[1];DefaultsRow[] standards=new DefaultsRow[1];
         List<ProjectChange> changes=new ArrayList<>();PartMove[] move=new PartMove[1];
         LocalDateTime now=LocalDateTime.ofInstant(clock.instant(),TimeConfiguration.SEOUL);
@@ -85,7 +89,10 @@ public class ProjectService implements org.springframework.context.ApplicationEv
         },()->!changes.isEmpty(),()-> {
             if (events!=null && (!before[0].startDate().equals(after[0].startDate()) || !before[0].endDate().equals(after[0].endDate())))
                 events.publishEvent(new com.sicost.common.projects.ProjectLifecycle.PeriodChanged(id,after[0].startDate(),after[0].endDate()));
+            boolean billingChanged=!Objects.equals(before[0].billingMethod(),after[0].billingMethod());
+            if (billingChanged) repository.lockClose();
             repository.update(new Mutation(after[0],actor,now));
+            if (billingChanged) assignmentMonths.refreshProject(id,effectiveStatus(after[0],ProjectInputPolicy.today(clock)),after[0].contractType());
             if (move[0]!=null) repository.moveInitialPart(move[0]);
             int sn=repository.greatestHistorySn(id);
             for (ProjectChange change:changes) {
@@ -107,7 +114,8 @@ public class ProjectService implements org.springframework.context.ApplicationEv
             f.startDate(),f.endDate(),f.workplace(),f.feature(),money(f.estimateAmount()),original,money(contract),money(budget.amount()),
             money(allowance(f.teamExpenseAmount(),defaults.teamExpense(),"teamExpenseAmount")),
             money(allowance(f.projectExpenseAmount(),defaults.projectExpense(),"projectExpenseAmount")),budget.manual(),
-            old==null?null:old.lossDate(),old==null?null:old.lossReason(),old==null?null:old.lossMemo(),old==null?null:old.opportunityId());
+            old==null?null:old.lossDate(),old==null?null:old.lossReason(),old==null?null:old.lossMemo(),old==null?null:old.opportunityId(),
+            Set.of("MO","DP").contains(type) ? Objects.requireNonNullElse(f.billingMethod(),old==null?"MM":old.billingMethod()) : "MM");
     }
     private void requireCustomer(String id,String previous) {
         Reference customer=id==null?null:repository.customer(id);

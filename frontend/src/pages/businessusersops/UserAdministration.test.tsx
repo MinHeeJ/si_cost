@@ -293,7 +293,7 @@ it("담당파트는 API 전체 원천을 보여주고 자격 자동부여가 아
   });
   render(<UserScopesPanel id={user.userId} />);
   expect(await screen.findByText("본사, 영업2")).toBeInTheDocument();
-  expect(screen.getByText(/본사 연결만으로/)).toBeInTheDocument();
+  expect(screen.getByText(/본사 연결과 영업 파트장 자격은 각각 설정합니다/)).toBeInTheDocument();
 });
 it("일괄 확인 취소는 미전송이고 전체 거부도 결과표로 표시한다", async () => {
   const refresh = vi.fn().mockResolvedValue(undefined);

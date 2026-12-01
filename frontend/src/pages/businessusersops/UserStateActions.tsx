@@ -37,10 +37,22 @@ export function UserStateActions({
   }
   if (!allowed) return null;
   return (
-    <section data-testid="user-state-actions">
-      <div className="businessusers-toolbar">
+    <div className="businessusers-account-controls" data-testid="user-state-actions">
+      <div className="businessusers-state-buttons">
+        {user.status === "LOCK" && (
+          <button
+            type="button"
+            data-testid="user-unlock-save"
+            disabled={pending}
+            onClick={() => void save("UNLOCK")}
+          >
+            잠금 해제
+          </button>
+        )}
         {user.status !== "STOP" ? (
           <button
+            type="button"
+            className="businessusers-stop-button"
             data-testid="user-stop-open"
             disabled={pending}
             onClick={() => {
@@ -52,6 +64,7 @@ export function UserStateActions({
           </button>
         ) : (
           <button
+            type="button"
             data-testid="user-resume-open"
             disabled={pending}
             onClick={() => {
@@ -60,15 +73,6 @@ export function UserStateActions({
             }}
           >
             다시 사용
-          </button>
-        )}
-        {user.status === "LOCK" && (
-          <button
-            data-testid="user-unlock-save"
-            disabled={pending}
-            onClick={() => void save("UNLOCK")}
-          >
-            잠금 해제
           </button>
         )}
       </div>
@@ -82,6 +86,7 @@ export function UserStateActions({
       )}
       {(error != null || message?.includes("다시 불러오지")) && (
         <button
+          type="button"
           data-testid="user-state-latest"
           disabled={pending}
           onClick={() => void onCommitted().catch(setError)}
@@ -114,6 +119,6 @@ export function UserStateActions({
           />
         )}
       </Dialog>
-    </section>
+    </div>
   );
 }

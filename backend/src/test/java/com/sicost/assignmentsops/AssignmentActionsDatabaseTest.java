@@ -67,6 +67,28 @@ class AssignmentActionsDatabaseTest {
         assertThat(sql.queryForObject("SELECT sales_amt::text FROM tb_pj_asgn_mon WHERE asgn_id=? AND input_ym='208007'",String.class,id)).isEqualTo("50");
         var before=snapshot("tb_pj_asgn_mon");mvc.perform(get("/api/assignments/"+id+"/months").param("year","2080")).andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(3));assertThat(snapshot("tb_pj_asgn_mon")).isEqualTo(before);
     }
+    @Test void dailyRateChangeCanResetAndRejectsFixedMonthsAndCalendarBilling() throws Exception {
+        String endpoint="/api/assignments/"+id+"/changes";
+        var mm=change("DUPRC").put("applyMonth","2080-07").put("newDailyUnitPrice","7");
+        mvc.perform(post(endpoint).contentType("application/json").content(mm.toString())).andExpect(status().isBadRequest());
+        sql.update("UPDATE tb_pj_proj SET bill_calc_cd='DAY' WHERE proj_id=?",project);
+
+        var override=change("DUPRC").put("applyMonth","2080-07").put("newDailyUnitPrice","7");
+        mvc.perform(post(endpoint).contentType("application/json").content(override.toString())).andExpect(status().isOk());
+        mvc.perform(get("/api/assignments/"+id+"/months").param("year","2080")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.items[1].dailyUnitPrice").value("7"))
+            .andExpect(jsonPath("$.data.items[1].dailyUnitPriceOverridden").value(true));
+        assertThat(sql.queryForObject("SELECT (sales_amt=7*input_day_cnt AND mon_mm=1) FROM tb_pj_asgn_mon WHERE asgn_id=? AND input_ym='208007'",Boolean.class,id)).isTrue();
+        assertThat(sql.queryForObject("SELECT sales_amt::text FROM tb_pj_asgn_mon WHERE asgn_id=? AND input_ym='208008'",String.class,id)).isEqualTo("101");
+
+        var reset=change("DUPRC").put("applyMonth","2080-07").putNull("newDailyUnitPrice");
+        mvc.perform(post(endpoint).contentType("application/json").content(reset.toString())).andExpect(status().isOk());
+        assertThat(sql.queryForObject("SELECT sales_amt::text FROM tb_pj_asgn_mon WHERE asgn_id=? AND input_ym='208007'",String.class,id)).isEqualTo("101");
+        sql.update("UPDATE tb_pj_asgn_mon SET fix_yn='Y' WHERE asgn_id=? AND input_ym='208007'",id);
+        var blocked=change("DUPRC").put("applyMonth","2080-07").put("newDailyUnitPrice","8");
+        mvc.perform(post(endpoint).contentType("application/json").content(blocked.toString())).andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("CLOSED_MONTH"));
+    }
     @Test void auditFailureRollsBackSourceHistoryAndEveryMonth() throws Exception {
         var before=snapshot("tb_pj_asgn");var history=snapshot("tb_pj_asgn_hist");sql.execute("ALTER TABLE tb_sy_chg_hist ADD CONSTRAINT reject_assignment CHECK(trgt_tbl_nm <> 'TB_PJ_ASGN')");
         mvc.perform(post("/api/assignments/"+id+"/changes").contentType("application/json").content(change("EXT").put("newEndDate","2080-09-30").toString())).andExpect(status().isInternalServerError());assertThat(snapshot("tb_pj_asgn")).isEqualTo(before);assertThat(snapshot("tb_pj_asgn_hist")).isEqualTo(history);assertThat(snapshot("tb_pj_asgn_mon")).isEmpty();

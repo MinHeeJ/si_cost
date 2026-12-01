@@ -64,12 +64,13 @@ public class BillingCheckService {
             for(var value:preview) {
                 boolean protectedSource=monthly.protectedMonth(value.month(),value.fixed());
                 if(!protectedSource&&(!"ACT".equals(source.status())||"FREE".equals(source.inputType())))continue;
-                if(value.appliedUnitPrice()==null||new BigDecimal(value.monthlyMm()).signum()<=0)continue;
+                if(value.appliedUnitPrice()==null||("DAY".equals(value.billingMethod()) ? value.inputDays()==0 :
+                    new BigDecimal(value.monthlyMm()).signum()<=0))continue;
                 BigDecimal price=new BigDecimal(value.appliedUnitPrice());
                 if("FREE".equals(source.inputType())&&(!protectedSource||price.signum()==0))continue;
                 firstPaid.merge(source.developerId(),YearMonth.parse(value.month()),BillingCheckService::earlier);
                 if(value.month().equals(month)) {
-                    BigDecimal amount=price.multiply(new BigDecimal(value.monthlyMm())).setScale(0,RoundingMode.DOWN);
+                    BigDecimal amount=AssignmentMonthlyService.billingSupply(value,protectedSource);
                     sources.add(new BillingSource(source.id(),source.developerId(),reference.developerName(),reference.managementNo(),month,
                         decimal(price),value.monthlyMm(),decimal(amount),protectedSource));
                 }
@@ -82,6 +83,7 @@ public class BillingCheckService {
         BigDecimal tolerance=minimum.max(e.multiply(rate).movePointLeft(2));
         String verdict=bills.isEmpty()?"청구 없음":d.abs().compareTo(tolerance)<=0?"맞음":d.signum()>0?"적게 청구":"많이 청구";
         String explanation="E="+decimal(e)+" · B="+decimal(b)+" · D="+decimal(d)+" · T="+decimal(tolerance)+" · 유상 배정별 절사합 · 취소 청구/무상 제외 · 보호 스냅샷 보존 · 예정 포함";
+        if(monthly.contractOverrun(project.id(),month))explanation+=" · "+AssignmentMonthlyService.CONTRACT_OVERRUN;
         var newcomers=sources.stream().filter(s->YearMonth.parse(month).equals(firstPaid.get(s.developerId()))).toList();
         BigDecimal newcomerAmount=newcomers.stream().map(s->new BigDecimal(s.supplyAmount())).reduce(BigDecimal.ZERO,BigDecimal::add);
         if("적게 청구".equals(verdict)&&!newcomers.isEmpty()&&newcomerAmount.subtract(d).abs().compareTo(new BigDecimal("10000").max(e.movePointLeft(2)))<=0) {

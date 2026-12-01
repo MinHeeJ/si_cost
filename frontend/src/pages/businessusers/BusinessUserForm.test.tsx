@@ -54,11 +54,14 @@ async function fill(id = "qa17user") {
     target: { value: "qa@example.test" },
   });
 }
-it("전체 역할과 본사를 함께 등록하고 인증 발송을 주장하지 않는다", async () => {
+it("임시 비밀번호 안내를 보여 주고 전체 역할과 본사를 함께 등록한다", async () => {
   render(<BusinessUserForm onClose={vi.fn()} onSaved={vi.fn()} />);
   await fill();
+  expect(screen.getByRole("option", { name: "추후 영업 파트 지정" })).toHaveProperty("selected", true);
+  expect(screen.getByText(/입력한 이메일로 임시 비밀번호를 발송합니다/)).toBeVisible();
+  expect(screen.queryByText(/영업1·영업2/)).not.toBeInTheDocument();
   await userEvent.click(screen.getByLabelText("재무 담당"));
-  await userEvent.selectOptions(screen.getByLabelText("담당파트"), "HQ");
+  await userEvent.selectOptions(screen.getByLabelText("담당 파트"), "HQ");
   await userEvent.click(screen.getByRole("button", { name: "저장" }));
   expect(api.createBusinessUser).toHaveBeenCalledWith({
     userId: "qa17user",
@@ -73,7 +76,11 @@ it("전체 역할과 본사를 함께 등록하고 인증 발송을 주장하지
 it("수정은 ADMIN 등 전체 역할을 보존하며 FIN을 EXEC로 바꾸고 본사만 해제한다", async () => {
   render(
     <BusinessUserForm
-      user={{ ...saved, roleIds: ["ADMIN", "PM", "FIN"] }}
+      user={{
+        ...saved,
+        roleIds: ["ADMIN", "PM", "FIN"],
+        assignedParts: [{ partId: "PART1", name: "영업1", headOffice: false }],
+      }}
       onClose={vi.fn()}
       onSaved={vi.fn()}
     />,
@@ -81,7 +88,9 @@ it("수정은 ADMIN 등 전체 역할을 보존하며 FIN을 EXEC로 바꾸고 �
   await screen.findByLabelText("재무 담당");
   await userEvent.click(screen.getByLabelText("재무 담당"));
   await userEvent.click(screen.getByLabelText("경영진"));
-  await userEvent.selectOptions(screen.getByLabelText("담당파트"), "");
+  await userEvent.selectOptions(screen.getByLabelText("담당 파트"), "");
+  expect(screen.getByRole("option", { name: "영업1 (지정됨)" })).toHaveProperty("selected", true);
+  expect(screen.queryByText(/전체 표시 역할|임시 비밀번호를 발송합니다/)).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "저장" }));
   expect(api.putBusinessUser).toHaveBeenCalledWith("qa17user", {
     name: saved.name,

@@ -173,7 +173,7 @@ export function AssignmentDrawer({
                 ],
                 ["계약 월MM", row.contractMm],
                 [
-                  "청구 단가",
+                  "월 청구 단가",
                   unitPriceNote(
                     row.inputType,
                     row.billingUnitPrice,
@@ -205,9 +205,19 @@ export function AssignmentDrawer({
             columns={[
               { id: "month", label: "월", render: (m) => m.month },
               {
+                id: "billingMethod",
+                label: "청구 계산 방식",
+                render: (m) =>
+                  m.billingMethod === "DAY" ? "일수 계산" :
+                    ["MO", "DP"].includes(contractType ?? "") ? "MM 계산" : "–",
+              },
+              {
                 id: "days",
-                label: "일수",
-                render: (m) => m.inputDays,
+                label: "투입 / 기준 일수",
+                render: (m) =>
+                  m.billingBasisDays == null
+                    ? m.inputDays
+                    : `${m.inputDays} / ${m.billingBasisDays}`,
                 align: "right",
               },
               {
@@ -224,7 +234,7 @@ export function AssignmentDrawer({
               },
               {
                 id: "price",
-                label: "단가 (원)",
+                label: "월 청구 단가 (원)",
                 render: (m) =>
                   (row &&
                     unitPriceNote(
@@ -235,6 +245,16 @@ export function AssignmentDrawer({
                   formatDecimal(m.appliedUnitPrice),
                 align: "right",
               },
+              ...(months?.items.some((m)=>m.billingMethod==="DAY" && m.dailyUnitPrice!=null)
+                ? [{
+                    id:"dailyUnitPrice",
+                    label:"일 단가 (원)",
+                    align:"right" as const,
+                    render:(m: api.Month)=>m.dailyUnitPrice!=null
+                      ? `${formatDecimal(m.dailyUnitPrice)}${m.dailyUnitPriceOverridden?" (직접 입력)":""}`
+                      : "–",
+                  }]
+                : []),
               {
                 id: "sales",
                 label: "매출 (원)",
@@ -267,6 +287,7 @@ export function AssignmentDrawer({
                 "EXT",
                 "EARLY",
                 "UPRC",
+                "DUPRC",
                 "RATE",
                 "EXTP",
                 "KIND",

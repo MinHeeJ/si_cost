@@ -12,7 +12,19 @@ public final class ProjectDtos {
     public record Project(String id, String name, String customerId, String contractType, String status,
         LocalDate startDate, LocalDate endDate, String workplace, String feature, String estimateAmount,
         String originalContractAmount, String contractAmount, String budgetAmount, String teamExpenseAmount,
-        String projectExpenseAmount, String budgetManual, LocalDate lossDate, String lossReason, String lossMemo, String opportunityId) {}
+        String projectExpenseAmount, String budgetManual, LocalDate lossDate, String lossReason, String lossMemo, String opportunityId,
+        String billingMethod) {
+        @org.apache.ibatis.annotations.AutomapConstructor
+        public Project {}
+        public Project(String id, String name, String customerId, String contractType, String status,
+            LocalDate startDate, LocalDate endDate, String workplace, String feature, String estimateAmount,
+            String originalContractAmount, String contractAmount, String budgetAmount, String teamExpenseAmount,
+            String projectExpenseAmount, String budgetManual, LocalDate lossDate, String lossReason, String lossMemo, String opportunityId) {
+            this(id,name,customerId,contractType,status,startDate,endDate,workplace,feature,estimateAmount,
+                originalContractAmount,contractAmount,budgetAmount,teamExpenseAmount,projectExpenseAmount,budgetManual,lossDate,
+                lossReason,lossMemo,opportunityId,"MM");
+        }
+    }
     public record ListRow(String id, String name, String contractType, LocalDate startDate, LocalDate endDate,
         String contractAmount, String status, String customerName, int personCount, String partName, Boolean contractExtended) {}
     public record ProjectListItem(String id, String name, String contractType, LocalDate startDate, LocalDate endDate,
@@ -35,7 +47,14 @@ public final class ProjectDtos {
     public record Query(Filter filter, LocalDate today, String month, LocalDate firstDate, LocalDate lastDate, long offset) {}
     public record Fields(String name, String customerId, LocalDate startDate, LocalDate endDate, String workplace,
         String feature, BigDecimal estimateAmount, BigDecimal contractAmount, BigDecimal budgetAmount,
-        BigDecimal teamExpenseAmount, BigDecimal projectExpenseAmount, String budgetMode) {}
+        BigDecimal teamExpenseAmount, BigDecimal projectExpenseAmount, String budgetMode, String billingMethod) {
+        public Fields(String name, String customerId, LocalDate startDate, LocalDate endDate, String workplace,
+            String feature, BigDecimal estimateAmount, BigDecimal contractAmount, BigDecimal budgetAmount,
+            BigDecimal teamExpenseAmount, BigDecimal projectExpenseAmount, String budgetMode) {
+            this(name,customerId,startDate,endDate,workplace,feature,estimateAmount,contractAmount,budgetAmount,
+                teamExpenseAmount,projectExpenseAmount,budgetMode,null);
+        }
+    }
     public record CreateProjectRequest(int year, String contractType, String initialStatus, String partId, Fields fields) {}
     public record PutProjectRequest(int year, String expectedRevision, Fields fields, String extensionReason) {}
     public record DefaultsRow(BigDecimal cashBase, BigDecimal marginRate, BigDecimal teamExpense, BigDecimal projectExpense) {}

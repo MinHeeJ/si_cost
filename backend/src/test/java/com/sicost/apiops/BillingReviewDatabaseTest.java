@@ -75,6 +75,29 @@ class BillingReviewDatabaseTest {
         var row=row();assertThat(row.estimatedAmount()).isEqualTo("50000");assertThat(row.billedAmount()).isEqualTo("25000");assertThat(row.billCount()).isEqualTo(2);assertThat(row.remedy().billId()).isEqualTo(bill+"x");assertThat(row.remedy().proposedSupplyAmount()).isEqualTo("40000");
         receivables.getReceivables(new PageQuery(null,1,50));assertThat(snapshot()).isEqualTo(before);assertThat(sql.queryForMap("SELECT last_value,is_called FROM sq_tb_bl_rcpt")).isEqualTo(sequence);
     }
+    @Test void dayBillingUsesExactSupplyAndReadsClosedBasisAfterProjectAndHolidayChanges() {
+        sql.update("UPDATE tb_pj_proj SET bill_calc_cd='DAY',ctrt_amt=4000000 WHERE proj_id=?",project);
+        sql.update("UPDATE tb_pj_asgn SET input_bgn_dt='2080-07-15',ctrt_mm=1,bill_uprc=8000000 WHERE asgn_id=?",assignment);
+        var monthly=context.getBean(AssignmentMonthlyService.class);
+        var original=monthly.required(assignment);
+        var calculated=monthly.calculate(original,List.of(),"END","MO").get(0);
+        assertThat(calculated.billingMethod()).isEqualTo("DAY");
+        assertThat(calculated.salesAmount()).isNotEqualTo(
+            new java.math.BigDecimal(calculated.monthlyMm()).multiply(new java.math.BigDecimal("8000000")).setScale(0).toPlainString());
+        assertThat(row().estimatedAmount()).isEqualTo(calculated.salesAmount());
+        sql.update("INSERT INTO tb_pj_asgn_mon(asgn_id,input_ym,dev_id,proj_id,input_day_cnt,mon_mm,aply_uprc,sales_amt,fix_yn,bill_calc_cd,bill_basis_day_cnt,reg_user_id) VALUES (?,'208007',?,?,?,?::numeric,8000000,?::numeric,'Y','DAY',?,'admin')",
+            assignment,developer,project,calculated.inputDays(),calculated.monthlyMm(),calculated.salesAmount(),calculated.billingBasisDays());
+        sql.update("INSERT INTO tb_cl_close(close_ym,close_stat_cd,reg_user_id) VALUES ('208007','CLOSE','admin')");
+        sql.update("UPDATE tb_pj_proj SET bill_calc_cd='MM' WHERE proj_id=?",project);
+        sql.update("INSERT INTO tb_sy_code(code_grp_id,code,code_nm,sort_ord,use_yn,del_yn,reg_user_id) VALUES ('BILL_HOL','20800715','Billing holiday',1,'Y','N','admin')");
+        var fixed=monthly.preview(original,List.of(),"END","MO").get(0);
+        assertThat(fixed.billingMethod()).isEqualTo("DAY");
+        assertThat(fixed.billingBasisDays()).isEqualTo(calculated.billingBasisDays());
+        assertThat(fixed.inputDays()).isEqualTo(calculated.inputDays());
+        assertThat(row().estimatedAmount()).isEqualTo(calculated.salesAmount());
+        assertThat(row().explanation()).contains("계약금액을 초과");
+    }
+
     @Test void protectedMonthlySnapshotSurvivesCancelledAssignmentWithoutRevaluation() {
         sql.update("INSERT INTO tb_cl_close(close_ym,close_stat_cd,reg_user_id) VALUES ('208007','CLOSE','admin')");
         sql.update("INSERT INTO tb_pj_asgn_mon(asgn_id,input_ym,dev_id,proj_id,input_day_cnt,mon_mm,aply_uprc,sales_amt,fix_yn,reg_user_id) VALUES (?,'208007',?,?,31,0.25,12345,3086,'Y','admin')",assignment,developer,project);

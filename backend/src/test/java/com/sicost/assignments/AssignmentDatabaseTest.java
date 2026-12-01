@@ -69,6 +69,15 @@ class AssignmentDatabaseTest {
         assertThat(all("tb_hr_dev")).isEqualTo(developers);assertThat(all("tb_hr_dev_prc")).isEqualTo(prices);assertThat(all("tb_hr_dev_stat")).isEqualTo(states);assertThat(all("tb_pj_proj_part")).isEqualTo(parts);assertThat(all("tb_pj_tk_dstrb")).isEqualTo(distribution);
         for(String table:List.of("tb_bl_bill","tb_bl_rcpt","tb_co_prev_adj","tb_sl_tent_asgn","tb_sl_rcmd_log"))assertThat(all(table)).isEmpty();
     }
+    @Test void dailyOverrideOnRegistrationAppliesOnlyToSelectedMonth() throws Exception {
+        sql.update("UPDATE tb_pj_proj SET bill_calc_cd='DAY' WHERE proj_id=?",project);
+        var input=create();
+        input.putObject("dailyUnitPrices").put("2080-07","7");
+        String id=save(input);
+        assertThat(sql.queryForObject("SELECT new_uprc::text FROM tb_pj_asgn_hist WHERE asgn_id=? AND asgn_chg_type_cd='DUPRC'",String.class,id)).isEqualTo("7");
+        assertThat(sql.queryForObject("SELECT (sales_amt=7*input_day_cnt AND mon_mm=1) FROM tb_pj_asgn_mon WHERE asgn_id=? AND input_ym='208007'",Boolean.class,id)).isTrue();
+        assertThat(sql.queryForObject("SELECT sales_amt::text FROM tb_pj_asgn_mon WHERE asgn_id=? AND input_ym='208008'",String.class,id)).isEqualTo("101");
+    }
     @Test void listLiteralSearchFilteringCountAndReadOnlySnapshotsAreConsistent() throws Exception {
         String id=save(create());var source=all("tb_pj_asgn");var history=all("tb_pj_asgn_hist");var monthly=all("tb_pj_asgn_mon");var audit=all("tb_sy_chg_hist");
         mvc.perform(get("/api/assignments").param("year","2080").param("projectId",project).param("q"," aB_% ")).andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1)).andExpect(jsonPath("$.data.items[0].id").value(id));

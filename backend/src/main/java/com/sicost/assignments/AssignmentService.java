@@ -64,6 +64,7 @@ public class AssignmentService {
             prepared.contractMm(),prepared.price(),prepared.inputType(),prepared.contractDeveloperId(),null,0,"N","ACT");
         List<String> protection=monthly.protectedMonths(source);
         repository.insert(source,actor,LocalDateTime.ofInstant(clock.instant(),ZoneId.of("Asia/Seoul")),protection,source.startDate().isBefore(ProjectInputPolicy.today(clock)));
+        actions.recordDailyPrices(id,input);
         Project project=repository.project(source.projectId());
         String status="LOSE".equals(project.status())?"LOSE":project.endDate().isBefore(ProjectInputPolicy.today(clock))?"END":project.status();
         monthly.synchronize(source,status,project.contractType());

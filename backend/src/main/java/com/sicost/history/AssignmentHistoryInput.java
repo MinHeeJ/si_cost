@@ -8,7 +8,7 @@ import static com.sicost.common.validation.ProjectInputPolicy.*;
 import static com.sicost.history.AssignmentHistoryDtos.*;
 
 final class AssignmentHistoryInput {
-    static final Set<String> TYPES=Set.of("INPUT","EXT","EARLY","UPRC","RATE","EXTP","KIND","CRCT","CNCL");
+    static final Set<String> TYPES=Set.of("INPUT","EXT","EARLY","UPRC","DUPRC","RATE","EXTP","KIND","CRCT","CNCL");
     private AssignmentHistoryInput() {}
     static String id(String id) {return text(id,20,"id");}
     static int integer(String value,String field) {

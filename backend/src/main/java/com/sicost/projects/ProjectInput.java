@@ -10,7 +10,7 @@ public final class ProjectInput {
     private ProjectInput() {}
     public static final Set<String> SORTS = Set.of("id","name","customerName","contractType","startDate","contractAmount","personCount","partName","status");
     private static final Set<String> FIELDS = Set.of("name","customerId","startDate","endDate","workplace","feature","estimateAmount",
-        "contractAmount","budgetAmount","teamExpenseAmount","projectExpenseAmount","budgetMode","year");
+        "contractAmount","budgetAmount","teamExpenseAmount","projectExpenseAmount","budgetMode","billingMethod","year");
     public static void query(Map<String,String> query, Set<String> allowed) {
         query.keySet().stream().filter(k -> !allowed.contains(k)).sorted().findFirst().ifPresent(k -> { throw ProjectInputPolicy.invalid(k); });
     }
@@ -50,7 +50,8 @@ public final class ProjectInput {
         return new Fields(ProjectInputPolicy.text(text(body,"name"),100,"name"),optional(body,"customerId",20),start,end,
             optional(body,"workplace",200),optional(body,"feature",500),amount(body,"estimateAmount"),amount(body,"contractAmount"),
             amount(body,"budgetAmount"),amount(body,"teamExpenseAmount"),amount(body,"projectExpenseAmount"),
-            choice(text(body,"budgetMode"),Set.of("AUTO","MANUAL"),"budgetMode",null));
+            choice(text(body,"budgetMode"),Set.of("AUTO","MANUAL"),"budgetMode",null),
+            choice(text(body,"billingMethod"),Set.of("MM","DAY"),"billingMethod",null));
     }
     private static void check(JsonNode body,Set<String> extra) {
         if (body==null || !body.isObject()) throw ProjectInputPolicy.invalid("body");

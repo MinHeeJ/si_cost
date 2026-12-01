@@ -176,6 +176,28 @@ class MonthCloseDatabaseTest {
         assertThat(read.path("closedByName").asText()).isEqualTo("월마감 시험");
         assertThat(read.path("history").path("items").get(0).path("actorName").asText()).isEqualTo("월마감 시험");
     }
+    @Test void closePersistsAssignmentWorkingDaysAndUnroundedRevenue() throws Exception {
+        String project="P-BILLING-TEST", dev="D-BILLING-TEST", assignment="A-BILLING-TEST";
+        var selected=YearMonth.parse(month);
+        var start=selected.atDay(16);
+        var end=selected.atEndOfMonth();
+        sql.update("INSERT INTO tb_pj_proj(proj_id,proj_nm,ctrt_type_cd,proj_stat_cd,ctrt_bgn_dt,ctrt_end_dt,ctrt_amt,team_exps_amt,proj_exps_amt,bill_calc_cd,reg_user_id) VALUES (?,?,'MO','ING',?,?,8000000,0,0,'DAY','admin')",
+            project,project,selected.atDay(1),end);
+        sql.update("INSERT INTO tb_hr_dev(dev_id,mng_no,dev_nm,emp_type_cd,job_cd,drct_cls_cd,part_id,work_stat_cd,reg_user_id) VALUES (?,?,?,'FT','BE','DRCT',?,'WORK','admin')",
+            dev,dev,dev,part);
+        sql.update("INSERT INTO tb_hr_mon_pay(pay_ym,dev_id,pay_amt,alwnc_amt,insr_cmpny_amt,retire_rsv_amt,emp_type_cd,drct_cls_cd,reg_user_id) VALUES (?,?,4000000,0,0,0,'FT','DRCT','admin')",dbMonth,dev);
+        sql.update("INSERT INTO tb_pj_asgn(asgn_id,proj_id,dev_id,job_cd,input_bgn_dt,input_end_dt,ctrt_mm,bill_uprc,input_type_cd,ext_cnt,asgn_stat_cd,reg_user_id) VALUES (?,?,?,'BE',?,?,1,8000000,'NEW',0,'ACT','admin')",
+            assignment,project,dev,start,end);
+        var preview=postCommand("preview",Map.of("expectedRevision",revision()),200);
+        assertThat(preview.path("blockingIssues").toString()).isEqualTo("[]");
+        postCommand("close",Map.of("expectedRevision",preview.path("revision").asText(),"operationId",UUID.randomUUID().toString(),"acceptWarnings",true),200);
+
+        long days=start.datesUntil(end.plusDays(1)).filter(day->day.getDayOfWeek().getValue()<=5).count();
+        long basis=selected.atDay(1).datesUntil(end.plusDays(1)).filter(day->day.getDayOfWeek().getValue()<=5).count();
+        assertThat(sql.queryForMap("SELECT bill_calc_cd, input_day_cnt::int AS days, bill_basis_day_cnt::int AS basis, sales_amt::int AS sales, fix_yn FROM tb_pj_asgn_mon WHERE asgn_id=? AND input_ym=?",assignment,dbMonth))
+            .containsEntry("bill_calc_cd","DAY").containsEntry("days",(int)days).containsEntry("basis",(int)basis)
+            .containsEntry("sales",(int)(8000000*days/basis)).containsEntry("fix_yn","Y");
+    }
     @Test void missingCostAmountBlocksWithoutWritingZero()throws Exception {
         String dev="D"+UUID.randomUUID().toString().replace("-","").substring(0,12);
         sql.update("INSERT INTO tb_hr_dev(dev_id,mng_no,dev_nm,emp_type_cd,job_cd,drct_cls_cd,part_id,work_stat_cd,reg_user_id) VALUES (?,?,?,'FT','BE','DRCT',?,'WORK','admin')",dev,dev,"원가 확인 인력",part);

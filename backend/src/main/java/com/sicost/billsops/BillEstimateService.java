@@ -37,7 +37,7 @@ public class BillEstimateService {
                     if(!protectedMonth&&!"ACT".equals(source.status()))continue;
                     if(row.appliedUnitPrice()==null)throw new IllegalStateException("월별 적용 단가를 확인해 주세요.");
                     BigDecimal price=new BigDecimal(row.appliedUnitPrice()),mm=new BigDecimal(row.monthlyMm());
-                    BigDecimal amount=price.multiply(mm).setScale(0,RoundingMode.DOWN);
+                    BigDecimal amount=AssignmentMonthlyService.billingSupply(row,protectedMonth);
                     var developer=repository.developer(row.developerId());
                     sources.add(new BillingSource(id,developer.id(),developer.name(),developer.managementNo(),month,
                         price.toPlainString(),mm.toPlainString(),amount.toPlainString(),protectedMonth));
@@ -48,6 +48,7 @@ public class BillEstimateService {
         String supply=Set.of("MO","DP").contains(project.contractType())?sum.toPlainString():null;
         if(supply==null)warnings.add("공급가를 직접 입력해 주세요.");
         else if(sum.signum()==0)warnings.add("해당월 유상 투입이 없어 추정 공급가가 0원입니다. 공급가를 직접 입력해 주세요.");
+        if(monthly.contractOverrun(projectId,month))warnings.add(AssignmentMonthlyService.CONTRACT_OVERRUN);
         BigDecimal rate=repository.standard("VAT_RT",DatabaseMonthCodec.toDatabase(month));
         if(!validRate(rate)){rate=null;warnings.add("부가세율 기본 설정이 유효하지 않습니다. 0~100, 소수 둘째 자리 이내로 직접 입력해 주세요.");}
         LocalDate due=target.plusMonths(1).atDay(25);

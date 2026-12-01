@@ -92,13 +92,19 @@ public class AssignmentActionsService {
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ,noRollbackFor=ApiException.class)
     public Preview preview(PreviewRequest request) {
         users.currentUser();Source source;Project project;List<ValueHistory> history;
-        if(request.assignment()!=null){source=prepare(request.assignment());project=repository.project(source.projectId());history=List.of(input(source,1));}
+        if(request.assignment()!=null){
+            source=prepare(request.assignment());project=repository.project(source.projectId());history=new ArrayList<>();
+            history.add(input(source,1));
+            request.assignment().dailyUnitPrices().forEach((month,price)->history.add(new ValueHistory(
+                history.size()+1,"DUPRC",YearMonth.parse(month).atDay(1),null,price,"N",null)));
+        }
         else {
             Source before=repository.required(request.id());writable(request.change().year());present(before,request.change().year());revisions.requireExpected(request.change().expectedRevision(),repository.revision(before.id()));
             Plan plan=plan(before,request.change());source=plan.source();project=repository.project(source.projectId());history=new ArrayList<>(months.mapper().histories(source.id()));
-            if(history.isEmpty())history.add(input(before,1));if(plan.changed())history.add(new ValueHistory(mapper().serial(source.id())+2,request.change().type(),plan.date(),request.change().newContractMm(),request.change().newUnitPrice(),"N",null));
+            if(history.isEmpty())history.add(input(before,1));if(plan.changed())history.add(new ValueHistory(mapper().serial(source.id())+2,request.change().type(),plan.date(),request.change().newContractMm(),changePrice(request.change()),"N",null));
         }
-        List<Month> calculated=months.preview(source,history,effective(project),project.contractType());List<String> affected=range(source.startDate(),source.endDate());
+        List<Month> calculated=months.preview(source,history,effective(project),project.contractType());List<String> affected=request.change()!=null&&"DUPRC".equals(request.change().type())
+            ?List.of(request.change().applyMonth().toString()):range(source.startDate(),source.endDate());
         return new Preview(warnings(source,project,calculated),affected,months.protectedMonths(source),calculated);
     }
     public Source prepare(Create create) {
@@ -127,7 +133,30 @@ public class AssignmentActionsService {
             }
         } else if(supplied!=null)throw invalid("billingUnitPrice");
         Source row=new Source("",create.projectId(),create.developerId(),create.jobCode(),create.startDate(),create.endDate(),create.contractMm(),price,create.inputType(),create.contractDeveloperId(),null,0,"N","ACT");
+        if(!create.dailyUnitPrices().isEmpty()) validateDailyMonths(row,project,create.dailyUnitPrices().keySet());
         if(mapper().duplicate(row))throw conflict("DUPLICATE_ASSIGNMENT","동일한 배정이 있습니다.");return row;
+    }
+    private void validateDailyMonths(Source source,Project project,Collection<String> requested) {
+        if(projection!=null && org.springframework.web.context.request.RequestContextHolder.getRequestAttributes()
+            instanceof org.springframework.web.context.request.ServletRequestAttributes && !projection.billingRate())
+            throw new ApiException(400,"FIELD_NOT_EDITABLE","일 단가를 수정할 권한이 없습니다.","dailyUnitPrice",null);
+        if(!Set.of("MO","DP").contains(project.contractType())||!"DAY".equals(months.mapper().billingMethod(project.id()))||
+            "FREE".equals(source.inputType()))
+            throw new ApiException(400,"INVALID_INPUT","일수 계산 방식의 유상 배정에서 일 단가를 변경할 수 있습니다.","dailyUnitPrice",null);
+        if(!new HashSet<>(range(source.startDate(),source.endDate())).containsAll(requested))throw invalid("applyMonth");
+        if(!Collections.disjoint(months.protectedMonths(source),requested))
+            throw new ApiException(409,"CLOSED_MONTH","마감하거나 고정한 월의 일 단가는 변경할 수 없습니다.","applyMonth",null);
+    }
+    public void recordDailyPrices(String assignmentId,Create request) {
+        String actor=users.userId();LocalDateTime timestamp=now();
+        for(var entry:request.dailyUnitPrices().entrySet()) {
+            LocalDate month=YearMonth.parse(entry.getKey()).atDay(1);
+            repository.one(mapper().event(new Event(assignmentId,serial(assignmentId),"DUPRC",month,"자동 계산","직접 입력",
+                null,null,entry.getValue(),null,YearMonth.from(month).isBefore(YearMonth.from(today()))?"Y":"N","N",actor,timestamp)));
+        }
+    }
+    private static BigDecimal changePrice(Change change) {
+        return "DUPRC".equals(change.type())?change.newDailyUnitPrice():change.newUnitPrice();
     }
     private void period(LocalDate start,LocalDate end,Project p,Developer d) {
         dateRange(start,end);
@@ -169,6 +198,14 @@ public class AssignmentActionsService {
                 boolean rate="RATE".equals(c.type());BigDecimal old=ProjectAssignmentMonths.value(months.mapper().histories(row.id()),c.applyMonth(),rate,rate?row.contractMm():row.price());BigDecimal next=rate?c.newContractMm():c.newUnitPrice();
                 if(!rate&&(!Set.of("MO","DP").contains(p.contractType())||"FREE".equals(kind)))throw invalid("newUnitPrice");
                 if(equal(old,next))throw same();before=rate?old.setScale(2).toPlainString():amount(old);after=rate?next.setScale(2).toPlainString():amount(next);
+            }
+            case "DUPRC" -> {
+                validateDailyMonths(row,p,List.of(c.applyMonth().toString()));
+                apply=c.applyMonth().atDay(1);
+                BigDecimal override=ProjectAssignmentMonths.dailyOverride(months.mapper().histories(row.id()),c.applyMonth());
+                if(equal(override,c.newDailyUnitPrice()))throw same();
+                before=override==null?"자동 계산":"직접 입력";
+                after=c.newDailyUnitPrice()==null?"자동 계산":"직접 입력";
             }
             case "EXTP" -> {before=possibility;after=c.extensionPossibility();if(Objects.equals(before,after))throw same();possibility=after;}
             case "KIND" -> {if(!Set.of("NEW","ADD").contains(kind))throw new ApiException(400,"INVALID_INPUT","SUB/FREE 전환은 철수 또는 취소 후 새로 배정해 주세요.","inputType",null);before=kind;after=c.inputType();if(before.equals(after))throw same();kind=after;}
@@ -217,7 +254,7 @@ public class AssignmentActionsService {
     private void persistChange(Source before,Change c,Plan plan) {
         ensureInput(before);String actor=users.userId();LocalDateTime time=now();List<String> protection=protection(before,plan.source());
         repository.one(mapper().update(new Write(plan.source(),actor,time)));
-        repository.one(mapper().event(new Event(before.id(),serial(before.id()),c.type(),plan.date(),plan.before(),plan.after(),c.reasonCode(),c.memo(),c.newUnitPrice(),c.newContractMm(),plan.retroactive()?"Y":"N",protection.isEmpty()?"N":"Y",actor,time)));
+        repository.one(mapper().event(new Event(before.id(),serial(before.id()),c.type(),plan.date(),plan.before(),plan.after(),c.reasonCode(),c.memo(),changePrice(c),c.newContractMm(),plan.retroactive()?"Y":"N",protection.isEmpty()?"N":"Y",actor,time)));
         audit.append(new ChangeHistoryWriter.Change("TB_PJ_ASGN",before.id(),"UPD",c.type(),plan.before(),plan.after(),c.reasonCode()));
         if("EARLY".equals(c.type())&&Objects.equals(plan.before(),plan.after()))audit.append(new ChangeHistoryWriter.Change("TB_PJ_ASGN",before.id(),"UPD","EARLY_WTHDR_YN",before.earlyWithdrawal(),"Y",c.reasonCode()));
         Project p=repository.project(before.projectId());months.synchronize(plan.source(),effective(p),p.contractType());invalidate(before);
@@ -232,7 +269,7 @@ public class AssignmentActionsService {
     public Save saved(String id,int year,boolean changed) {Source row=repository.required(id);Project p=repository.project(row.projectId());var warnings=warnings(row,p,storedValues(row));var protection=months.protectedMonths(row);return new Save(view(row,year,warnings,protection),changed,warnings,protection);}
     private Assignment view(Source row,int year,List<Warning> warnings,List<String> protection) {
         Labels names=mapper().labels(row.id());BigDecimal yearly=months.mapper().months(row.id()).stream().filter(m->m.month().startsWith(Integer.toString(year))).map(StoredMonth::mm).reduce(BigDecimal.ZERO,BigDecimal::add);
-        return new Assignment(row.id(),row.projectId(),names.projectName(),row.developerId(),names.developerName(),names.managementNo(),row.jobCode(),names.jobName(),row.startDate(),row.endDate(),row.contractMm().setScale(2).toPlainString(),amount(row.price()),row.inputType(),row.contractDeveloperId(),row.extensionPossibility(),row.extensionCount(),row.earlyWithdrawal(),row.status(),yearly.setScale(2).toPlainString(),repository.revision(row.id()),warnings,protection);
+        return new Assignment(row.id(),row.projectId(),names.projectName(),row.developerId(),names.developerName(),names.managementNo(),row.jobCode(),names.jobName(),row.startDate(),row.endDate(),row.contractMm().setScale(2).toPlainString(),amount(row.price()),row.inputType(),row.contractDeveloperId(),row.extensionPossibility(),row.extensionCount(),row.earlyWithdrawal(),row.status(),yearly.setScale(2).toPlainString(),repository.revision(row.id()),warnings,protection,Objects.toString(months.mapper().billingMethod(row.projectId()),"MM"));
     }
     public BulkResult bulk(Bulk request) {
         users.currentUser();writable(request.year());List<BulkItem> results=new ArrayList<>();
@@ -280,7 +317,7 @@ public class AssignmentActionsService {
             Plan plan=plan(before,change);if(plan.changed())persistChange(before,change,plan);withdrawn.add(before.id());
         }
         String id=ids.nextAssignmentId();Source created=new Source(id,source.projectId(),source.developerId(),source.jobCode(),source.startDate(),source.endDate(),source.contractMm(),source.price(),source.inputType(),source.contractDeveloperId(),null,0,"N","ACT");
-        repository.one(mapper().insert(new Write(created,users.userId(),now())));ensureInput(created);audit.append(new ChangeHistoryWriter.Change("TB_PJ_ASGN",id,"NEW",null,null,summary(created),null));Project p=repository.project(c.projectId());months.synchronize(created,effective(p),p.contractType());invalidate(created);
+        repository.one(mapper().insert(new Write(created,users.userId(),now())));ensureInput(created);recordDailyPrices(id,c);audit.append(new ChangeHistoryWriter.Change("TB_PJ_ASGN",id,"NEW",null,null,summary(created),null));Project p=repository.project(c.projectId());months.synchronize(created,effective(p),p.contractType());invalidate(created);
         Save saved=saved(id,c.year(),true);return new SubResult(saved.assignment(),List.copyOf(withdrawn),true,saved.warnings(),preview.protectedMonths(),preview.turnkeyNotice());
     }
     private ApiException same() {return new ApiException(400,"SAME_VALUE","현재 적용값과 같습니다.");}

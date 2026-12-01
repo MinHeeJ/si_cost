@@ -81,6 +81,28 @@ function AssignmentRecommendationButton({
   );
 }
 
+function assignmentDailyRateMonths(start: string,end: string, holidays: ReadonlySet<string>) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end) || end < start)
+    return [];
+  const monthStart = new Date(`${start.slice(0,7)}-01T00:00:00Z`);
+  const result: {month:string;days:number}[] = [];
+  if (Number.isNaN(monthStart.valueOf())) return result;
+  const endMonth=new Date(`${end.slice(0,7)}-01T00:00:00Z`);
+  while (monthStart <= endMonth) {
+    const month = monthStart.toISOString().slice(0,7);
+    const day = new Date(monthStart);
+    let days=0;
+    while (day.toISOString().slice(0,7)===month) {
+      if (day.getUTCDay()!==0 && day.getUTCDay()!==6 &&
+          !holidays.has(day.toISOString().slice(0,10).replace(/-/g,""))) days++;
+      day.setUTCDate(day.getUTCDate()+1);
+    }
+    result.push({month,days});
+    monthStart.setUTCMonth(monthStart.getUTCMonth()+1);
+  }
+  return result;
+}
+
 export function AssignmentCreateForm({
   year,
   today,
@@ -139,10 +161,31 @@ export function AssignmentCreateForm({
   const formRoot = useRef<HTMLDivElement>(null);
   useFieldErrorFocus(formRoot, fields);
   const project = projects.find((p) => p.id === form.projectId);
+  const [billingHolidays, setBillingHolidays] = useState<Set<string>>();
   const paid =
     project &&
     ["MO", "DP"].includes(project.contractType) &&
     form.inputType !== "FREE";
+  const canSetDailyRate = Boolean(paid && canRate && project?.billingMethod === "DAY" && !submitAssignment);
+  useEffect(() => {
+    if (!canSetDailyRate) return;
+    let active = true;
+    setBillingHolidays(undefined);
+    void getSharedCodes("BILL_HOL").then(({items}) => {
+      if (active) setBillingHolidays(new Set(items.map((item) => item.code)));
+    }).catch((error) => {
+      if (active) setError(error);
+    });
+    return () => { active = false; };
+  }, [canSetDailyRate]);
+
+  const rateMonths = canSetDailyRate && billingHolidays
+    ? assignmentDailyRateMonths(form.startDate, form.endDate, billingHolidays)
+    : [];
+  const monthlyPrice = Number((form.billingUnitPrice ?? "").replace(/,/g, ""));
+  const defaultDailyRate = (days: number) => days > 0 && monthlyPrice > 0
+    ? (monthlyPrice / days).toLocaleString("ko-KR", {maximumFractionDigits: 2})
+    : "";
   useEffect(() => {
     onDirtyChange?.(true);
     return () => onDirtyChange?.(false);
@@ -231,6 +274,7 @@ export function AssignmentCreateForm({
         ? {
             contractDeveloperId: null,
             billingUnitPrice: "",
+            dailyUnitPrices: undefined,
           }
         : {}),
       ...(["projectId", "developerId"].includes(key)
@@ -239,10 +283,14 @@ export function AssignmentCreateForm({
     }));
   }
   function payload(): api.Create {
-    const { billingUnitPrice, ...body } = form;
+    const { billingUnitPrice, dailyUnitPrices, ...body } = form;
+    const overrides=Object.fromEntries(rateMonths.flatMap(({month}) =>
+      dailyUnitPrices?.[month] ? [[month,dailyUnitPrices[month].replace(/,/g,"")]] : [],
+    ));
     return {
       ...body,
       year,
+      ...(Object.keys(overrides).length ? {dailyUnitPrices:overrides} : {}),
       ...(canRate && paid && billingUnitPrice
         ? { billingUnitPrice: billingUnitPrice.replace(/,/g, "") }
         : {}),
@@ -564,12 +612,35 @@ export function AssignmentCreateForm({
           )}
           {paid && canRate && (
             <>
-              {field("청구 단가 (원) *", "billingUnitPrice")}
+              {field("월 청구 단가 (원) *", "billingUnitPrice")}
               <p className="assignment-create-wide">
                 시작월 유효 단가가 없으면 직접 입력하세요. SUB는 계약상 인력의
                 마지막 종료월 단가를 사용합니다.
               </p>
             </>
+          )}
+          {rateMonths.length > 0 && (
+            <fieldset className="assignment-create-wide">
+              <legend>월별 일 단가 (원)</legend>
+              <p>기본값은 월 청구 단가를 해당 월의 근무일수로 나눈 값입니다. 직접 입력한 단가는 해당 월에만 적용됩니다.</p>
+              {rateMonths.map(({ month, days }) => (
+                <label key={month} className="sicost-field">
+                  <span>{month} 일 단가</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder={defaultDailyRate(days)}
+                    value={form.dailyUnitPrices?.[month] ?? ""}
+                    disabled={pending || days === 0}
+                    onChange={(event) => update("dailyUnitPrices", {
+                      ...form.dailyUnitPrices,
+                      [month]: sanitizeNumber(event.target.value, "amount"),
+                    })}
+                  />
+                  {defaultDailyRate(days) && <small>기본 일 단가 {defaultDailyRate(days)}원 · 월 근무일 {days}일</small>}
+                </label>
+              ))}
+            </fieldset>
           )}
           {form.inputType === "SUB" && (
             <label className="sicost-field assignment-create-wide">
