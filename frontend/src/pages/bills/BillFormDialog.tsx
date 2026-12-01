@@ -10,6 +10,7 @@ import {
   getSharedParameter,
   type PeriodContext,
 } from "../shared/sharedApi";
+import { getClientOptions, type ClientOption } from "../clientsops/clientActionsApi";
 import * as api from "./billsApi";
 
 export type BillFormProps = {
@@ -40,7 +41,11 @@ export function BillFormDialog({
       bill?.billingDate ?? initial?.billingDate ?? period.currentDate,
     dueDate: bill?.dueDate ?? initial?.dueDate ?? nextDue(period.currentMonth),
     taxInvoiceNo: bill?.taxInvoiceNo ?? initial?.taxInvoiceNo ?? "",
+    billClientId: bill?.billClientId ?? initial?.billClientId ?? "",
+    memo: bill?.memo ?? initial?.memo ?? "",
   });
+  const [clients, setClients] = useState<ClientOption[]>([]),
+    [clientsFailed, setClientsFailed] = useState(false);
   const [projects, setProjects] = useState<api.ProjectOption[]>([]),
     [estimate, setEstimate] = useState<api.Estimate>();
   const [loading, setLoading] = useState(false),
@@ -82,6 +87,22 @@ export function BillFormDialog({
     window.addEventListener("beforeunload", prevent);
     return () => window.removeEventListener("beforeunload", prevent);
   }, [dirty]);
+  useEffect(() => {
+    let live = true;
+    void getClientOptions("CUSTOMER")
+      .then((v) => {
+        if (live) {
+          setClients(v.items);
+          setClientsFailed(false);
+        }
+      })
+      .catch(() => {
+        if (live) setClientsFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [reload]);
   useEffect(() => {
     if (fixed) return;
     let live = true;
@@ -248,6 +269,8 @@ export function BillFormDialog({
         "입금예정일은 청구일 이후로 입력해 주세요. 자동 보정하지 않습니다.";
     if ([...form.taxInvoiceNo.trim()].length > 30)
       validation.taxInvoiceNo = "세금계산서번호는 30자 이내입니다.";
+    if ([...form.memo.trim()].length > 500)
+      validation.memo = "비고는 500자 이내입니다.";
     setFields(validation);
     if (Object.keys(validation).length) return;
     setPending(true);
@@ -260,6 +283,8 @@ export function BillFormDialog({
         billingDate: form.billingDate,
         dueDate: form.dueDate,
         taxInvoiceNo: form.taxInvoiceNo.trim() || null,
+        billClientId: form.billClientId || null,
+        memo: form.memo.trim() || null,
       };
       const saved = bill
         ? await api.putBill(bill.id, {
@@ -328,6 +353,14 @@ export function BillFormDialog({
     ...new Set(estimate?.warnings ?? (defaultWarning ? [defaultWarning] : [])),
   ];
   const visibleError = error ?? defaultError;
+  const projectCustomer = bill
+    ? bill.billClientId
+      ? undefined
+      : bill.customerName
+    : projects.find((p) => p.id === form.projectId)?.customerName ?? undefined;
+  const storedClientMissing =
+    Boolean(form.billClientId) &&
+    !clients.some((c) => c.id === form.billClientId);
   const labels: Record<string, string> = {
     supplyAmount: "공급가 (원) *",
     vatRate: "부가세율 (%) *",
@@ -490,6 +523,66 @@ export function BillFormDialog({
               )}
             </div>
           ))}
+          <div className="sicost-field" data-testid="bill-form-field-bill-client">
+            <label htmlFor="bill-billClientId">
+              청구처{" "}
+              <HelpTooltip label="청구처" iconOnly>
+                세금계산서를 받는 고객사입니다. 한 프로젝트를 여러 고객사에 나눠
+                청구할 때만 바꿉니다. 비워 두면 프로젝트 고객사로 청구합니다.
+              </HelpTooltip>
+            </label>
+            <select
+              id="bill-billClientId"
+              data-testid="bill-client"
+              value={form.billClientId}
+              disabled={pending}
+              aria-invalid={Boolean(fields.billClientId)}
+              onChange={(e) => change("billClientId", e.target.value)}
+            >
+              <option value="">
+                프로젝트 고객사{projectCustomer ? ` (${projectCustomer})` : ""}
+              </option>
+              {storedClientMissing && (
+                <option value={form.billClientId}>
+                  {bill?.billClientId === form.billClientId
+                    ? `${bill.customerName} (현재 청구처)`
+                    : form.billClientId}
+                </option>
+              )}
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            {clientsFailed && (
+              <small>청구처 목록을 불러오지 못했습니다. 비워 두면 프로젝트 고객사로 저장합니다.</small>
+            )}
+            {fields.billClientId && (
+              <span role="alert" className="sicost-field-error">
+                {fields.billClientId}
+              </span>
+            )}
+          </div>
+          <div className="sicost-field" data-testid="bill-form-field-memo">
+            <label htmlFor="bill-memo">비고</label>
+            <textarea
+              id="bill-memo"
+              data-testid="bill-memo"
+              rows={2}
+              maxLength={500}
+              placeholder="PO번호, 발행 메일, 여러 달 합산 사유 등"
+              value={form.memo}
+              disabled={pending}
+              aria-invalid={Boolean(fields.memo)}
+              onChange={(e) => change("memo", e.target.value)}
+            />
+            {fields.memo && (
+              <span role="alert" className="sicost-field-error">
+                {fields.memo}
+              </span>
+            )}
+          </div>
           {estimate && estimate.sources.length > 0 && (
             <details className="bill-estimate-sources" data-testid="bill-estimate-sources">
               <summary>공급가 산정 내역 ({estimate.sources.length}건)</summary>

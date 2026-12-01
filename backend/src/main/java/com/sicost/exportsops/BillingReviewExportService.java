@@ -19,7 +19,7 @@ import static com.sicost.common.excel.ExcelExportService.*;
 @Service
 public class BillingReviewExportService {
     public static final List<String> CHECK_COLUMNS=List.of("verdict","projectName","contractType","personCount","mm","estimatedAmount","billedAmount","differenceAmount","explanation");
-    public static final List<String> BILL_COLUMNS=List.of("id","projectName","order","billingDate","supplyAmount","vatAmount","totalAmount","receiptAmount","unpaidAmount","dueDate","status","dunning");
+    public static final List<String> BILL_COLUMNS=List.of("id","projectName","customerName","order","billingDate","supplyAmount","vatAmount","totalAmount","receiptAmount","unpaidAmount","dueDate","status","dunning","memo");
     private static final Map<String,String> BILL_STATUS=Map.of("PAID","입금 완료","UNPAID","미수","LATE","연체","CNCL","취소됨");
     public static final List<String> RECEIVABLE_COLUMNS=List.of("projectName","billId","unpaidAmount","dueDate","elapsedDays","step","sentHistory","nextNotification");
     private final BillingCheckService checks;
@@ -81,16 +81,16 @@ public class BillingReviewExportService {
         String unit=body.has("amountUnit")?text(body,"amountUnit"):"천원";
         if(!Set.of("원","천원","백만원").contains(unit))throw invalid("amountUnit");
         List<BillDtos.Bill> rows=bills.listAll(list);
-        List<String> titles=List.of("청구번호","프로젝트","차수","청구일","공급가","부가세","합계","입금액","미수금","입금 예정일","상태","미수 알림");
+        List<String> titles=List.of("청구번호","프로젝트","청구처","차수","청구일","공급가","부가세","합계","입금액","미수금","입금 예정일","상태","미수 알림","비고");
         Set<String> money=Set.of("supplyAmount","vatAmount","totalAmount","receiptAmount","unpaidAmount");
         List<Column> columns=new ArrayList<>();
         for(int i=0;i<BILL_COLUMNS.size();i++){String id=BILL_COLUMNS.get(i);columns.add(new Column(id,titles.get(i)+(money.contains(id)?" ("+unit+")":""),money.contains(id)||"order".equals(id)?CellType.NUMBER:CellType.TEXT));}
         String conditions="year="+list.year()+"; status="+Objects.toString(list.status(),"전체")+"; month="+Objects.toString(list.month(),"")+"; projectId="+Objects.toString(list.projectId(),"")
             +(list.projectName()==null?"":"; projectName="+list.projectName())+(list.missingInvoiceNo()?"; missingInvoiceNo=true":"")+"; includeCarryover="+list.includeCarryover()+"; sort="+Objects.toString(list.sort(),"기본")+" "+list.direction();
         return excel.generate(new Specification("청구",null,columns,conditions,unit,"UI-13"),sink->{
-            for(BillDtos.Bill row:rows)sink.accept(List.of(row.id(),row.projectName(),row.order(),row.billingDate(),amount(row.supplyAmount(),unit),amount(row.vatAmount(),unit),amount(row.totalAmount(),unit),
+            for(BillDtos.Bill row:rows)sink.accept(List.of(row.id(),row.projectName(),row.customerName(),row.order(),row.billingDate(),amount(row.supplyAmount(),unit),amount(row.vatAmount(),unit),amount(row.totalAmount(),unit),
                 amount(row.receiptAmount(),unit),amount(row.unpaidAmount(),unit),row.dueDate(),BILL_STATUS.getOrDefault(row.status(),row.status()),
-                row.dunning()==null?"":row.dunning().step()==0?(row.dunning().elapsedDays()>0?"알림 전 ("+row.dunning().elapsedDays()+"일)":"알림 전"):row.dunning().step()+"단계 ("+row.dunning().elapsedDays()+"일)"));
+                row.dunning()==null?"":row.dunning().step()==0?(row.dunning().elapsedDays()>0?"알림 전 ("+row.dunning().elapsedDays()+"일)":"알림 전"):row.dunning().step()+"단계 ("+row.dunning().elapsedDays()+"일)",row.memo()==null?"":row.memo()));
         },request);
     }
     private static BigDecimal amount(String value,String unit) {return MasterDataValidator.amountInUnit(new BigDecimal(value),unit);}

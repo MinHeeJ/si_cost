@@ -62,7 +62,8 @@ class AssignmentIdentifierDatabaseTest {
         db.install();
         assertThat(db.sql.queryForList("SELECT * FROM flyway_schema_history WHERE version IN ('1','2','3','4','5') ORDER BY installed_rank")).isEqualTo(applied);
         assertThat(db.sql.queryForList("SELECT * FROM tb_sy_oper_std ORDER BY std_cd,aply_bgn_ym")).isEqualTo(standards);
-        assertThat(db.sql.queryForList("SELECT * FROM tb_sy_code ORDER BY code_grp_id,code")).isEqualTo(codes);
+        // V16 adds the FORM_TYPE B12 (청구·입금 upload) code; every seed row from V1-V5 must stay unchanged.
+        assertThat(db.sql.queryForList("SELECT * FROM tb_sy_code WHERE NOT (code_grp_id='FORM_TYPE' AND code='B12') ORDER BY code_grp_id,code")).isEqualTo(codes);
     }
     @Test void initializationUsesExactNumericMaximumAndIgnoresNonNumericIds() {
         BigInteger maximum=new BigInteger("9007199254740993");

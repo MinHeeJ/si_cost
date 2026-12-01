@@ -61,7 +61,7 @@ public class BillService {
     }
     @Transactional
     public BillMutationResult createBill(CreateBillRequest input) {
-        String actor=users.userId();repository.lockTimeout();String[] id=new String[1];Project[] project=new Project[1];
+        String actor=users.userId();repository.lockTimeout();String[] id=new String[1];Project[] project=new Project[1];Editable[] fields=new Editable[1];
         List<String> keys=new ArrayList<>(List.of("PROJECT:"+input.projectId(),"BILL_MONTH:"+db(input.billingMonth()),"operating-standards:CASH_BASE_YM"));
         if(input.copyContext()!=null)keys.add("BILL:"+input.copyContext().sourceBillId());
         if(input.closedMonthAdjustment())keys.addAll(List.of("operating-standards:BILL_MISS_MIN","operating-standards:BILL_MISS_RT"));
@@ -75,11 +75,12 @@ public class BillService {
                 throw conflict("INVALID_BILL_STATE","신규 청구는 진행 중인 외부 프로젝트만 선택할 수 있습니다.",null,input.billingMonth());
             if(!input.closedMonthAdjustment())validateCheck(input.checkContext(),input.projectId(),input.billingMonth());
             validateCopy(input,project[0]);
+            fields[0]=clientAndMemo(input.fields(),project[0],null,true,true);
             if(input.checkContext()==null)duplicates(input);
         },()->{
             int number=repository.nextNumber(input.billingMonth()),order=repository.nextOrder(input.projectId());
             id[0]="B-"+db(input.billingMonth())+"-"+String.format(Locale.ROOT,"%03d",number);
-            Editable f=input.fields();BigDecimal total=BillInput.total(f.supplyAmount(),f.vatRate());
+            Editable f=fields[0];BigDecimal total=BillInput.total(f.supplyAmount(),f.vatRate());
             repository.insert(new Write(id[0],input.projectId(),order,db(input.billingMonth()),f,BillInput.vat(f.supplyAmount(),f.vatRate()),total,BigDecimal.ZERO,actor,now()));
             append(id[0],"NEW","PROJ_ID",null,input.projectId());append(id[0],"NEW","BILL_YM",null,input.billingMonth());append(id[0],"NEW","BILL_ORD",null,Integer.toString(order));
             auditFields(id[0],null,f);append(id[0],"NEW","VAT_AMT",null,money(BillInput.vat(f.supplyAmount(),f.vatRate())));append(id[0],"NEW","TOT_AMT",null,money(total));
@@ -89,7 +90,7 @@ public class BillService {
     }
     @Transactional
     public BillMutationResult putBill(String id,PutBillRequest input) {
-        BillInput.id(id);String actor=users.userId();repository.lockTimeout();Stored initial=repository.required(id);Snapshot[] before=new Snapshot[1];
+        BillInput.id(id);String actor=users.userId();repository.lockTimeout();Stored initial=repository.required(id);Snapshot[] before=new Snapshot[1];Editable[] fields=new Editable[1];
         var result=writes.write(List.of("BILL:"+id,"PROJECT:"+initial.projectId(),"BILL_MONTH:"+initial.billingMonth(),"operating-standards:CASH_BASE_YM"),input.expectedRevision(),
             ()->repository.revisionSnapshot(id),()->{
                 repository.lockClose();before[0]=repository.snapshot(id);Stored old=before[0].bill();Project project=repository.project(old.projectId());
@@ -99,8 +100,9 @@ public class BillService {
                 validateCheck(input.checkContext(),old.projectId(),api(old.billingMonth()));
                 if(BillInput.total(input.fields().supplyAmount(),input.fields().vatRate()).compareTo(receiptSum(before[0]))<0)
                     throw conflict("BILL_TOTAL_BELOW_RECEIPTS","청구 합계는 정상 입금합보다 작을 수 없습니다.",id,api(old.billingMonth()));
-            },()->!same(before[0].bill(),input.fields()),()->{
-                Stored old=before[0].bill();Editable f=input.fields();BigDecimal total=BillInput.total(f.supplyAmount(),f.vatRate()),paid=receiptSum(before[0]);
+                fields[0]=clientAndMemo(input.fields(),project,old,input.clientProvided(),input.memoProvided());
+            },()->!same(before[0].bill(),fields[0]),()->{
+                Stored old=before[0].bill();Editable f=fields[0];BigDecimal total=BillInput.total(f.supplyAmount(),f.vatRate()),paid=receiptSum(before[0]);
                 repository.update(new Write(id,old.projectId(),old.order(),old.billingMonth(),f,BillInput.vat(f.supplyAmount(),f.vatRate()),total,paid,actor,now()));
                 auditFields(id,old,f);append(id,"UPD","VAT_AMT",money(old.vatAmount()),money(BillInput.vat(f.supplyAmount(),f.vatRate())));
                 append(id,"UPD","TOT_AMT",money(old.totalAmount()),money(total));append(id,"UPD","RCPT_SUM_AMT",money(old.receiptAmount()),money(paid));append(id,"UPD","UNPAID_AMT",money(old.unpaidAmount()),money(total.subtract(paid)));
@@ -159,10 +161,27 @@ public class BillService {
         if(!projectId.equals(context.projectId())||!month.equals(context.month())||!revisions.revision(repository.checkSnapshot(projectId,month)).equals(context.checkRevision()))
             throw conflict("BILL_CHECK_CHANGED","청구 또는 월별 투입 자료가 바뀌었습니다. 점검을 다시 조회해 주세요.",null,month);
     }
+    /**
+     * 청구처·비고 확정. 요청에 없던 칸(수정 시)은 저장값을 유지한다. 프로젝트 고객사와 같은 청구처는 비워 저장한다.
+     * 새로 지정·변경한 청구처만 사용 중인 고객(CUST/BOTH) 거래처인지 확인한다(이미 저장된 청구처가 나중에 미사용이 돼도 다른 항목 수정은 막지 않음).
+     */
+    private Editable clientAndMemo(Editable f,Project project,Stored old,boolean clientProvided,boolean memoProvided) {
+        String client=clientProvided?f.billClientId():old==null?null:old.billClientId();
+        String memo=memoProvided?f.memo():old==null?null:old.memo();
+        if(client!=null&&client.equals(project.customerId()))client=null;
+        if(client!=null&&(old==null||!client.equals(old.billClientId())))requireBillClient(client);
+        return f.withClientAndMemo(client,memo);
+    }
+    public void requireBillClient(String clientId) {
+        BillClient client=repository.client(clientId);
+        if(client==null||!client.active()||!Set.of("CUST","BOTH").contains(client.type()))
+            throw new ApiException(400,"INVALID_INPUT","청구처는 사용 중인 고객 거래처만 선택할 수 있습니다.","billClientId",
+                Map.of("violations",List.of(Map.of("field","billClientId","message","청구처는 사용 중인 고객 거래처만 선택할 수 있습니다."))));
+    }
     public Bill view(Snapshot snapshot,int year) {
         Stored row=snapshot.bill();Project project=repository.project(row.projectId());BigDecimal paid=row.cancelled()?BigDecimal.ZERO:receiptSum(snapshot),unpaid=row.cancelled()?BigDecimal.ZERO:row.totalAmount().subtract(paid);
         String status=row.cancelled()?"CNCL":unpaid.signum()==0?"PAID":unpaid.signum()>0&&today().isAfter(row.dueDate())?"LATE":"UNPAID";
-        return new Bill(row.id(),row.projectId(),project.name(),project.customerName(),project.contractType(),row.order(),api(row.billingMonth()),row.billingDate().toString(),money(row.supplyAmount()),money(row.vatRate()),money(row.vatAmount()),money(row.totalAmount()),money(paid),money(unpaid),row.dueDate().toString(),row.taxInvoiceNo(),row.taxInvoiceNo()==null?"번호 미입력":null,status,row.cancelled(),row.cancelReason(),row.cancelUserId(),time(row.cancelledAt()),Integer.parseInt(row.billingMonth().substring(0,4))<year,dunning(row,unpaid),quick(row,project,year),revisions.revision(repository.revisionSnapshot(row.id())));
+        return new Bill(row.id(),row.projectId(),project.name(),row.billClientName()!=null?row.billClientName():project.customerName(),project.contractType(),row.order(),api(row.billingMonth()),row.billingDate().toString(),money(row.supplyAmount()),money(row.vatRate()),money(row.vatAmount()),money(row.totalAmount()),money(paid),money(unpaid),row.dueDate().toString(),row.taxInvoiceNo(),row.taxInvoiceNo()==null?"번호 미입력":null,status,row.cancelled(),row.cancelReason(),row.cancelUserId(),time(row.cancelledAt()),Integer.parseInt(row.billingMonth().substring(0,4))<year,dunning(row,unpaid),quick(row,project,year),revisions.revision(repository.revisionSnapshot(row.id())),row.billClientId(),row.memo());
     }
     private Dunning dunning(Stored row,BigDecimal unpaid) {
         if(row.cancelled()||unpaid.signum()<=0)return null;
@@ -211,10 +230,12 @@ public class BillService {
     private static String sum(List<Bill> rows,Function<Bill,String> value) {return money(rows.stream().map(value).map(BigDecimal::new).reduce(BigDecimal.ZERO,BigDecimal::add));}
     public static BigDecimal receiptSum(Snapshot snapshot) {return snapshot.receipts().stream().filter(r->!r.cancelled()).map(ReceiptStored::amount).reduce(BigDecimal.ZERO,BigDecimal::add);}
     private BillMutationResult result(Snapshot snapshot,int year,boolean changed) {Bill bill=view(snapshot,year);return new BillMutationResult(changed,bill,bill.revision(),bill.taxInvoiceWarning()==null?Collections.emptyList():List.of(bill.taxInvoiceWarning()));}
-    private boolean same(Stored old,Editable f) {return old.supplyAmount().compareTo(f.supplyAmount())==0&&old.vatRate().compareTo(f.vatRate())==0&&old.billingDate().equals(f.billingDate())&&old.dueDate().equals(f.dueDate())&&Objects.equals(old.taxInvoiceNo(),f.taxInvoiceNo());}
+    private boolean same(Stored old,Editable f) {return old.supplyAmount().compareTo(f.supplyAmount())==0&&old.vatRate().compareTo(f.vatRate())==0&&old.billingDate().equals(f.billingDate())&&old.dueDate().equals(f.dueDate())&&Objects.equals(old.taxInvoiceNo(),f.taxInvoiceNo())
+        &&Objects.equals(old.billClientId(),f.billClientId())&&Objects.equals(old.memo(),f.memo());}
     private void auditFields(String id,Stored old,Editable f) {
         String type=old==null?"NEW":"UPD";append(id,type,"SPLY_AMT",old==null?null:money(old.supplyAmount()),money(f.supplyAmount()));append(id,type,"VAT_RT",old==null?null:money(old.vatRate()),money(f.vatRate()));
         append(id,type,"BILL_DT",old==null?null:old.billingDate().toString(),f.billingDate().toString());append(id,type,"PAY_DUE_DT",old==null?null:old.dueDate().toString(),f.dueDate().toString());append(id,type,"TAX_INVC_NO",old==null?null:old.taxInvoiceNo(),f.taxInvoiceNo());
+        append(id,type,"BILL_CLNT_ID",old==null?null:old.billClientId(),f.billClientId());append(id,type,"BILL_MEMO",old==null?null:old.memo(),f.memo());
     }
     private void append(String id,String type,String item,String before,String after) {if(!Objects.equals(before,after))audit.append(new ChangeHistoryWriter.Change("TB_BL_BILL",id,type,item,before,after,null));}
     private ApiException conflict(String code,String reason,String id,String month) {Map<String,Object> billing=new LinkedHashMap<>();billing.put("reason",reason);if(id!=null)billing.put("billId",id);if(month!=null)billing.put("month",month);return new ApiException(409,code,reason,null,Map.of("billing",billing));}

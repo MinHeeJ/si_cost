@@ -33,6 +33,8 @@ const bill: api.Bill = {
   dunning: null,
   quickActions: { copyAllowed: false, nextMonthAllowed: false, reason: "종료" },
   revision: "before",
+  billClientId: null,
+  memo: null,
 };
 const row: api.Receipt = {
   id: 7,

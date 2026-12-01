@@ -69,7 +69,7 @@ function response(): api.RenegotiationsResult {
     unevaluatedAssignments: [
       {
         code: "SOURCE_UNKNOWN",
-        message: "노동비 근거 없음",
+        message: "인건비 근거 없음",
         field: "monthlyLaborCost",
         developerId: "missing-dev",
         assignmentId: "missing-assignment",
@@ -287,7 +287,7 @@ describe("단가 재협상 대상", () => {
     mount();
     await screen.findByText("조건에 맞는 재협상 대상이 없습니다");
     fireEvent.click(screen.getByText(/평가불가 1건/));
-    expect(screen.getByText("노동비 근거 없음")).toBeVisible();
+    expect(screen.getByText("인건비 근거 없음")).toBeVisible();
     expect(
       screen.getByTestId("renegotiation-issue-person-0"),
     ).toHaveTextContent("missing-dev");

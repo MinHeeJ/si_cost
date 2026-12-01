@@ -77,6 +77,7 @@ GET	/api/excel/B6/template	UI-01	DNLD	B6Controller.getB6Template
 GET	/api/excel/B7/template	UI-15	DNLD	B7Controller.getB7Template
 GET	/api/excel/B8/template	UI-02	DNLD	B8Controller.getB8Template
 GET	/api/excel/B9/template	UI-01	DNLD	B9Controller.getB9Template
+GET	/api/excel/B12/template	UI-13	DNLD	B12Controller.getB12Template
 GET	/api/financial-contributions	UI-10	INQ	FinancialReadController.getFinancialContributions
 GET	/api/financial-history	DYNAMIC	INQ	FinancialReadController.getFinancialHistory
 GET	/api/financial-items	UI-10	INQ	FinancialController.getFinancialItems
@@ -234,6 +235,8 @@ POST	/api/excel/B8/apply	UI-02	UPLD	B8Controller.saveB8Apply
 POST	/api/excel/B8/validate	UI-02	UPLD	B8Controller.createB8Validation
 POST	/api/excel/B9/apply	UI-01	UPLD	B9Controller.saveB9Apply
 POST	/api/excel/B9/validate	UI-01	UPLD	B9Controller.createB9Validation
+POST	/api/excel/B12/apply	UI-13	UPLD	B12Controller.saveB12Apply
+POST	/api/excel/B12/validate	UI-13	UPLD	B12Controller.createB12Validation
 POST	/api/exports/master-data	DYNAMIC	REG	MasterDataExportController.createMasterDataExport
 POST	/api/financial-items/preview	UI-10	INQ	FinancialPreviewController.createFinancialPreview
 POST	/api/menu-management/menus	UI-25	REG	MenuRegistrationController.createMenu

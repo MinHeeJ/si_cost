@@ -25363,6 +25363,354 @@ paths:
       - canonical_id: REQ-1381
         document: SPEC-REQUEST.md
         line: 204
+  /api/excel/B12/template:
+    get:
+      operationId: getB12Template
+      summary: B12 청구·입금 입력 양식 다운로드
+      security: []
+      parameters: []
+      responses:
+        '200':
+          description: 최종 조회값 또는 commit 결과·파일은 DNLD commit 뒤 전송
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: 입력/미등록 필드 오류
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 본문 requestId와 동일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - INVALID_INPUT
+        '403':
+          description: 권한 없음
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 본문 requestId와 동일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - FORBIDDEN
+        '500':
+          description: 내부/필수 기록 실패·SQL/스택 미노출
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 본문 requestId와 동일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - INTERNAL_ERROR
+      x-business-rules:
+      - '2026-11-27 회의: UI-13 청구·입금 엑셀 일괄 등록(B12). 한 행=이미 발행한 세금계산서 1건, 같은 행의 입금일·입금액이 있으면 입금도 함께 등록. 입금 대상 청구번호를 채운 행은 기존 청구에 입금만 추가'
+      - 권한은 UI-13 UPLD(검사·반영)·DNLD(양식)이며 업로드는 ADMIN·FIN만. 업로드 기록은 TB_SY_UPLD/TB_SY_UPLD_ERR(FORM_TYPE_CD=B12, SCRN_ID=UI-13)이고 문제 조회·내려받기·결과 조회는 /api/uploads/{id}/issues·issues.xlsx·result를 그대로 쓴다.
+      - 프로젝트는 등록된 프로젝트명(앞뒤·연속 공백만 무시) 정확 일치, 같은 이름이 여러 개면 고객사로 구분. 매핑 테이블 없음. 진행·종료만 허용, 수주예정·실주·내부는 ERR.
+      - 고객사=청구처. 프로젝트 고객사와 같으면 BILL_CLNT_ID NULL, 다르면 사용 중인 CUST/BOTH 거래처(상호 또는 사업자번호 10자리)만, 아니면 ERR.
+      - 청구월·입금일의 달은 올해·운영 시작월 이후·마감 안 된 달만(턴키는 발행일의 달도). 세액은 비우면 청구월 VAT_RT로 계산(원 미만 버림), 입력값이 계산값과 다르면 ERR. 입금 예정일 빈칸=청구월 다음 달 25일.
+      - WARN(반영 가능) - 같은 프로젝트·청구월 기존/파일 내 청구, 더 뒤 청구월 청구가 있어 차수 순서 어긋남, 입금 예정일이 지났는데 입금 없음(연체·미수 독촉 대상), 세금계산서 번호 없음. ERR가 한 행이라도 있으면 반영 불가.
+      - 첫 시트 12열(고객사·프로젝트명·청구월·발행일·공급가 필수 표시) 빈 데이터, 입력안내 시트, 프로젝트 목록 시트(청구 가능한 진행·종료 비내부 프로젝트의 고객사·프로젝트명). 파일 생성 뒤 DNLD 접근기록 commit 후 전송.
+      x-side-effects:
+      - 파일 생성 → ExcelExportService DNLD 접근기록(UI-13, 청구입금_등록양식) commit → 전송. 업무 데이터 불변.
+      x-required-tests:
+      - 'happy: B12 양식 요청 -> 200 XLSX·첫 시트 12열·입력안내·프로젝트 목록 시트'
+      - 'validation: 미등록 query -> 400 INVALID_INPUT'
+      x-file-response-rule: 기존 XLSX 바이너리 응답 보존.
+  /api/excel/B12/validate:
+    post:
+      operationId: createB12Validation
+      summary: B12 청구·입금 업로드 검사
+      security: []
+      parameters: []
+      responses:
+        '200':
+          description: 최종 조회값 또는 commit 결과·파일은 DNLD commit 뒤 전송
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/ApiResponse'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/ProjectUploadValidation'
+                  required:
+                  - data
+        '400':
+          description: 입력/미등록 필드 오류
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 본문 requestId와 동일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - INVALID_INPUT
+        '403':
+          description: 권한 없음
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 본문 requestId와 동일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - FORBIDDEN
+        '409':
+          description: 지난 연도 등 쓰기 불가
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 본문 requestId와 동일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - READ_ONLY_YEAR
+        '413':
+          description: 파일 크기/행수 초과
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 본문 requestId와 동일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - FILE_TOO_LARGE
+          - TOO_MANY_ROWS
+        '415':
+          description: 형식/암호 파일 거부
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 본문 requestId와 동일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - UNSUPPORTED_FILE_TYPE
+        '500':
+          description: 내부/필수 기록 실패·SQL/스택 미노출
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 본문 requestId와 동일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - INTERNAL_ERROR
+      x-business-rules:
+      - '2026-11-27 회의: UI-13 청구·입금 엑셀 일괄 등록(B12). 한 행=이미 발행한 세금계산서 1건, 같은 행의 입금일·입금액이 있으면 입금도 함께 등록. 입금 대상 청구번호를 채운 행은 기존 청구에 입금만 추가'
+      - 권한은 UI-13 UPLD(검사·반영)·DNLD(양식)이며 업로드는 ADMIN·FIN만. 업로드 기록은 TB_SY_UPLD/TB_SY_UPLD_ERR(FORM_TYPE_CD=B12, SCRN_ID=UI-13)이고 문제 조회·내려받기·결과 조회는 /api/uploads/{id}/issues·issues.xlsx·result를 그대로 쓴다.
+      - 프로젝트는 등록된 프로젝트명(앞뒤·연속 공백만 무시) 정확 일치, 같은 이름이 여러 개면 고객사로 구분. 매핑 테이블 없음. 진행·종료만 허용, 수주예정·실주·내부는 ERR.
+      - 고객사=청구처. 프로젝트 고객사와 같으면 BILL_CLNT_ID NULL, 다르면 사용 중인 CUST/BOTH 거래처(상호 또는 사업자번호 10자리)만, 아니면 ERR.
+      - 청구월·입금일의 달은 올해·운영 시작월 이후·마감 안 된 달만(턴키는 발행일의 달도). 세액은 비우면 청구월 VAT_RT로 계산(원 미만 버림), 입력값이 계산값과 다르면 ERR. 입금 예정일 빈칸=청구월 다음 달 25일.
+      - WARN(반영 가능) - 같은 프로젝트·청구월 기존/파일 내 청구, 더 뒤 청구월 청구가 있어 차수 순서 어긋남, 입금 예정일이 지났는데 입금 없음(연체·미수 독촉 대상), 세금계산서 번호 없음. ERR가 한 행이라도 있으면 반영 불가.
+      - 검사만으로 청구·입금 저장 없음. TB_SY_UPLD CHECKED와 행별 ERR/WARN만 기록하며 성공/경고/오류 행 합은 데이터 행 수다.
+      x-side-effects:
+      - TB_SY_UPLD CHECKED·TB_SY_UPLD_ERR·검증 문맥(TB_SY_CHG_HIST)만 기록. TB_BL_BILL/TB_BL_RCPT 변경 없음.
+      x-required-tests:
+      - 'happy: 유효한 청구 행 검사 -> CHECKED·canApply=true·청구 0건 저장'
+      - 'business: 등록 안 된 프로젝트명·마감월·세액 불일치 -> 해당 행 ERR·canApply=false'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/B12ValidateRequest'
+  /api/excel/B12/apply:
+    post:
+      operationId: saveB12Apply
+      summary: B12 청구·입금 전행 반영
+      security: []
+      parameters: []
+      responses:
+        '200':
+          description: 최종 조회값 또는 commit 결과·파일은 DNLD commit 뒤 전송
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/ApiResponse'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/ProjectUploadResult'
+                  required:
+                  - data
+        '400':
+          description: 입력/미등록 필드 오류
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 본문 requestId와 동일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - INVALID_INPUT
+        '403':
+          description: 권한 없음
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 본문 requestId와 동일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - FORBIDDEN
+        '404':
+          description: 없는 업로드
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 본문 requestId와 동일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - NOT_FOUND
+        '409':
+          description: 업무 충돌·잠금 후 전체 롤백
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 본문 requestId와 동일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - READ_ONLY_YEAR
+          - STALE_WRITE
+          - UPLOAD_CONTEXT_MISMATCH
+          - BILL_NUMBER_EXHAUSTED
+          - BILL_ORDER_EXHAUSTED
+        '413':
+          description: 파일 크기/행수 초과
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 본문 requestId와 동일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - FILE_TOO_LARGE
+          - TOO_MANY_ROWS
+        '415':
+          description: 형식/암호 파일 거부
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 본문 requestId와 동일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - UNSUPPORTED_FILE_TYPE
+        '422':
+          description: 최신 전행 재검사 실패·업무 0·같은 uploadId 문제 교체·CHECKED
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 본문 requestId와 동일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - UPLOAD_VALIDATION_FAILED
+        '500':
+          description: 내부/필수 기록 실패·SQL/스택 미노출
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 본문 requestId와 동일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - INTERNAL_ERROR
+      x-business-rules:
+      - '2026-11-27 회의: UI-13 청구·입금 엑셀 일괄 등록(B12). 한 행=이미 발행한 세금계산서 1건, 같은 행의 입금일·입금액이 있으면 입금도 함께 등록. 입금 대상 청구번호를 채운 행은 기존 청구에 입금만 추가'
+      - 권한은 UI-13 UPLD(검사·반영)·DNLD(양식)이며 업로드는 ADMIN·FIN만. 업로드 기록은 TB_SY_UPLD/TB_SY_UPLD_ERR(FORM_TYPE_CD=B12, SCRN_ID=UI-13)이고 문제 조회·내려받기·결과 조회는 /api/uploads/{id}/issues·issues.xlsx·result를 그대로 쓴다.
+      - 프로젝트는 등록된 프로젝트명(앞뒤·연속 공백만 무시) 정확 일치, 같은 이름이 여러 개면 고객사로 구분. 매핑 테이블 없음. 진행·종료만 허용, 수주예정·실주·내부는 ERR.
+      - 고객사=청구처. 프로젝트 고객사와 같으면 BILL_CLNT_ID NULL, 다르면 사용 중인 CUST/BOTH 거래처(상호 또는 사업자번호 10자리)만, 아니면 ERR.
+      - 청구월·입금일의 달은 올해·운영 시작월 이후·마감 안 된 달만(턴키는 발행일의 달도). 세액은 비우면 청구월 VAT_RT로 계산(원 미만 버림), 입력값이 계산값과 다르면 ERR. 입금 예정일 빈칸=청구월 다음 달 25일.
+      - WARN(반영 가능) - 같은 프로젝트·청구월 기존/파일 내 청구, 더 뒤 청구월 청구가 있어 차수 순서 어긋남, 입금 예정일이 지났는데 입금 없음(연체·미수 독촉 대상), 세금계산서 번호 없음. ERR가 한 행이라도 있으면 반영 불가.
+      - 같은 파일·uploadId·처리자·연도 문맥 재확인(불일치 409 UPLOAD_CONTEXT_MISMATCH). 마감 잠금과 PROJECT/BILL_MONTH/BILL/운영시작월 잠금 뒤 최신 DB로 전행 재검사, ERR면 업무 0·문제 교체·422.
+      - 청구 행은 프로젝트→청구월→발행일 순으로 청구번호(B-YYYYMM-NNN, 그 달 최대+1)와 차수(프로젝트 최대+1)를 매긴다. 입금 저장 후 입금합·미수 캐시를 갱신한다. 한 트랜잭션·실패 시 전체 롤백.
+      - 변경 이력은 화면 등록과 같은 항목(TB_BL_BILL NEW·TB_BL_RCPT NEW·TB_BL_BILL UPD 입금합/미수)이며 CHG_RSN은 'B12 업로드:{uploadId};행:{rowNo}'. 행별 결과(청구번호·이름)는 TB_SY_UPLD '반영 결과' 이력으로 재조회. APPLIED 재요청은 최초 결과·추가 쓰기 0.
+      x-side-effects:
+      - TB_BL_BILL·TB_BL_RCPT 신규, TB_BL_BILL 입금합/미수 갱신, TB_SY_CHG_HIST 이력, TB_SY_UPLD APPLIED.
+      x-required-tests:
+      - 'happy: 오류 없는 검사 결과 반영 -> 청구·입금 저장·APPLIED·results 행별 청구번호'
+      - 'business: 검사 뒤 청구월 마감 -> 422·청구 0건'
+      - 'side-effect: APPLIED 재요청 -> 최초 결과·추가 청구 0건'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/B12ApplyRequest'
   /api/excel/B6/template:
     get:
       operationId: getB6Template
@@ -65512,6 +65860,7 @@ components:
           enum:
           - B9
           - B6
+          - B12
         status:
           type: string
           enum:
@@ -65765,6 +66114,39 @@ components:
       required:
       - file
       - year
+      additionalProperties: false
+    B12ValidateRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+          x-max-bytes: 10485760
+          description: xlsx OOXML≤10485760바이트·데이터1~5000행·원본서버보관없음
+        year:
+          $ref: '#/components/schemas/ProjectYear'
+      required:
+      - file
+      - year
+      additionalProperties: false
+    B12ApplyRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+          x-max-bytes: 10485760
+          description: 검사한 같은 파일을 다시 보낸다
+        year:
+          $ref: '#/components/schemas/ProjectYear'
+        uploadId:
+          type: integer
+          format: int64
+          minimum: 1
+      required:
+      - file
+      - year
+      - uploadId
       additionalProperties: false
     B9ApplyRequest:
       type: object
@@ -68114,6 +68496,19 @@ components:
           $ref: '#/components/schemas/BillingQuickActions'
         revision:
           $ref: '#/components/schemas/Revision'
+        billClientId:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 20
+            description: 청구처 거래처ID. null이면 프로젝트 고객사가 청구처.
+          - type: 'null'
+        memo:
+          anyOf:
+          - type: string
+            maxLength: 500
+            description: 청구 비고(PO번호·발행 메일·합산 사유 등)
+          - type: 'null'
       required:
       - id
       - projectId
@@ -68141,8 +68536,10 @@ components:
       - dunning
       - quickActions
       - revision
+      - billClientId
+      - memo
       additionalProperties: false
-      description: 상태/고객은 조회 파생·새 컬럼 없음. CNCL 원공급가/세율/부가세/합계/번호/차수 보존·유효입금/미수0. 정상입금만 합산·알림과 별도 집계. 파생 상태는 조회시 Clock 기준.
+      description: customerName은 청구처(billClientId)가 있으면 그 거래처명, 없으면 프로젝트 고객사. 상태는 조회 파생. CNCL 원공급가/세율/부가세/합계/번호/차수 보존·유효입금/미수0. 정상입금만 합산·알림과 별도 집계. 파생 상태는 조회시 Clock 기준.
     BillTotals:
       type: object
       properties:
@@ -68397,6 +68794,18 @@ components:
             maxLength: 30
             description: trim·빈칸NULL·미입력 WARN·외부검증/발급/고유제약 없음
           - type: 'null'
+        billClientId:
+          anyOf:
+          - type: string
+            maxLength: 20
+            description: 청구처 거래처ID(사용 중 CUST/BOTH). 비우거나 null이면 프로젝트 고객사. 프로젝트 고객사와 같으면 비워 저장. 수정 요청에서 생략하면 저장값 유지.
+          - type: 'null'
+        memo:
+          anyOf:
+          - type: string
+            maxLength: 500
+            description: 청구 비고. trim·빈칸NULL. 수정 요청에서 생략하면 저장값 유지.
+          - type: 'null'
         confirmDuplicate:
           type: boolean
           default: false
@@ -68438,6 +68847,18 @@ components:
           - type: string
             maxLength: 30
             description: trim·빈칸NULL·미입력 WARN·외부검증/발급/고유제약 없음
+          - type: 'null'
+        billClientId:
+          anyOf:
+          - type: string
+            maxLength: 20
+            description: 청구처 거래처ID(사용 중 CUST/BOTH). 비우거나 null이면 프로젝트 고객사. 프로젝트 고객사와 같으면 비워 저장. 수정 요청에서 생략하면 저장값 유지.
+          - type: 'null'
+        memo:
+          anyOf:
+          - type: string
+            maxLength: 500
+            description: 청구 비고. trim·빈칸NULL. 수정 요청에서 생략하면 저장값 유지.
           - type: 'null'
         checkContext:
           $ref: '#/components/schemas/BillingCheckContext'
@@ -68652,6 +69073,11 @@ components:
           type: array
           items:
             type: string
+        billClientId:
+          anyOf:
+          - type: string
+            description: 원 청구의 청구처(그대로 이어받음)
+          - type: 'null'
       required:
       - sourceBillId
       - expectedRevision
@@ -68664,6 +69090,7 @@ components:
       - dueDate
       - taxInvoiceNo
       - warnings
+      - billClientId
       additionalProperties: false
       description: 원 BILL_YM+1·MO/DP 대상월추정/TK 원공급가·원세율·오늘·대상월다음25일·번호빈칸. 프로젝트/대상월 고정·신규POST copyContext·일반중복확인·원행불변.
     NextMonthBillRequest:
@@ -69157,6 +69584,7 @@ components:
             enum:
             - id
             - projectName
+            - customerName
             - order
             - billingDate
             - supplyAmount
@@ -69167,6 +69595,7 @@ components:
             - dueDate
             - status
             - dunning
+            - memo
           allOf:
           - contains:
               const: id

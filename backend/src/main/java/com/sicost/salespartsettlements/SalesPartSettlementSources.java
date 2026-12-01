@@ -64,7 +64,7 @@ public class SalesPartSettlementSources {
             List<String> tkSources=new ArrayList<>();
             for(String id:projectIds)if(projects.containsKey(id)&&"TK".equals(projects.get(id).contractType())) {
                 var selected=turnkey.selected(sources,id);boolean hasPerson=selected.stream().anyMatch(c->"DEV".equals(c.rowType())&&person.personId().equals(c.developerId()));
-                tkSources.add(id+": "+(hasPerson?selected.get(0).step():"노동비×계약금액/예산"));
+                tkSources.add(id+": "+(hasPerson?selected.get(0).step():"인건비×계약금액/예산"));
             }
             Amounts amounts=amounts(type,pay,revenue,tab.standard());
             List<String> remarks=new ArrayList<>();remarks.add("FT".equals(type)?"공통관리비+퇴직금":"OS".equals(type)?"외주":"공통관리비");

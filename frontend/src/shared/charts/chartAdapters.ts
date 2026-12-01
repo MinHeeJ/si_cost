@@ -196,6 +196,21 @@ export function seriesChartOptions({
   };
 }
 
+export const WATERFALL_START = "매출";
+export const WATERFALL_TOTAL = "이익";
+export const WATERFALL_COLORS = {
+  start: "#1D4ED8",
+  // Profit totals keep one colour; a loss shows by going below the 0 line and the "−" label.
+  total: "#6D28D9",
+  totalBand: "rgba(109, 40, 217, 0.07)",
+};
+/** The first 0-based bar (sales) is the starting point, not a sum of earlier items. */
+export const isWaterfallStart = (subtotal: boolean, index: number) =>
+  subtotal && index === 0;
+/** Only later totals (gross/operating/net) are sums, so only they get a background band. */
+export const hasWaterfallTotalBand = (subtotal: boolean, index: number) =>
+  subtotal && index > 0;
+
 export function waterfallChartOptions(
   steps: {
     label: string;
@@ -213,17 +228,19 @@ export function waterfallChartOptions(
       { name: "range", values: steps.flatMap((step) => [step.from, step.to]) },
     ]),
   );
-  const kind = (step: (typeof steps)[number]) =>
-    step.subtotal
-      ? "합계 단계"
-      : step.value?.startsWith("-")
-        ? "빼는 항목"
-        : "더하는 항목";
+  const kind = (step: (typeof steps)[number], index: number) =>
+    isWaterfallStart(step.subtotal, index)
+      ? WATERFALL_START
+      : step.subtotal
+        ? WATERFALL_TOTAL
+        : step.value?.startsWith("-")
+          ? "빼는 항목"
+          : "더하는 항목";
   const render =
     (group: string): CustomSeriesRenderItem =>
     (params, api) => {
       const step = steps[params.dataIndex];
-      if (kind(step) !== group) return;
+      if (kind(step, params.dataIndex) !== group) return;
       if (step.from == null || step.to == null) {
         const anchor = api.coord([params.dataIndex, 0]);
         return {
@@ -247,29 +264,39 @@ export function waterfallChartOptions(
         width = Math.min(44, (size?.[0] ?? 48) * 0.5),
         top = Math.min(from[1], to[1]);
       const negative = step.value?.startsWith("-");
-      const fill = step.subtotal
-        ? negative
-          ? "#C81E1E"
-          : {
-              type: "linear",
-              x: 0,
-              y: 0,
-              x2: 0,
-              y2: 1,
-              colorStops: [
-                { offset: 0, color: "#3D6CF2" },
-                { offset: 1, color: "#1D4ED8" },
-              ],
-            }
-        : negative
-          ? "#EF4444"
-          : "#0EA5E9";
+      // Totals restart from 0, so they get a darker colour than the floating change bars.
+      const fill = isWaterfallStart(step.subtotal, params.dataIndex)
+        ? WATERFALL_COLORS.start
+        : step.subtotal
+          ? WATERFALL_COLORS.total
+          : negative
+            ? "#EF4444"
+            : "#0EA5E9";
       const formatted = formatLabel(step.value).replace(/^-/, "−");
       const text =
         step.subtotal || negative || step.value == null
           ? formatted
           : `+${formatted}`;
-      const children: any[] = [
+      const children: any[] = [];
+      const grid = (
+        params as unknown as { coordSys?: { y: number; height: number } }
+      ).coordSys;
+      if (hasWaterfallTotalBand(step.subtotal, params.dataIndex) && grid) {
+        // A full-height column band marks "this is a running total, not another item".
+        const band = (size?.[0] ?? 48) * 0.9;
+        children.push({
+          type: "rect",
+          silent: true,
+          shape: {
+            x: from[0] - band / 2,
+            y: grid.y,
+            width: band,
+            height: grid.height,
+          },
+          style: { fill: WATERFALL_COLORS.totalBand },
+        });
+      }
+      children.push(
         {
           type: "rect",
           shape: {
@@ -294,7 +321,7 @@ export function waterfallChartOptions(
             fontWeight: step.subtotal ? 700 : 400,
           },
         },
-      ];
+      );
       if (
         params.dataIndex < steps.length - 1 &&
         steps[params.dataIndex + 1].from != null &&
@@ -323,13 +350,18 @@ export function waterfallChartOptions(
       ...chartTheme.legend,
       show: true,
       selectedMode: false,
-      data: ["합계 단계", "더하는 항목", "빼는 항목"],
+      data: [WATERFALL_START, "더하는 항목", "빼는 항목", WATERFALL_TOTAL],
     },
     xAxis: {
       type: "category",
       data: steps.map((step) => step.label),
-      axisLabel: { interval: 0, rotate: 15 },
+      axisLabel: {
+        interval: 0,
+        rotate: 15,
+      },
       axisTick: { show: false },
+      // Keep category labels at the bottom even when losses push 0 up the chart.
+      axisLine: { onZero: false },
     },
     yAxis: {
       type: "value",
@@ -346,26 +378,41 @@ export function waterfallChartOptions(
         return box;
       },
     },
-    series: ["합계 단계", "더하는 항목", "빼는 항목"].map((name) => ({
-      name,
-      type: "custom",
-      renderItem: render(name),
-      encode: { x: 0, y: [1, 2] },
-      itemStyle: {
-        color:
-          name === "합계 단계"
-            ? "#1D4ED8"
-            : name === "더하는 항목"
-              ? "#0EA5E9"
-              : "#EF4444",
-      },
-      // Missing steps use an axis anchor only to draw their "미확인" text; render never draws a zero bar.
-      data: steps.map((step, index) => [
-        index,
-        decimalCoordinate(step.from, power) ?? 0,
-        decimalCoordinate(step.to, power) ?? 0,
-      ]),
-    })),
+    series: [WATERFALL_START, "더하는 항목", "빼는 항목", WATERFALL_TOTAL].map(
+      (name) => ({
+        name,
+        type: "custom",
+        renderItem: render(name),
+        encode: { x: 0, y: [1, 2] },
+        ...(name === WATERFALL_TOTAL
+          ? {
+              markLine: {
+                silent: true,
+                symbol: "none",
+                data: [{ yAxis: 0 }],
+                lineStyle: { color: "#64748B", type: "solid", width: 1 },
+                label: { show: false },
+              },
+            }
+          : {}),
+        itemStyle: {
+          color:
+            name === WATERFALL_START
+              ? WATERFALL_COLORS.start
+              : name === WATERFALL_TOTAL
+                ? WATERFALL_COLORS.total
+                : name === "더하는 항목"
+                  ? "#0EA5E9"
+                  : "#EF4444",
+        },
+        // Missing steps use an axis anchor only to draw their "미확인" text; render never draws a zero bar.
+        data: steps.map((step, index) => [
+          index,
+          decimalCoordinate(step.from, power) ?? 0,
+          decimalCoordinate(step.to, power) ?? 0,
+        ]),
+      }),
+    ),
   };
 }
 

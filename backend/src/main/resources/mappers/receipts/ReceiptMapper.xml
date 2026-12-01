@@ -15,12 +15,13 @@
     SELECT rcpt_sum_amt AS "receiptAmount",unpaid_amt AS "unpaidAmount" FROM tb_bl_bill WHERE bill_id=#{id}
   </select>
   <select id="bill" resultType="com.sicost.receipts.ReceiptDtos$StoredBill">
-    SELECT b.bill_id AS "id",b.proj_id AS "projectId",p.proj_nm AS "projectName",COALESCE(c.clnt_nm,'–') AS "customerName",
+    SELECT b.bill_id AS "id",b.proj_id AS "projectId",p.proj_nm AS "projectName",COALESCE(bc.clnt_nm,c.clnt_nm,'–') AS "customerName",
       p.ctrt_type_cd AS "contractType",b.bill_ord::int AS "order",b.bill_ym AS "month",b.bill_dt AS "billingDate",
       b.sply_amt AS "supplyAmount",b.vat_rt AS "vatRate",b.vat_amt AS "vatAmount",b.tot_amt AS "totalAmount",
       b.pay_due_dt AS "dueDate",b.tax_invc_no AS "taxInvoiceNo",b.cncl_yn AS "cancelled",b.cncl_rsn AS "cancelReason",
-      b.cncl_user_id AS "cancelUserId",b.cncl_dttm AS "cancelledAt"
+      b.cncl_user_id AS "cancelUserId",b.cncl_dttm AS "cancelledAt",b.bill_clnt_id AS "billClientId",b.bill_memo AS "memo"
     FROM tb_bl_bill b JOIN tb_pj_proj p ON p.proj_id=b.proj_id LEFT JOIN tb_bs_clnt c ON c.clnt_id=p.cust_clnt_id
+    LEFT JOIN tb_bs_clnt bc ON bc.clnt_id=b.bill_clnt_id
     WHERE b.bill_id=#{id}
   </select>
   <select id="snapshot" resultType="string">

@@ -39,6 +39,9 @@ export type Bill = {
     reason: string | null;
   };
   revision: string;
+  /** 청구처 거래처ID. null이면 프로젝트 고객사(customerName이 청구처 표시명). */
+  billClientId: string | null;
+  memo: string | null;
 };
 export type Receipt = {
   id: number;
@@ -106,7 +109,7 @@ export type Query = Filters & {
 export type Editable = Pick<
   Bill,
   "supplyAmount" | "vatRate" | "billingDate" | "dueDate" | "taxInvoiceNo"
->;
+> & { billClientId?: string | null; memo?: string | null };
 export type CheckContext = {
   projectId: string;
   month: string;
@@ -177,6 +180,7 @@ export type CopyDraft = Omit<Editable, "supplyAmount"> & {
   projectId: string;
   billingMonth: string;
   warnings: string[];
+  billClientId: string | null;
 };
 export const BILLS_COMMITTED = "sicost:bills-committed";
 export function params(values: object) {

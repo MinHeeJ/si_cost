@@ -18,6 +18,7 @@ export const billingCheckColumns = [
 export const billColumns = [
   "id",
   "projectName",
+  "customerName",
   "order",
   "billingDate",
   "supplyAmount",
@@ -28,6 +29,7 @@ export const billColumns = [
   "dueDate",
   "status",
   "dunning",
+  "memo",
 ] as const;
 export type BillExportFilters = {
   missingInvoiceNo?: boolean;
