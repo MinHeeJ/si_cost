@@ -268,7 +268,9 @@ it("loads server current month without preferences and renders empty states, sha
   expect(screen.getByTestId("financial-save")).toBeEnabled();
   expect(screen.getByTestId("financial-adjustments-add")).toBeDisabled();
   await userEvent.click(screen.getByTestId("financial-save"));
-  expect((await screen.findByText("바뀐 내용이 없습니다.")).closest(".sicost-toast")).toBeInTheDocument();
+  expect(
+    (await screen.findByText("바뀐 내용이 없습니다.")).closest(".sicost-toast"),
+  ).toBeInTheDocument();
   expect(writes()).toHaveLength(0);
 });
 it("shows repeated identical notices outside the editor after the toast expires", async () => {
@@ -277,13 +279,17 @@ it("shows repeated identical notices outside the editor after the toast expires"
   try {
     fireEvent.click(screen.getByTestId("financial-save"));
     const toast = screen.getByText("바뀐 내용이 없습니다.");
-    expect(toast.closest(".sicost-toast-stack")?.parentElement).toBe(document.body);
+    expect(toast.closest(".sicost-toast-stack")?.parentElement).toBe(
+      document.body,
+    );
     expect(screen.getByTestId("financial-editor")).not.toContainElement(toast);
     act(() => vi.advanceTimersByTime(3500));
     expect(screen.queryByText("바뀐 내용이 없습니다.")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("financial-save"));
-    expect(screen.getByText("바뀐 내용이 없습니다.").closest(".sicost-toast")).toHaveClass("sicost-tone-ok");
+    expect(
+      screen.getByText("바뀐 내용이 없습니다.").closest(".sicost-toast"),
+    ).toHaveClass("sicost-tone-ok");
     act(() => vi.advanceTimersByTime(3500));
     expect(screen.queryByText("바뀐 내용이 없습니다.")).not.toBeInTheDocument();
     expect(writes()).toHaveLength(0);
@@ -350,7 +356,9 @@ it("cancel restores saved rows and does not regenerate automatic drafts or send 
     screen.queryByTestId("financial-items-repeat-0-item-name"),
   ).not.toBeInTheDocument();
   expect(writes()).toHaveLength(0);
-  expect((await screen.findByText("변경을 취소했습니다.")).closest(".sicost-toast")).toBeInTheDocument();
+  expect(
+    (await screen.findByText("변경을 취소했습니다.")).closest(".sicost-toast"),
+  ).toBeInTheDocument();
 });
 it("read-only close locks inputs and hides upload, all add, deletion and save actions without inventing a role denial", async () => {
   data = financialEditorFixture({
@@ -459,7 +467,9 @@ it("hidden-tab server row errors reveal that tab and keep all inputs", async () 
       .getAllByRole("alert")
       .some((node) => node.textContent?.includes("finance-trace")),
   ).toBe(true);
-  const alert = screen.getByText("대여금 오류").closest<HTMLElement>('[role="alert"]');
+  const alert = screen
+    .getByText("대여금 오류")
+    .closest<HTMLElement>('[role="alert"]');
   expect(alert).toHaveClass("sicost-tone-bad");
   expect(alert).toHaveTextContent("입력 항목 확인");
   expect(screen.getByTestId("financial-editor")).toContainElement(alert);
@@ -538,9 +548,17 @@ it("native beforeunload uses the browser warning only for actual changes", async
 it("card same sum direct input uses MANUAL, and explicit AUTO removes the amount property", async () => {
   data = financialEditorFixture({
     cards: [
-      { cardId: "K-01", cardName: "법인카드", last4: "0001", useYn: "Y" },
+      {
+        cardId: "K-01",
+        cardName: "법인카드",
+        last4: "0001",
+        useYn: "Y",
+        manager: null,
+      },
     ],
-    cardPayments: [{ cardId: "K-01", amount: "10" }],
+    cardPayments: [
+      { cardId: "K-01", amount: "10", baseAmount: null, addAmount: null },
+    ],
     cardMonth: {
       exists: true,
       cardSumAmount: "10",
@@ -570,10 +588,24 @@ it("card same sum direct input uses MANUAL, and explicit AUTO removes the amount
 it("stopped cards hide zero rows by default, show existing positive and restore without changing historical amounts", async () => {
   data = financialEditorFixture({
     cards: [
-      { cardId: "K-01", cardName: "숨은 카드", last4: "0001", useYn: "N" },
-      { cardId: "K-02", cardName: "기존 양수", last4: "0002", useYn: "N" },
+      {
+        cardId: "K-01",
+        cardName: "숨은 카드",
+        last4: "0001",
+        useYn: "N",
+        manager: null,
+      },
+      {
+        cardId: "K-02",
+        cardName: "기존 양수",
+        last4: "0002",
+        useYn: "N",
+        manager: null,
+      },
     ],
-    cardPayments: [{ cardId: "K-02", amount: "10" }],
+    cardPayments: [
+      { cardId: "K-02", amount: "10", baseAmount: null, addAmount: null },
+    ],
   });
   await ready();
   await userEvent.click(screen.getByTestId("financial-tab-cash"));
@@ -793,14 +825,20 @@ it("previews previous month first, cancels without rows, and only applies after 
     }),
   );
   expect(screen.getByDisplayValue("통신비")).toBeInTheDocument();
-  expect((screen.getByText("1개 항목을 불러왔습니다.")).closest(".sicost-toast")).toBeInTheDocument();
+  expect(
+    screen.getByText("1개 항목을 불러왔습니다.").closest(".sicost-toast"),
+  ).toBeInTheDocument();
   expect(writes()).toHaveLength(0);
 });
 
 it("shows no-previous notification and keeps the table unchanged", async () => {
   await ready();
   await userEvent.click(screen.getByTestId("financial-load-previous"));
-  expect((await screen.findByText("불러올 항목이 없습니다.")).closest(".sicost-toast")).toBeInTheDocument();
+  expect(
+    (await screen.findByText("불러올 항목이 없습니다.")).closest(
+      ".sicost-toast",
+    ),
+  ).toBeInTheDocument();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(writes()).toHaveLength(0);
 });
@@ -885,7 +923,12 @@ it("rejects a blank card amount with focus but accepts explicit zero", async () 
   await userEvent.click(screen.getByTestId("financial-save"));
   await waitFor(() => expect(writes()).toHaveLength(1));
   expect(JSON.parse(String(writes()[0][1]?.body)).cards.add).toEqual([
-    { clientKey: "new-card-1", cardName: "시험 카드", last4: "1234", amount: "0" },
+    {
+      clientKey: "new-card-1",
+      cardName: "시험 카드",
+      last4: "1234",
+      amount: "0",
+    },
   ]);
 });
 it("adds an editable card row from the header and validates its fields at save", async () => {
@@ -928,9 +971,13 @@ it("adds an editable card row from the header and validates its fields at save",
     target: { value: "1234" },
   });
   await userEvent.click(add);
-  expect(screen.getByTestId("financial-card-new-card-2-card-name")).toHaveFocus();
+  expect(
+    screen.getByTestId("financial-card-new-card-2-card-name"),
+  ).toHaveFocus();
   await userEvent.click(screen.getByTestId("financial-card-new-card-2-state"));
-  expect(screen.queryByTestId("financial-cards-table-row-new-card-2")).toBeNull();
+  expect(
+    screen.queryByTestId("financial-cards-table-row-new-card-2"),
+  ).toBeNull();
   expect(name).toHaveValue("영업 4팀 카드");
   expect(last4).toHaveValue("1234");
   expect(
@@ -940,4 +987,116 @@ it("adds an editable card row from the header and validates its fields at save",
     screen.getByTestId("financial-transfers-table-row-total-transfers"),
   ).toHaveTextContent("0건");
   expect(writes()).toHaveLength(0);
+});
+it("card status shows carry and live balance, and sends manager, base and add only when changed", async () => {
+  data = financialEditorFixture({
+    cards: [
+      {
+        cardId: "K-01",
+        cardName: "영업 카드",
+        last4: "0001",
+        useYn: "Y",
+        manager: "홍길동",
+      },
+    ],
+    cardPayments: [
+      { cardId: "K-01", amount: "300", baseAmount: null, addAmount: "20" },
+    ],
+    cardBalances: [
+      {
+        cardId: "K-01",
+        baseAmount: "1000",
+        baseInherited: true,
+        carryAmount: "-100",
+        addAmount: "20",
+        payAmount: "300",
+        balanceAmount: "620",
+      },
+    ],
+  });
+  await ready();
+  await userEvent.click(screen.getByTestId("financial-tab-cash"));
+  expect(screen.getByTestId("financial-card-K-01-manager")).toHaveValue(
+    "홍길동",
+  );
+  expect(screen.getByTestId("financial-card-K-01-base")).toHaveValue("1000");
+  expect(screen.getByTestId("financial-card-K-01-carry").textContent).toMatch(
+    /[-−]0\.1/,
+  );
+  expect(screen.getByTestId("financial-card-K-01-balance").textContent).toMatch(
+    /0\.62/,
+  );
+  fireEvent.change(screen.getByTestId("financial-card-K-01-add"), {
+    target: { value: "120" },
+  });
+  // 1000 - 100 + 120 - 300 = 720
+  expect(screen.getByTestId("financial-card-K-01-balance").textContent).toMatch(
+    /0\.72/,
+  );
+  await userEvent.click(screen.getByTestId("financial-save"));
+  await waitFor(() => expect(writes()).toHaveLength(1));
+  expect(JSON.parse(String(writes()[0][1]?.body)).cards).toEqual({
+    add: [],
+    states: [],
+    payments: [{ cardId: "K-01", amount: "300", addAmount: "120" }],
+  });
+});
+it("card manager and base changes are sent as their own fields", async () => {
+  data = financialEditorFixture({
+    cards: [
+      {
+        cardId: "K-01",
+        cardName: "영업 카드",
+        last4: "0001",
+        useYn: "Y",
+        manager: null,
+      },
+    ],
+    cardPayments: [],
+    cardBalances: [
+      {
+        cardId: "K-01",
+        baseAmount: "0",
+        baseInherited: true,
+        carryAmount: "0",
+        addAmount: "0",
+        payAmount: "0",
+        balanceAmount: "0",
+      },
+    ],
+  });
+  await ready();
+  await userEvent.click(screen.getByTestId("financial-tab-cash"));
+  await userEvent.type(
+    screen.getByTestId("financial-card-K-01-manager"),
+    "김재무",
+  );
+  fireEvent.change(screen.getByTestId("financial-card-K-01-base"), {
+    target: { value: "500,000" },
+  });
+  expect(screen.getByTestId("financial-card-K-01-balance").textContent).toMatch(
+    /500/,
+  );
+  await userEvent.click(screen.getByTestId("financial-save"));
+  await waitFor(() => expect(writes()).toHaveLength(1));
+  expect(JSON.parse(String(writes()[0][1]?.body)).cards).toEqual({
+    add: [],
+    states: [],
+    managers: [{ cardId: "K-01", manager: "김재무" }],
+    payments: [{ cardId: "K-01", amount: "0", baseAmount: "500000" }],
+  });
+});
+it("card panel header opens the B13 card upload dialog for the selected month", async () => {
+  await ready();
+  await userEvent.click(screen.getByTestId("financial-tab-cash"));
+  const panel = screen.getByTestId("financial-cards-panel");
+  await userEvent.click(
+    within(panel).getByTestId("financial-card-upload-button"),
+  );
+  expect(
+    await screen.findByText("엑셀 업로드 · 법인카드 대금 B13"),
+  ).toBeInTheDocument();
+  expect(screen.getByTestId("card-upload-month")).toHaveTextContent(
+    `대상월 ${data.month}`,
+  );
 });

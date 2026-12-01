@@ -25711,6 +25711,459 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/B12ApplyRequest'
+  /api/excel/B13/template:
+    get:
+      operationId: getB13Template
+      summary: B13 법인카드 대금 입력 양식 다운로드
+      description: 로그인/실제 역할·데이터범위 제한은 후속. security=[]·기존 임시 관리자 CurrentUserProvider와 Clock(Asia/Seoul) 사용. 처리자/감사/자동값/미정의 필드는 400 UNKNOWN_FIELD; 임의 역할403/인증리다이렉트 없음. 기존 테이블/시퀀스/잠금/계산 서비스를 재사용하며 새 테이블·역할·정책을 추가하지 않는다.
+      security: []
+      x-related-requirements:
+      - REQ-966
+      - REQ-976
+      - REQ-981
+      - REQ-995
+      - REQ-996
+      - REQ-997
+      - REQ-999
+      - REQ-1002
+      - REQ-1003
+      - REQ-1005
+      - REQ-1018
+      - REQ-1080
+      - REQ-1096
+      - REQ-1106
+      - REQ-1112
+      - REQ-1113
+      parameters:
+      - name: month
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/YearMonth'
+      responses:
+        '200':
+          description: 실제 조회 결과 또는 commit 완료 결과
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+            Content-Disposition:
+              schema:
+                type: string
+              description: attachment; UTF-8 xlsx 파일명
+        '400':
+          description: 필수/범위/달력일/참조/소유월/중복ID/서버주체 위조 오류·한국어 field와 details.financial.violations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - VALIDATION_ERROR
+          - UNKNOWN_FIELD
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+        '404':
+          description: 대상 행 없음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - NOT_FOUND
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+        '409':
+          description: 마감/읽기전용/변경충돌·대상월/업무/최신값 안내
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - MONTH_CLOSED
+          - PERIOD_READ_ONLY
+          - STALE_WRITE
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+        '500':
+          description: 필수 저장/감사/다운로드 기록 실패·전체 롤백·SQL/스택 미노출
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - INTERNAL_ERROR
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+      x-query-validation:
+        allowed:
+        - month
+        unknown: 미등록 query/서버주체 주입은400 UNKNOWN_FIELD
+      x-business-rules:
+      - 2026-11-27 회의 수정 8번: UI-10 법인카드 대금 엑셀 일괄 업로드(B13). 한 행=등록된 카드 한 장의 선택월 값(카드 이름*/카드 관리자/끝 4자리*/기준액/추가금액/실제 결제 금액*). 카드는 카드 이름(앞뒤·연속 공백 무시)+끝 4자리로 찾고, 미등록·삭제된 카드·같은 카드 중복은 그 행 ERR. 카드 관리자·기준액·추가금액 빈칸은 지금 값 유지.
+      - 권한은 UI-10 UPLD(검사·반영)·DNLD(양식)이며 업로드는 ADMIN·FIN·민감 권한. 업로드 기록은 TB_SY_UPLD/TB_SY_UPLD_ERR(FORM_TYPE_CD=B13, SCRN_ID=UI-10, TRGT_YM=선택월)이고 문제 조회·내려받기·결과 조회는 /api/uploads/{id}/issues·issues.xlsx·result를 그대로 쓴다.
+      - 첫 시트 6열에 사용 중인 카드와 선택월 저장값을 미리 채우고, 입력안내 시트와 카드 목록 시트(카드 이름·카드 관리자·끝 4자리·상태)를 둔다. 파일 생성 뒤 DNLD 접근기록(UI-10, 법인카드_등록양식) commit 후 전송.
+      x-side-effects:
+      - 파일 생성 → ExcelExportService DNLD 접근기록(UI-10, 법인카드_등록양식) commit → 전송. 업무 데이터 불변.
+      x-required-tests:
+      - 'happy: B13 양식 요청 -> 200 XLSX·첫 시트 6열·사용 중 카드 미리 채움·카드 목록 시트'
+      - 'validation: 잘못된 month/허용외 query -> 400'
+      x-request-body-not-applicable: GET은 명시 query/path만 사용·본문 없음.
+  /api/excel/B13/validate:
+    post:
+      operationId: createB13Validation
+      summary: B13 법인카드 대금 업로드 검사
+      description: 로그인/실제 역할·데이터범위 제한은 후속. security=[]·기존 임시 관리자 CurrentUserProvider와 Clock(Asia/Seoul) 사용. 처리자/감사/자동값/미정의 필드는 400 UNKNOWN_FIELD; 임의 역할403/인증리다이렉트 없음. 기존 테이블/시퀀스/잠금/계산 서비스를 재사용하며 새 테이블·역할·정책을 추가하지 않는다.
+      security: []
+      x-related-requirements:
+      - REQ-966
+      - REQ-973
+      - REQ-981
+      - REQ-995
+      - REQ-996
+      - REQ-997
+      - REQ-999
+      - REQ-1002
+      - REQ-1003
+      - REQ-1005
+      - REQ-1014
+      - REQ-1015
+      - REQ-1016
+      - REQ-1080
+      - REQ-1081
+      - REQ-1082
+      - REQ-1083
+      - REQ-1084
+      - REQ-1086
+      - REQ-1092
+      - REQ-1096
+      - REQ-1106
+      - REQ-1124
+      - REQ-1125
+      - REQ-1126
+      - REQ-1127
+      - REQ-1128
+      - REQ-1129
+      - REQ-1130
+      - REQ-1131
+      parameters: []
+      responses:
+        '200':
+          description: 실제 조회 결과 또는 commit 완료 결과
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/ApiResponse'
+                - type: object
+                  required:
+                  - data
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/B13UploadResult'
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+        '400':
+          description: 필수/범위/달력일/참조/소유월/중복ID/서버주체 위조 오류·한국어 field와 details.financial.violations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - VALIDATION_ERROR
+          - UNKNOWN_FIELD
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+        '404':
+          description: 대상 행 없음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - NOT_FOUND
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+        '409':
+          description: 마감/읽기전용/변경충돌·대상월/업무/최신값 안내
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - MONTH_CLOSED
+          - PERIOD_READ_ONLY
+          - STALE_WRITE
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+        '500':
+          description: 필수 저장/감사/다운로드 기록 실패·전체 롤백·SQL/스택 미노출
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - INTERNAL_ERROR
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+        '413':
+          description: 10485760바이트/5000데이터행 초과
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - FILE_TOO_LARGE
+          - TOO_MANY_ROWS
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+        '415':
+          description: 실 OOXML xlsx 아님
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - UNSUPPORTED_FILE_TYPE
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+      x-query-validation:
+        allowed: []
+        unknown: 미등록 query/서버주체 주입은400 UNKNOWN_FIELD
+      x-business-rules:
+      - 2026-11-27 회의 수정 8번: UI-10 법인카드 대금 엑셀 일괄 업로드(B13). 한 행=등록된 카드 한 장의 선택월 값(카드 이름*/카드 관리자/끝 4자리*/기준액/추가금액/실제 결제 금액*). 카드는 카드 이름(앞뒤·연속 공백 무시)+끝 4자리로 찾고, 미등록·삭제된 카드·같은 카드 중복은 그 행 ERR. 카드 관리자·기준액·추가금액 빈칸은 지금 값 유지.
+      - 권한은 UI-10 UPLD(검사·반영)·DNLD(양식)이며 업로드는 ADMIN·FIN·민감 권한. 업로드 기록은 TB_SY_UPLD/TB_SY_UPLD_ERR(FORM_TYPE_CD=B13, SCRN_ID=UI-10, TRGT_YM=선택월)이고 문제 조회·내려받기·결과 조회는 /api/uploads/{id}/issues·issues.xlsx·result를 그대로 쓴다.
+      - 선택월 편집 가능(마감·지난 연도·미래·운영 시작 이전 409) 검사. 검사만으로 카드·결제 변경 0. CHECKED·ERR/WARN/정상 수·카드수·그대로수·검증 revision(재무항목 선택월 revision) 반환. ERR 1이상 canApply=false.
+      x-side-effects:
+      - TB_SY_UPLD B13/UI-10/선택월 CHECKED와 문제·문맥만 원자 등록. 업무 쓰기 0.
+      x-required-tests:
+      - 'happy: 등록 카드 파일 검사 -> 200 CHECKED·카드수/그대로수·canApply=true'
+      - 'business: 미등록 카드/삭제 카드/끝 4자리 불일치/같은 카드 중복/결제 금액 빈칸·음수 -> 그 행 ERR·canApply=false'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/B13ValidateRequest'
+  /api/excel/B13/apply:
+    post:
+      operationId: saveB13Apply
+      summary: B13 법인카드 대금 업로드 반영
+      description: 로그인/실제 역할·데이터범위 제한은 후속. security=[]·기존 임시 관리자 CurrentUserProvider와 Clock(Asia/Seoul) 사용. 처리자/감사/자동값/미정의 필드는 400 UNKNOWN_FIELD; 임의 역할403/인증리다이렉트 없음. 기존 테이블/시퀀스/잠금/계산 서비스를 재사용하며 새 테이블·역할·정책을 추가하지 않는다.
+      security: []
+      x-related-requirements:
+      - REQ-966
+      - REQ-981
+      - REQ-995
+      - REQ-996
+      - REQ-997
+      - REQ-999
+      - REQ-1002
+      - REQ-1003
+      - REQ-1005
+      - REQ-1019
+      - REQ-1020
+      - REQ-1081
+      - REQ-1084
+      - REQ-1086
+      - REQ-1087
+      - REQ-1088
+      - REQ-1089
+      - REQ-1090
+      - REQ-1091
+      - REQ-1092
+      - REQ-1096
+      - REQ-1097
+      - REQ-1100
+      - REQ-1101
+      - REQ-1102
+      - REQ-1103
+      - REQ-1106
+      - REQ-1107
+      - REQ-1108
+      - REQ-1110
+      - REQ-1124
+      - REQ-1125
+      - REQ-1126
+      - REQ-1127
+      - REQ-1128
+      - REQ-1129
+      - REQ-1130
+      - REQ-1131
+      parameters: []
+      responses:
+        '200':
+          description: 실제 조회 결과 또는 commit 완료 결과
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/ApiResponse'
+                - type: object
+                  required:
+                  - data
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/B13UploadResult'
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+        '400':
+          description: 필수/범위/달력일/참조/소유월/중복ID/서버주체 위조 오류·한국어 field와 details.financial.violations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - VALIDATION_ERROR
+          - UNKNOWN_FIELD
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+        '404':
+          description: 대상 행 없음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - NOT_FOUND
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+        '409':
+          description: 마감/읽기전용/변경충돌·대상월/업무/최신값 안내
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - MONTH_CLOSED
+          - PERIOD_READ_ONLY
+          - STALE_WRITE
+          - UPLOAD_CONTEXT_MISMATCH
+          - ID_EXHAUSTED
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+        '500':
+          description: 필수 저장/감사/다운로드 기록 실패·전체 롤백·SQL/스택 미노출
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - INTERNAL_ERROR
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+        '413':
+          description: 10485760바이트/5000데이터행 초과
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - FILE_TOO_LARGE
+          - TOO_MANY_ROWS
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+        '415':
+          description: 실 OOXML xlsx 아님
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - UNSUPPORTED_FILE_TYPE
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+        '422':
+          description: 현재DB 재검사 ERR·업무변경0·동일ID 최신 문제/요약 CHECKED. details.financial.upload 반환
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          x-error-codes:
+          - UPLOAD_VALIDATION_FAILED
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+              description: 오류 requestId와 같은 추적값
+      x-query-validation:
+        allowed: []
+        unknown: 미등록 query/서버주체 주입은400 UNKNOWN_FIELD
+      x-business-rules:
+      - 2026-11-27 회의 수정 8번: UI-10 법인카드 대금 엑셀 일괄 업로드(B13). 한 행=등록된 카드 한 장의 선택월 값(카드 이름*/카드 관리자/끝 4자리*/기준액/추가금액/실제 결제 금액*). 카드는 카드 이름(앞뒤·연속 공백 무시)+끝 4자리로 찾고, 미등록·삭제된 카드·같은 카드 중복은 그 행 ERR. 카드 관리자·기준액·추가금액 빈칸은 지금 값 유지.
+      - 권한은 UI-10 UPLD(검사·반영)·DNLD(양식)이며 업로드는 ADMIN·FIN·민감 권한. 업로드 기록은 TB_SY_UPLD/TB_SY_UPLD_ERR(FORM_TYPE_CD=B13, SCRN_ID=UI-10, TRGT_YM=선택월)이고 문제 조회·내려받기·결과 조회는 /api/uploads/{id}/issues·issues.xlsx·result를 그대로 쓴다.
+      - 같은 File/uploadId·처리자·선택월 문맥 검사(불일치 409 UPLOAD_CONTEXT_MISMATCH), APPLIED면 최초 결과 반환. 현재 카드 목록으로 재검사해 ERR면 같은 ID 문제·요약만 갱신하고 422 REVALIDATION_FAILED.
+      - 반영은 PUT /api/financial-items와 같은 저장 함수(FinancialWriteService)로 cards.payments(amount·baseAmount·addAmount)·cards.managers를 저장한다. expectedRevision=검증 revision이며 그 뒤 재무항목이 바뀌었으면 409 STALE_WRITE. 같은 트랜잭션에서 업로드를 APPLIED로 표시하고 변경여부를 남긴다.
+      x-side-effects:
+      - 화면 저장과 같은 카드 결제·카드 관리자 저장·변경 이력·카드 합계(TB_FI_CARD_MON) 재계산과 업로드 APPLIED 표시를 한 트랜잭션으로 commit.
+      x-required-tests:
+      - 'happy: CHECKED 최신 revision 반영 -> 200 APPLIED·파일 카드만 결제/기준액/추가금액/관리자 변경·파일에 없는 카드 불변'
+      - 'business: 검사 뒤 재무항목 변경 -> 409 STALE_WRITE·업무 불변; 반영 전 카드 삭제 -> 422 REVALIDATION_FAILED'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/B13ApplyRequest'
   /api/excel/B6/template:
     get:
       operationId: getB6Template
@@ -50747,6 +51200,8 @@ components:
           - UPLD_DONE
           - AI_DONE
           - QUOTE_REJ
+          - INVC_MISS
+          - RCPT_MISS
         content:
           type: string
           maxLength: 300
@@ -55682,6 +56137,12 @@ components:
           enum:
           - Y
           - N
+        manager:
+          type:
+          - string
+          - 'null'
+          maxLength: 50
+          description: 카드 관리자(소지자) 이름. 직접 입력·비워 둘 수 있음
         audit:
           $ref: '#/components/schemas/FinancialAudit'
       required:
@@ -55689,6 +56150,7 @@ components:
       - cardName
       - last4
       - useYn
+      - manager
       - audit
     FinancialCardPayment:
       type: object
@@ -55702,13 +56164,55 @@ components:
           maxLength: 20
         amount:
           $ref: '#/components/schemas/FinancialWon'
+        baseAmount:
+          anyOf:
+          - $ref: '#/components/schemas/FinancialWon'
+          - type: 'null'
+          description: 이 달에 저장한 기준액. null이면 이전 달 값을 이어받음(cardBalances.baseAmount가 적용값)
+        addAmount:
+          anyOf:
+          - $ref: '#/components/schemas/FinancialWon'
+          - type: 'null'
+          description: 이 달 추가금액. null은 0
         audit:
           $ref: '#/components/schemas/FinancialAudit'
       required:
       - month
       - cardId
       - amount
+      - baseAmount
+      - addAmount
       - audit
+    FinancialCardBalance:
+      type: object
+      additionalProperties: false
+      properties:
+        cardId:
+          type: string
+          minLength: 1
+          maxLength: 20
+        baseAmount:
+          $ref: '#/components/schemas/FinancialWon'
+        baseInherited:
+          type: boolean
+          description: 이 달에 저장한 기준액이 없어 이전 달 값을 이어받았는지
+        carryAmount:
+          $ref: '#/components/schemas/FinancialSignedWon'
+        addAmount:
+          $ref: '#/components/schemas/FinancialWon'
+        payAmount:
+          $ref: '#/components/schemas/FinancialWon'
+        balanceAmount:
+          $ref: '#/components/schemas/FinancialSignedWon'
+      required:
+      - cardId
+      - baseAmount
+      - baseInherited
+      - carryAmount
+      - addAmount
+      - payAmount
+      - balanceAmount
+      description: 카드별 월 현황. 기준액=그 달 이전 가장 최근 저장값(없으면 0), 이월금액=지난달 잔액(1월 0·마이너스도 이월), 잔액=기준액+이월금액+추가금액-실제 결제 금액. 이월·잔액은 저장하지 않고 계산.
     FinancialCardMonth:
       type: object
       additionalProperties: false
@@ -56087,6 +56591,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FinancialCardPayment'
+        cardBalances:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinancialCardBalance'
         cardMonth:
           $ref: '#/components/schemas/FinancialCardMonth'
         transfers:
@@ -56134,6 +56642,7 @@ components:
       - automaticDrafts
       - cards
       - cardPayments
+      - cardBalances
       - cardMonth
       - transfers
       - loans
@@ -56430,6 +56939,19 @@ components:
                 pattern: ^[0-9]{4}$
               amount:
                 $ref: '#/components/schemas/FinancialWon'
+              manager:
+                type:
+                - string
+                - 'null'
+                maxLength: 50
+              baseAmount:
+                anyOf:
+                - $ref: '#/components/schemas/FinancialWon'
+                - type: 'null'
+              addAmount:
+                anyOf:
+                - $ref: '#/components/schemas/FinancialWon'
+                - type: 'null'
             required:
             - clientKey
             - cardName
@@ -56464,9 +56986,38 @@ components:
                 maxLength: 20
               amount:
                 $ref: '#/components/schemas/FinancialWon'
+              baseAmount:
+                anyOf:
+                - $ref: '#/components/schemas/FinancialWon'
+                - type: 'null'
+                description: 이 달부터 쓰는 기준액. null·빈칸은 이 달 저장값을 지우고 이전 달 값을 이어받음. 빠지면 그대로
+              addAmount:
+                anyOf:
+                - $ref: '#/components/schemas/FinancialWon'
+                - type: 'null'
+                description: 이 달 추가금액. null·빈칸은 비움(0). 빠지면 그대로
             required:
             - cardId
             - amount
+        managers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              cardId:
+                type: string
+                minLength: 1
+                maxLength: 20
+              manager:
+                type:
+                - string
+                - 'null'
+                maxLength: 50
+            required:
+            - cardId
+            - manager
+          description: 카드 관리자 이름 변경. null·빈칸은 비움
         cashOverride:
           type: object
           additionalProperties: false
@@ -56939,6 +57490,113 @@ components:
       - uploadId
       - expectedRevision
       description: 동일 File/uploadId 재전송. 교체 예정 N줄/수동 K줄 유지 확인 후 제출. 원본은 보관하지 않음.
+    B13UploadResult:
+      type: object
+      additionalProperties: false
+      properties:
+        uploadId:
+          $ref: '#/components/schemas/FinancialUploadId'
+        formType:
+          type: string
+          const: B13
+        screenId:
+          type: string
+          const: UI-10
+        month:
+          $ref: '#/components/schemas/YearMonth'
+        status:
+          type: string
+          enum:
+          - CHECKED
+          - APPLIED
+        summary:
+          type: object
+          additionalProperties: false
+          properties:
+            totalRows:
+              type: integer
+              minimum: 0
+            successRows:
+              type: integer
+              minimum: 0
+            warningRows:
+              type: integer
+              minimum: 0
+            errorRows:
+              type: integer
+              minimum: 0
+            cardCount:
+              type: integer
+              minimum: 0
+              description: 파일로 바뀔 카드 수
+            untouchedCount:
+              type: integer
+              minimum: 0
+              description: 파일에 없어 그대로 두는 사용 중 카드 수
+          required:
+          - totalRows
+          - successRows
+          - warningRows
+          - errorRows
+          - cardCount
+          - untouchedCount
+        canApply:
+          type: boolean
+        expectedRevision:
+          $ref: '#/components/schemas/Revision'
+        changed:
+          type: boolean
+        appliedAt:
+          type:
+          - string
+          - 'null'
+        issues:
+          $ref: '#/components/schemas/UploadIssuesPage'
+      required:
+      - uploadId
+      - formType
+      - screenId
+      - month
+      - status
+      - summary
+      - canApply
+      - expectedRevision
+      - changed
+      - appliedAt
+      - issues
+      description: B13 법인카드 대금 업로드 결과. expectedRevision은 검사 때 재무항목 선택월 revision이며 반영 때 그대로 보낸다. CHECKED changed=false.
+    B13ValidateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        file:
+          type: string
+          format: binary
+        month:
+          $ref: '#/components/schemas/YearMonth'
+      required:
+      - file
+      - month
+      description: xlsx 실제 OOXML·10485760바이트 이하·첫시트 데이터1~5000행·완전빈행제외/숨김포함. B13 법인카드 대금. 서버주체 지정 금지.
+    B13ApplyRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        file:
+          type: string
+          format: binary
+        month:
+          $ref: '#/components/schemas/YearMonth'
+        uploadId:
+          $ref: '#/components/schemas/FinancialUploadId'
+        expectedRevision:
+          $ref: '#/components/schemas/Revision'
+      required:
+      - file
+      - month
+      - uploadId
+      - expectedRevision
+      description: 동일 File/uploadId 재전송. 파일 카드만 바뀌고 파일에 없는 카드는 그대로임을 확인 후 제출. 원본은 보관하지 않음.
     FinancialErrorContext:
       type: object
       additionalProperties: false

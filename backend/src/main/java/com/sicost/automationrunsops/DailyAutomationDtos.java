@@ -24,6 +24,8 @@ public final class DailyAutomationDtos {
                              String state,String projectState,BigDecimal mm,BigDecimal price) {}
     public record Pointer(String id,BigDecimal mm,BigDecimal price,LocalDateTime at) {}
     public record ProjectEnd(String id,int serial,String before,LocalDate date,LocalDateTime at) {}
+    /** INVC_MISS / RCPT_MISS target: amount is supply (invoice) or unpaid (receipt). */
+    public record BillNotice(String id,String projectName,LocalDate billingDate,LocalDate dueDate,BigDecimal amount) {}
     public record Notification(String id,String userId,String type,String content,String screenId,String linkKey,
                                String method,String read,LocalDateTime readAt,LocalDateTime notifiedAt,
                                String regUserId,LocalDateTime registeredAt,String modUserId,LocalDateTime modifiedAt) {}

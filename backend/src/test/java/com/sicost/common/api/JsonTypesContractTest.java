@@ -27,7 +27,7 @@ class JsonTypesContractTest {
     @Test void allExcelMultipartLimitsUseTheSameSafeErrorEnvelopeAndRequestId() {
         for (String path : new String[]{"/api/excel/B7/validate","/api/excel/B7/apply","/api/excel/B8/validate","/api/excel/B8/apply",
                 "/api/excel/B9/validate","/api/excel/B9/apply","/api/excel/B6/validate","/api/excel/B6/apply",
-                "/api/excel/B12/validate","/api/excel/B12/apply"}) {
+                "/api/excel/B12/validate","/api/excel/B12/apply","/api/excel/B13/validate","/api/excel/B13/apply"}) {
             var request = new org.springframework.mock.web.MockHttpServletRequest("POST",path);
             request.setAttribute(RequestIdFilter.ATTRIBUTE,"upload-request");
             var response = new ApiExceptionHandler().uploadSize(new org.springframework.web.multipart.MaxUploadSizeExceededException(10485760),request);

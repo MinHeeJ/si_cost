@@ -12,6 +12,7 @@ public interface FinancialMapper {
     String code(@Param("group") String group,@Param("code") String code);
     String nextId(@Param("kind") Kind kind);
     String greatestCardNumber();
+    List<String> cardHistory(@Param("month") String month);
     int insert(Mutation mutation);
     int update(Mutation mutation);
     int delete(Mutation mutation);

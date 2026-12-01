@@ -57,5 +57,30 @@ public class DailyAutomationNotifications {
             return null;
         });
     }
+    public List<String> invoiceMissingKeys(LocalDate date) { return mapper.invoiceMissingIds(date); }
+    public void invoiceMissing(String id,LocalDate date) {
+        billNotice(id,()->mapper.invoiceMissing(id,date),row->new Event(NotificationEventKeys.invoiceMissing(id,row.billingDate()),"INVC_MISS",
+            "세금계산서 미발행: "+name(row.projectName())+" · "+id+" · 청구일 "+row.billingDate()+" · 공급가 "+won(row.amount()),new Link("UI-13",id),null));
+    }
+    public List<String> receiptMissingKeys(LocalDate date) { return mapper.receiptMissingIds(date); }
+    public void receiptMissing(String id,LocalDate date) {
+        billNotice(id,()->mapper.receiptMissing(id,date),row->new Event(NotificationEventKeys.receiptMissing(id,row.dueDate()),"RCPT_MISS",
+            "입금 미확인: "+name(row.projectName())+" · "+id+" · 입금 예정일 "+row.dueDate()+" · 미수 "+won(row.amount()),new Link("UI-13",id),null));
+    }
+    /** Re-reads the bill under its write lock so an invoice number or receipt saved meanwhile cancels the notice. */
+    private void billNotice(String id,java.util.function.Supplier<BillNotice> current,java.util.function.Function<BillNotice,Event> event) {
+        repository.item(List.of("BILL:"+id),()->{
+            BillNotice row=current.get();if(row==null)return null;
+            var selected=NotificationRecipients.finance(recipients.eligibleRoles());
+            if(selected.isEmpty())throw new com.sicost.common.api.ApiException(409,"RECIPIENT_UNASSIGNED","알림 수신자 미지정");
+            publisher.publish(event.apply(row),selected);
+            return null;
+        });
+    }
+    private static String name(String value) {
+        if(value==null)return "–";
+        return value.codePointCount(0,value.length())<=60?value:value.substring(0,value.offsetByCodePoints(0,59))+"…";
+    }
+    private static String won(BigDecimal value) { return String.format("%,d원",value.longValue()); }
     public void cleanup(LocalDate date) { repository.cleanup(date); }
 }

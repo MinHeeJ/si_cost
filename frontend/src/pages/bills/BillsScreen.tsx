@@ -450,6 +450,29 @@ function BillsContent({
       sortable: true,
       render: (b) => b.billingDate,
     },
+    {
+      // 2026-11-27 회의 2번: 미리 등록한 청구의 세금계산서 발행 여부를 목록에서 바로 본다.
+      id: "taxInvoice",
+      label: "세금계산서",
+      render: (b) =>
+        b.cancelled ? (
+          "–"
+        ) : b.taxInvoiceNo?.trim() ? (
+          b.taxInvoiceNo
+        ) : (
+          <span
+            className={`bill-badge sicost-tone-${b.billingDate < period.currentDate ? "bad" : "lock"}`}
+            data-testid={`bill-invoice-missing-${b.id.toLowerCase()}`}
+            title={
+              b.billingDate < period.currentDate
+                ? "청구일이 지났는데 세금계산서 번호가 없습니다. 발행했다면 수정에서 번호를 입력해 주세요."
+                : "청구일 전입니다. 세금계산서를 발행하면 수정에서 번호를 입력해 주세요."
+            }
+          >
+            미발행
+          </span>
+        ),
+    },
     ...(
       [
         "supplyAmount",
@@ -679,7 +702,7 @@ function BillsContent({
                 aria-selected={tab === "checks"}
                 onClick={() => setTab("checks")}
               >
-                청구 누락 점검 ({checkCount ?? "–"})
+                청구 누락 점검
               </button>
               <button
                 type="button"
@@ -800,7 +823,7 @@ function BillsContent({
             />
           </div>
           <label className="sicost-field">
-            계산서 번호
+            세금계산서
             <select
               data-testid="bill-missing-invoice-filter"
               value={query.missingInvoiceNo ? "true" : ""}
@@ -811,7 +834,7 @@ function BillsContent({
               }
             >
               <option value="">전체</option>
-              <option value="true">번호누락만</option>
+              <option value="true">미발행만</option>
             </select>
           </label>
           <div className="sicost-field bill-project-filter">
@@ -1021,6 +1044,13 @@ function BillsContent({
                 {billMoney(b.unpaidAmount, unit)} {unit}
               </p>
               <BillStatus bill={b} />
+              {!b.cancelled && !b.taxInvoiceNo?.trim() && (
+                <span
+                  className={`bill-badge sicost-tone-${b.billingDate < period.currentDate ? "bad" : "lock"}`}
+                >
+                  세금계산서 미발행
+                </span>
+              )}
             </article>
           ))}
           <p>일괄 입금·다운로드는 PC에서 이용해 주세요.</p>

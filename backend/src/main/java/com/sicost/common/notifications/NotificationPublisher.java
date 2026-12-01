@@ -88,7 +88,7 @@ public class NotificationPublisher {
             value == null ? null : value.toString(), null)));
     }
     private static void validate(Event event) {
-        if (event == null || event.type() == null || !Set.of("DUN", "WTHDR", "CASH_SHORT", "UPLD_DONE", "AI_DONE", "QUOTE_REJ").contains(event.type())) throw InputValidator.invalid("notificationType");
+        if (event == null || event.type() == null || !Set.of("DUN", "WTHDR", "CASH_SHORT", "UPLD_DONE", "AI_DONE", "QUOTE_REJ", "INVC_MISS", "RCPT_MISS").contains(event.type())) throw InputValidator.invalid("notificationType");
         InputValidator.text(event.key(), 160, "eventKey");
         InputValidator.text(event.content(), 300, "content");
         if (event.key().contains("\n") || event.key().contains("\r")) throw InputValidator.invalid("eventKey");

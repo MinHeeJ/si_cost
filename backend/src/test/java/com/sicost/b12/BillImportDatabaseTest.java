@@ -62,15 +62,15 @@ class BillImportDatabaseTest {
     @AfterEach void close() {if(context!=null)context.close();}
 
     MockMultipartFile workbook(List<Map<String,String>> rows) throws Exception {return BillImportContractTest.workbook(rows);}
-    Map<String,String> bill(String customer,String month,String date,String supply,String... extra) {
-        return BillImportContractTest.bill(customer,"업로드 시험 "+suffix,month,date,supply,extra);
+    Map<String,String> bill(String month,String date,String supply,String... extra) {
+        return BillImportContractTest.bill("업로드 시험 "+suffix,month,date,supply,extra);
     }
     List<Map<String,Object>> bills() {return sql.queryForList("SELECT * FROM tb_bl_bill WHERE proj_id=? ORDER BY bill_id","B12P"+suffix);}
 
     @Test void validateWritesOnlyUploadRecordsThenApplyStoresBillsReceiptsCacheAuditAndResult() throws Exception {
         var file=workbook(List.of(
-            bill("고객A"+suffix,"2080-06","2080-06-30","1000000","입금일","2080-07-10","비고","6월분 PO-1"),
-            bill("청구처B"+suffix,"2080-05","2080-05-31","500","입금 예정일","2080-07-31")));
+            bill("2080-06","2080-06-30","1000000","입금일","2080-07-10","비고","6월분 PO-1"),
+            bill("2080-05","2080-05-31","500","입금 예정일","2080-07-31","청구처","청구처B"+suffix)));
         var checked=service.validate(file,2080);
         assertThat(checked.canApply()).isTrue();assertThat(bills()).isEmpty();
         assertThat(sql.queryForObject("SELECT form_type_cd||'/'||scrn_id||'/'||upld_stat_cd FROM tb_sy_upld WHERE upld_id=?",String.class,checked.uploadId())).isEqualTo("B12/UI-13/CHECKED");
@@ -103,7 +103,7 @@ class BillImportDatabaseTest {
     }
 
     @Test void monthClosedAfterCheckFailsApplyWithoutBusinessWrites() throws Exception {
-        var file=workbook(List.of(bill("고객A"+suffix,"2080-06","2080-06-30","100")));
+        var file=workbook(List.of(bill("2080-06","2080-06-30","100")));
         var checked=service.validate(file,2080);assertThat(checked.canApply()).isTrue();
         sql.update("INSERT INTO tb_cl_close(close_ym,close_stat_cd,reg_user_id) VALUES ('208006','CLOSE','admin')");
         assertThatThrownBy(()->service.apply(file,checked.uploadId(),2080)).isInstanceOf(ApiException.class)

@@ -30,8 +30,21 @@ export type FinancialEditor = CorporateTaxContext & {
   adjustments: StoredRow[];
   transfers: StoredRow[];
   loans: StoredRow[];
-  cards: { cardId: string; cardName: string; last4: string; useYn: string }[];
-  cardPayments: { cardId: string; amount: string }[];
+  cards: {
+    cardId: string;
+    cardName: string;
+    last4: string;
+    useYn: string;
+    manager: string | null;
+  }[];
+  cardPayments: {
+    cardId: string;
+    amount: string;
+    baseAmount: string | null;
+    addAmount: string | null;
+  }[];
+  /** 카드별 월 현황: 기준액(적용값)·이월금액·추가금액·실제 결제 금액·잔액. 이월·잔액은 서버 계산값. */
+  cardBalances: CardBalance[];
   cardMonth: {
     cardSumAmount: string;
     cashAmount: string;
@@ -43,6 +56,15 @@ export type FinancialEditor = CorporateTaxContext & {
   firstEditableMonth: string | null;
   allocation: CorporateTaxAllocation;
   contributions: FinancialContributions;
+};
+export type CardBalance = {
+  cardId: string;
+  baseAmount: string;
+  baseInherited: boolean;
+  carryAmount: string;
+  addAmount: string;
+  payAmount: string;
+  balanceAmount: string;
 };
 export type FinancialCommit = {
   changed: boolean;

@@ -7,7 +7,12 @@ import { SharedScreenFrame } from "../shared/FollowUpScreen";
 import { SegmentedTabList } from "../../shared/SegmentedTabs";
 import { PeriodSelector } from "../shared/PeriodSelector";
 import { getSharedCodes } from "../shared/sharedApi";
-import { ErrorBanner, FeedbackNotice, StatusBadge, FloatingToast } from "../../shared/Feedback";
+import {
+  ErrorBanner,
+  FeedbackNotice,
+  StatusBadge,
+  FloatingToast,
+} from "../../shared/Feedback";
 import { ApiError } from "../../shared/api";
 import { usePermission } from "../../shared/permission/PermissionBoundary";
 
@@ -17,6 +22,7 @@ import { FinancialHistoryPanel } from "../apiops/FinancialHistoryPanel";
 import { TaxPaymentDialog } from "../corporatetaxesops/TaxPaymentDialog";
 import { FinancialTaxPanel, taxExplanation } from "./FinancialTaxPanel";
 import { FinancialCardsPanel } from "./FinancialCardsPanel";
+import { CardPaymentUploadDialog } from "../b13/CardPaymentUploadDialog";
 import type { CorporateTaxPayment } from "../corporatetaxesops/corporateTaxApi";
 import { FinancialRowsPanel } from "./FinancialRowsPanel";
 import { FinancialAmount, type FinancialUnit } from "./FinancialAmount";
@@ -127,12 +133,15 @@ export function FinancialItemsEditor({
       await onAmountUnitChange(value);
     } catch (error) {
       setUnitError(
-        error instanceof Error ? error.message : "금액 단위를 저장하지 못했습니다.",
+        error instanceof Error
+          ? error.message
+          : "금액 단위를 저장하지 못했습니다.",
       );
     }
   };
   const [uploadOpen, setUploadOpen] = useState(false),
     [uploadOpening, setUploadOpening] = useState(false);
+  const [cardUploadOpen, setCardUploadOpen] = useState(false);
   const [payment, setPayment] = useState<CorporateTaxPayment>();
   const [confirmation, setConfirmation] = useState<{
     title: string;
@@ -881,7 +890,9 @@ export function FinancialItemsEditor({
             aria-label="표시 단위"
             value={unit}
             disabled={amountUnitPending}
-            onChange={(event) => void changeUnit(event.target.value as FinancialUnit)}
+            onChange={(event) =>
+              void changeUnit(event.target.value as FinancialUnit)
+            }
           >
             <option>원</option>
             <option>천원</option>
@@ -907,22 +918,39 @@ export function FinancialItemsEditor({
           >
             저장됐지만 다시 불러오지 못했습니다. 재저장하지 말고 조회해 주세요.
           </FeedbackNotice>
-        ) : state.error != null && (
-          <ErrorBanner
-            title={state.violations.length ? "입력 항목 확인" : "재무항목 처리 실패"}
-            message={state.error instanceof Error ? state.error.message : "요청을 처리하지 못했습니다."}
-            requestId={state.error instanceof ApiError ? state.error.body.requestId : undefined}
-            onDismiss={() => state.setError(undefined)}
-            focusOnShow
-          />
+        ) : (
+          state.error != null && (
+            <ErrorBanner
+              title={
+                state.violations.length
+                  ? "입력 항목 확인"
+                  : "재무항목 처리 실패"
+              }
+              message={
+                state.error instanceof Error
+                  ? state.error.message
+                  : "요청을 처리하지 못했습니다."
+              }
+              requestId={
+                state.error instanceof ApiError
+                  ? state.error.body.requestId
+                  : undefined
+              }
+              onDismiss={() => state.setError(undefined)}
+              focusOnShow
+            />
+          )
         )}
         {state.violations.length > 0 && (
           <FeedbackNotice tone="warn" title="확인할 항목">
             <ul>
               {state.violations.map((v, index) => (
                 <li key={index}>
-                  {v.tab === "CARD_TRANSFER_LOAN" ? "카드·이체·대여금" : "판관비·법인세·조정"}
-                  {" · "}{v.rowId} · {v.field}: {v.message}
+                  {v.tab === "CARD_TRANSFER_LOAN"
+                    ? "카드·이체·대여금"
+                    : "판관비·법인세·조정"}
+                  {" · "}
+                  {v.rowId} · {v.field}: {v.message}
                 </li>
               ))}
             </ul>
@@ -935,9 +963,12 @@ export function FinancialItemsEditor({
           />
         )}
       </div>
-      {state.message && !state.error && !state.pending && !state.refreshFailed && (
-        <FloatingToast key={state.messageSequence} message={state.message} />
-      )}
+      {state.message &&
+        !state.error &&
+        !state.pending &&
+        !state.refreshFailed && (
+          <FloatingToast key={state.messageSequence} message={state.message} />
+        )}
       {state.previewing && (
         <p role="status" data-testid="financial-preview-pending">
           서버에서 초안을 계산하고 있습니다.
@@ -975,11 +1006,46 @@ export function FinancialItemsEditor({
           month={editor.month}
           draft={draft}
           cardMonth={state.calculated?.cardMonth ?? editor.cardMonth}
+          balances={editor.cardBalances}
           unit={unit}
           disabled={disabled}
           readOnly={!canUpdate || !editor.editable}
           setDraft={state.setDraft}
           violations={state.violations}
+          uploadAction={
+            canUpdate &&
+            editor.editable && (
+              <>
+                <button
+                  type="button"
+                  data-testid="financial-card-upload-button"
+                  disabled={disabled || uploadOpening}
+                  onClick={async () => {
+                    if (uploadOpening) return;
+                    setUploadOpening(true);
+                    try {
+                      if (await guard.ask("법인카드 엑셀 업로드 시작", true))
+                        setCardUploadOpen(true);
+                    } finally {
+                      setUploadOpening(false);
+                    }
+                  }}
+                >
+                  엑셀 업로드
+                </button>
+                {cardUploadOpen && (
+                  <CardPaymentUploadDialog
+                    month={editor.month}
+                    readOnly={disabled}
+                    onClose={() => setCardUploadOpen(false)}
+                    onApplied={async () => {
+                      await refresh();
+                    }}
+                  />
+                )}
+              </>
+            )
+          }
         />
         {panel("transfers")}
         {panel("loans")}

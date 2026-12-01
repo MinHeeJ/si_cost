@@ -21,6 +21,13 @@ class NotificationEventKeysTest {
     @Test void nonPositiveOrFractionalWithdrawalStandardsDoNotCreateEvents() {
         for(String days:new String[]{"0","-1","1.5"})assertThatThrownBy(()->NotificationEventKeys.withdrawal("A-0001",LocalDate.of(2026,7,31),new BigDecimal(days))).isInstanceOf(ApiException.class);
     }
+    @Test void financeBillNoticesAreOncePerBillAndScheduledDate() {
+        assertThat(NotificationEventKeys.invoiceMissing("B-202612-001",LocalDate.of(2026,12,5))).isEqualTo("INVC:B-202612-001:2026-12-05");
+        assertThat(NotificationEventKeys.receiptMissing("B-202612-001",LocalDate.of(2027,1,25))).isEqualTo("RCPT:B-202612-001:2027-01-25");
+        assertThat(NotificationEventKeys.invoiceMissing("B-202612-001",LocalDate.of(2026,12,6))).isNotEqualTo(NotificationEventKeys.invoiceMissing("B-202612-001",LocalDate.of(2026,12,5)));
+        assertThatThrownBy(()->NotificationEventKeys.invoiceMissing("B-202612-001",null)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(()->NotificationEventKeys.receiptMissing("B 1",LocalDate.of(2027,1,25))).isInstanceOf(ApiException.class);
+    }
     @Test void sourceCallbacksHaveExactStableEventNames() {
         assertThat(NotificationEventKeys.cash(LocalDate.of(2026,7,15))).isEqualTo("CASH:2026-07-15");
         assertThat(NotificationEventKeys.upload("123")).isEqualTo("UPLD:123:APPLIED");

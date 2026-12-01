@@ -34,6 +34,7 @@ public class FinancialService {
         editor.put("revision",revision(snapshot));editor.put("uploadRevision",sources.uploadRevision(month));
         for(Kind kind:List.of(Kind.ITEMS,Kind.ADJUSTMENTS,Kind.TRANSFERS,Kind.LOANS,Kind.CARDS))editor.put(kind.collection(),snapshot.rows(kind).stream().map(r->repository.view(kind,r)).toList());
         editor.put("cardPayments",snapshot.rows(Kind.PAYMENTS).stream().map(r->repository.view(Kind.PAYMENTS,r)).toList());
+        editor.put("cardBalances",CardBalances.calculate(month,snapshot.rows(Kind.CARDS),repository.cardHistory(month),snapshot.rows(Kind.PAYMENTS)));
         Map<String,Object> cardMonth=new LinkedHashMap<>();ObjectNode stored=snapshot.rows(Kind.CARD_MONTH).stream().findFirst().orElse(null);
         BigDecimal sum=stored==null?BigDecimal.ZERO:number(stored,"card_sum_amt"),cash=stored==null?BigDecimal.ZERO:number(stored,"cash_amt");
         cardMonth.put("month",month.toString());cardMonth.put("cardSumAmount",string(sum));cardMonth.put("cashAmount",string(cash));cardMonth.put("editYn",stored==null?"N":text(stored,"edit_yn"));cardMonth.put("difference",string(cash.subtract(sum)));cardMonth.put("exists",stored!=null);cardMonth.put("audit",stored==null?null:repository.audit(stored));editor.put("cardMonth",cardMonth);

@@ -28,5 +28,9 @@ public interface DailyAutomationMapper {
     List<String> expiredNotificationIds(LocalDateTime cutoff);
     Notification notification(String id);
     int cleanup(LocalDateTime cutoff);
+    List<String> invoiceMissingIds(LocalDate today);
+    BillNotice invoiceMissing(@Param("id") String id,@Param("today") LocalDate today);
+    List<String> receiptMissingIds(LocalDate today);
+    BillNotice receiptMissing(@Param("id") String id,@Param("today") LocalDate today);
     com.sicost.common.notifications.NotificationRecipients.Part projectPart(@Param("id") String id,@Param("month") String month);
 }

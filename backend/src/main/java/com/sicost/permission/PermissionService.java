@@ -133,9 +133,9 @@ public class PermissionService {
         if(id==null || !id.matches("[1-9][0-9]{0,11}"))throw com.sicost.common.validation.InputValidator.invalid("uploadId");
         var upload=mapper.upload(id);
         if(upload==null || !userId().equals(upload.ownerId()))throw new ApiException(404,"NOT_FOUND","요청한 자료를 찾을 수 없습니다.");
-        String screen=switch(upload.formType()) {case "B1","B8"->"UI-02";case "B2"->"UI-10";case "B5"->"UI-12";case "B6","B9"->"UI-01";case "B7"->"UI-15";case "B10"->"UI-18";case "B11"->"UI-08";case "B12"->"UI-13";default->throw denied();};
+        String screen=switch(upload.formType()) {case "B1","B8"->"UI-02";case "B2"->"UI-10";case "B5"->"UI-12";case "B6","B9"->"UI-01";case "B7"->"UI-15";case "B10"->"UI-18";case "B11"->"UI-08";case "B12"->"UI-13";case "B13"->"UI-10";default->throw denied();};
         require(screen,action);requireRole("ADMIN","FIN");
-        if(java.util.Set.of("B1","B2","B10","B11").contains(upload.formType())) {requireAll();requireSensitive();}
+        if(java.util.Set.of("B1","B2","B10","B11","B13").contains(upload.formType())) {requireAll();requireSensitive();}
         if(upload.formType().equals("B8"))requireSensitive();
         if(upload.projectId()!=null)requireProject(upload.projectId(),upload.month()==null?YearMonth.now(clock.withZone(TimeConfiguration.SEOUL)).toString().replace("-",""):upload.month());
         return screen;

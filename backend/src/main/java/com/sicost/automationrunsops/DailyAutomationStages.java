@@ -20,6 +20,12 @@ public class DailyAutomationStages {
     }
     public void execute(Key key,int stage) {
         if(!key.runDate().equals(LocalDate.now(clock.withZone(TimeConfiguration.SEOUL))))throw new ItemFailure(stage,key.jobCode());
+        if(key.jobCode().equals("RECEIVABLE_DUNNING")&&stage==5) {
+            // 2026-11-27 회의 2번: 미수 알림(1~4단계)이 끝난 뒤 재무 알림을 낸다. 실패해도 이미 끝난 미수 알림에는 영향이 없다.
+            items(stage,notifications.invoiceMissingKeys(key.runDate()),id->notifications.invoiceMissing(id,key.runDate()));
+            items(stage,notifications.receiptMissingKeys(key.runDate()),id->notifications.receiptMissing(id,key.runDate()));
+            return;
+        }
         if(key.jobCode().equals("RECEIVABLE_DUNNING")) {
             ReceivableDunningCoordinator coordinator=dunning.getIfAvailable();
             if(coordinator==null)throw new ItemFailure(stage,"RECEIVABLE_DUNNING");

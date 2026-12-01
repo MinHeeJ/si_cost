@@ -53,7 +53,7 @@ class FinancialDatabaseTest {
         context.registerBean(com.sicost.b2.FinancialImportMapper.class,()->session.getMapper(com.sicost.b2.FinancialImportMapper.class));
         context.register(com.sicost.b2.FinancialImportRepository.class);
         context.registerBean(SharedQueriesMapper.class,()->session.getMapper(SharedQueriesMapper.class));context.registerBean(MasterLockMapper.class,()->session.getMapper(MasterLockMapper.class));context.registerBean(AggregateLockMapper.class,()->session.getMapper(AggregateLockMapper.class));context.registerBean(CurrentUserMapper.class,()->session.getMapper(CurrentUserMapper.class));context.registerBean(ChangeHistoryMapper.class,()->session.getMapper(ChangeHistoryMapper.class));context.registerBean(CorporateTaxMapper.class,()->session.getMapper(CorporateTaxMapper.class));context.registerBean(FinancialReadMapper.class,()->session.getMapper(FinancialReadMapper.class));
-        context.register(Transactions.class,CurrentUserProvider.class,ChangeHistoryWriter.class,RevisionService.class,WriteCoordinator.class,CommitInvalidation.class,FinancialRepository.class,FinancialService.class,FinancialCommands.class,FinancialWriteService.class,FinancialEditorSources.class,CorporateTaxRepository.class,CorporateTaxViews.class,CorporateTaxAllocationService.class,CorporateTaxService.class,CorporateTaxCommands.class,FinancialReadRepository.class,FinancialReadService.class);context.register(com.sicost.common.LegacyBusinessPolicyFixtures.class);context.refresh();service=context.getBean(FinancialService.class);writes=context.getBean(FinancialWriteService.class);
+        context.register(Transactions.class,CurrentUserProvider.class,ChangeHistoryWriter.class,RevisionService.class,WriteCoordinator.class,CommitInvalidation.class,FinancialRepository.class,FinancialService.class,FinancialCommands.class,FinancialWriteService.class,FinancialEditorSources.class,CorporateTaxRepository.class,CorporateTaxViews.class,CorporateTaxAllocationService.class,CorporateTaxService.class,CorporateTaxCommands.class,FinancialReadRepository.class,FinancialReadService.class);context.registerBean(com.sicost.b13.B13Mapper.class,()->session.getMapper(com.sicost.b13.B13Mapper.class));context.register(com.sicost.b7.ExcelImportService.class,com.sicost.b13.B13ImportDefinition.class,com.sicost.b13.B13Service.class);context.register(com.sicost.common.LegacyBusinessPolicyFixtures.class);context.refresh();service=context.getBean(FinancialService.class);writes=context.getBean(FinancialWriteService.class);
         mvc=MockMvcBuilders.standaloneSetup(new FinancialController(service,writes),new FinancialPreviewController(context.getBean(FinancialPreviewService.class))).setControllerAdvice(new ApiExceptionHandler()).setMessageConverters(new MappingJackson2HttpMessageConverter(json)).addFilters(new RequestIdFilter()).build();
     }
     @AfterEach void close(){if(context!=null)context.close();}
@@ -228,5 +228,100 @@ class FinancialDatabaseTest {
         JsonNode id=json.valueToTree(service.getFinancialItems("2080-07")).path(kind.collection()).get(0).path(kind.id);
         assertThat(id.isTextual()).isTrue();assertThat(id.asText()).isEqualTo("43");
         assertThat(sql.queryForObject("SELECT last_value FROM "+sequence(kind),Integer.class)).isEqualTo(43);
+    }
+
+    // 법인카드 카드별 월 현황(회의 수정 9번): 관리자·기준액·추가금액 저장, 기준액 이어받기, 이월(1월 0·마이너스 이월), 잔액.
+    void seedCardYear(){
+        sql.update("INSERT INTO tb_fi_card(card_id,card_nm,card_no_l4,use_yn,reg_user_id) VALUES ('K-01','영업 카드','0001','Y','admin')");
+        for(String month:List.of("207912","208001","208003"))sql.update("INSERT INTO tb_fi_card_mon(pay_ym,card_sum_amt,cash_amt,edit_yn,reg_user_id) VALUES (?,0,0,'N','admin')",month);
+        sql.update("INSERT INTO tb_fi_card_pay(pay_ym,card_id,pay_amt,base_amt,add_amt,reg_user_id) VALUES ('207912','K-01',0,100,NULL,'admin'),('208001','K-01',30,NULL,NULL,'admin'),('208003','K-01',300,50,20,'admin')");
+    }
+    JsonNode balance(){return json.valueToTree(service.getFinancialItems("2080-07")).path("cardBalances").get(0);}
+    @Test void cardBalanceInheritsBaseAcrossYearsButCarriesOnlyWithinYearIncludingNegative(){
+        seedCardYear();
+        // 1월 100(전년 12월 기준액)-30=70, 2월 +100=170, 3월 50+170+20-300=-60, 4월 -10, 5월 40, 6월 90 -> 7월 이월 90
+        JsonNode july=balance();
+        assertThat(july.path("baseAmount").asText()).isEqualTo("50");assertThat(july.path("baseInherited").asBoolean()).isTrue();
+        assertThat(july.path("carryAmount").asText()).isEqualTo("90");assertThat(july.path("balanceAmount").asText()).isEqualTo("140");
+        JsonNode february=json.valueToTree(service.getFinancialItems("2080-02")).path("cardBalances").get(0);
+        assertThat(february.path("carryAmount").asText()).isEqualTo("70");assertThat(february.path("baseAmount").asText()).isEqualTo("100");
+        JsonNode april=json.valueToTree(service.getFinancialItems("2080-04")).path("cardBalances").get(0);
+        assertThat(april.path("carryAmount").asText()).isEqualTo("-60");
+        JsonNode january=json.valueToTree(service.getFinancialItems("2080-01")).path("cardBalances").get(0);
+        assertThat(january.path("carryAmount").asText()).isEqualTo("0");
+    }
+    @Test void cardManagerBaseAndAddSaveTogetherAndClearingBaseInheritsAgain(){
+        seedCardYear();
+        ObjectNode body=body(),cards=body.putObject("cards");
+        cards.putArray("payments").addObject().put("cardId","K-01").put("amount","100").put("baseAmount","200").put("addAmount","10");
+        cards.putArray("managers").addObject().put("cardId","K-01").put("manager","  홍길동 ");
+        assertThat(save(body).changed()).isTrue();
+        assertThat(sql.queryForObject("SELECT card_mgr_nm FROM tb_fi_card WHERE card_id='K-01'",String.class)).isEqualTo("홍길동");
+        assertThat(sql.queryForMap("SELECT pay_amt::text p,base_amt::text b,add_amt::text a FROM tb_fi_card_pay WHERE pay_ym='208007'")).containsEntry("p","100").containsEntry("b","200").containsEntry("a","10");
+        assertThat(sql.queryForObject("SELECT card_sum_amt::text FROM tb_fi_card_mon WHERE pay_ym='208007'",String.class)).isEqualTo("100");
+        assertThat(history()).anySatisfy(h->{assertThat(h.get("trgt_tbl_nm")).isEqualTo("TB_FI_CARD");assertThat(h.get("chg_type_cd")).isEqualTo("UPD");assertThat(h.get("chg_item_nm")).isEqualTo("CARD_MGR_NM");});
+        JsonNode saved=balance();
+        assertThat(saved.path("baseInherited").asBoolean()).isFalse();assertThat(saved.path("balanceAmount").asText()).isEqualTo("200");
+        JsonNode view=json.valueToTree(service.getFinancialItems("2080-07"));
+        assertThat(view.path("cards").get(0).path("manager").asText()).isEqualTo("홍길동");
+        assertThat(view.path("cardPayments").get(0).path("baseAmount").asText()).isEqualTo("200");
+        ObjectNode clear=body();clear.putObject("cards").putArray("payments").addObject().put("cardId","K-01").put("amount","100").putNull("baseAmount");
+        save(clear);
+        assertThat(sql.queryForObject("SELECT base_amt FROM tb_fi_card_pay WHERE pay_ym='208007'",String.class)).isNull();
+        assertThat(sql.queryForObject("SELECT add_amt::text FROM tb_fi_card_pay WHERE pay_ym='208007'",String.class)).isEqualTo("10");
+        assertThat(balance().path("baseAmount").asText()).isEqualTo("50");assertThat(balance().path("baseInherited").asBoolean()).isTrue();
+    }
+    @Test void newCardCanStartWithManagerAndBaseWithoutPayment(){
+        ObjectNode body=body();body.putObject("cards").putArray("add").addObject().put("clientKey","n").put("cardName","새 카드").put("last4","0123").put("manager","김재무").put("baseAmount","500000");
+        save(body);
+        assertThat(sql.queryForMap("SELECT card_mgr_nm,card_no_l4 FROM tb_fi_card")).containsEntry("card_mgr_nm","김재무").containsEntry("card_no_l4","0123");
+        assertThat(sql.queryForMap("SELECT pay_amt::text p,base_amt::text b FROM tb_fi_card_pay")).containsEntry("p","0").containsEntry("b","500000");
+        assertThat(balance().path("balanceAmount").asText()).isEqualTo("500000");
+    }
+    // B13 법인카드 대금 엑셀(회의 수정 8번): 화면 저장과 같은 저장 함수로 반영.
+    static org.springframework.mock.web.MockMultipartFile cardFile(List<List<String>> rows)throws Exception{
+        try(var book=new org.apache.poi.xssf.usermodel.XSSFWorkbook();var out=new java.io.ByteArrayOutputStream()){
+            var sheet=book.createSheet("카드");var header=sheet.createRow(0);
+            for(int i=0;i<com.sicost.b13.B13ImportDefinition.HEADERS.size();i++)header.createCell(i).setCellValue(com.sicost.b13.B13ImportDefinition.HEADERS.get(i));
+            for(int i=0;i<rows.size();i++){var row=sheet.createRow(i+1);for(int j=0;j<rows.get(i).size();j++)row.createCell(j).setCellValue(rows.get(i).get(j));}
+            book.write(out);return new org.springframework.mock.web.MockMultipartFile("file","cards.xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",out.toByteArray());
+        }
+    }
+    @Test void b13ValidateWritesNothingAndApplyUsesScreenSaveRulesForListedCardsOnly()throws Exception{
+        seedCardYear();sql.update("INSERT INTO tb_fi_card(card_id,card_nm,card_no_l4,use_yn,card_mgr_nm,reg_user_id) VALUES ('K-02','관리 카드','0002','Y','이관리','admin')");
+        var b13=context.getBean(com.sicost.b13.B13Service.class);
+        var file=cardFile(List.of(List.of(" 영업  카드 ","박영업","1","300000","","120000")));
+        var checked=b13.validate(file,"2080-07");
+        assertThat(checked.canApply()).isTrue();assertThat(checked.summary().cardCount()).isEqualTo(1);assertThat(checked.summary().untouchedCount()).isEqualTo(1);
+        assertThat(sql.queryForObject("SELECT count(*) FROM tb_fi_card_pay WHERE pay_ym='208007'",Integer.class)).isZero();
+        var applied=b13.apply(file,new com.sicost.b13.B13Dtos.Request("2080-07",checked.uploadId(),checked.expectedRevision()));
+        assertThat(applied.status()).isEqualTo("APPLIED");assertThat(applied.changed()).isTrue();
+        assertThat(sql.queryForMap("SELECT pay_amt::text p,base_amt::text b,add_amt a FROM tb_fi_card_pay WHERE pay_ym='208007' AND card_id='K-01'")).containsEntry("p","120000").containsEntry("b","300000").containsEntry("a",null);
+        assertThat(sql.queryForObject("SELECT card_mgr_nm FROM tb_fi_card WHERE card_id='K-01'",String.class)).isEqualTo("박영업");
+        assertThat(sql.queryForObject("SELECT card_mgr_nm FROM tb_fi_card WHERE card_id='K-02'",String.class)).isEqualTo("이관리");
+        assertThat(sql.queryForObject("SELECT count(*) FROM tb_fi_card_pay WHERE pay_ym='208007' AND card_id='K-02'",Integer.class)).isZero();
+        assertThat(sql.queryForObject("SELECT cash_amt::text FROM tb_fi_card_mon WHERE pay_ym='208007'",String.class)).isEqualTo("120000");
+        // 같은 문맥으로 다시 보내면 최초 결과만 돌려준다.
+        var history=history();
+        assertThat(b13.apply(file,new com.sicost.b13.B13Dtos.Request("2080-07",checked.uploadId(),checked.expectedRevision()))).isEqualTo(applied);
+        assertThat(history()).isEqualTo(history);
+    }
+    @Test void b13RejectsUnknownDeletedDuplicateAndMissingPaymentRows()throws Exception{
+        seedCardYear();sql.update("INSERT INTO tb_fi_card(card_id,card_nm,card_no_l4,use_yn,reg_user_id) VALUES ('K-03','지난 카드','0003','N','admin')");
+        var b13=context.getBean(com.sicost.b13.B13Service.class);
+        var checked=b13.validate(cardFile(List.of(
+            List.of("없는 카드","","9999","","","1"),List.of("지난 카드","","0003","","","1"),List.of("영업 카드","","0009","","","1"),
+            List.of("영업 카드","","0001","","",""),List.of("영업 카드","","0001","","","5"))),"2080-07");
+        assertThat(checked.canApply()).isFalse();assertThat(checked.summary().errorRows()).isEqualTo(5);
+        assertThat(checked.issues().items()).extracting(i->i.rowNumber()+":"+i.columnName()).contains("2:카드 이름","3:카드 이름","4:끝 4자리","5:실제 결제 금액","6:카드 이름");
+    }
+    @Test void b13ApplyIsStaleWhenScreenSavedAfterValidation()throws Exception{
+        seedCardYear();var b13=context.getBean(com.sicost.b13.B13Service.class);
+        var file=cardFile(List.of(List.of("영업 카드","","0001","","","7")));var checked=b13.validate(file,"2080-07");
+        ObjectNode body=body();body.putObject("cards").putArray("payments").addObject().put("cardId","K-01").put("amount","1");save(body);
+        assertThatThrownBy(()->b13.apply(file,new com.sicost.b13.B13Dtos.Request("2080-07",checked.uploadId(),checked.expectedRevision())))
+            .isInstanceOfSatisfying(ApiException.class,e->assertThat(e.code()).isEqualTo("STALE_WRITE"));
+        assertThat(sql.queryForObject("SELECT pay_amt::text FROM tb_fi_card_pay WHERE pay_ym='208007'",String.class)).isEqualTo("1");
+        assertThat(sql.queryForObject("SELECT upld_stat_cd FROM tb_sy_upld WHERE upld_id=CAST(? AS numeric)",String.class,checked.uploadId())).isEqualTo("CHECKED");
     }
 }

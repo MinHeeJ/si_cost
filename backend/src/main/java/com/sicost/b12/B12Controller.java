@@ -26,19 +26,21 @@ public class B12Controller {
         allow(request.getParameterMap().keySet(),Set.of());
         var columns=new ArrayList<ExcelExportService.Column>();
         for(int i=0;i<B12ImportDefinition.HEADERS.size();i++) {
-            String title=B12ImportDefinition.HEADERS.get(i);
-            if(B12ImportDefinition.REQUIRED.contains(title))title+="*";
+            String field=B12ImportDefinition.HEADERS.get(i),title=B12ImportDefinition.WON.contains(field)?field+"(원)":field;
+            if(B12ImportDefinition.REQUIRED.contains(field))title+="*";
             columns.add(new ExcelExportService.Column("b12Field"+i,title,ExcelExportService.CellType.TEXT));
         }
         var specification=new ExcelExportService.Specification("청구입금_등록양식",null,columns,"B12 청구·입금 등록","원","UI-13");
         try(var download=exports.generateTemplate(specification,B12ImportDefinition.GUIDE,request,workbook->{
+            var projects=definition.templateProjects();
             var sheet=workbook.createSheet("프로젝트 목록");
             var header=sheet.createRow(0);header.createCell(0).setCellValue("고객사");header.createCell(1).setCellValue("프로젝트명");
             int line=1;
-            for(var project:definition.templateProjects()) {
+            for(var project:projects) {
                 var row=sheet.createRow(line++);
                 row.createCell(0).setCellValue(project.customerName()==null?"":project.customerName());row.createCell(1).setCellValue(project.name());
             }
+            B12Template.configure(workbook,projects,definition.templateClients(),definition.templateMonths());
         })) {
             response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
             response.setHeader("Content-Disposition",ContentDisposition.attachment().filename(download.filename(),StandardCharsets.UTF_8).build().toString());

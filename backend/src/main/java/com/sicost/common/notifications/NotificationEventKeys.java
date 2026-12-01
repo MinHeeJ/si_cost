@@ -23,6 +23,16 @@ public final class NotificationEventKeys {
         if (date == null) throw InputValidator.invalid("date");
         return "CASH:" + date;
     }
+    /** One finance notice per bill and billing date: a changed billing date is a new notice day. */
+    public static String invoiceMissing(String billId, LocalDate billingDate) {
+        if (billingDate == null) throw InputValidator.invalid("billingDate");
+        return "INVC:" + id(billId, 20) + ":" + billingDate;
+    }
+    /** One finance notice per bill and due date: a changed due date is a new notice day. */
+    public static String receiptMissing(String billId, LocalDate dueDate) {
+        if (dueDate == null) throw InputValidator.invalid("dueDate");
+        return "RCPT:" + id(billId, 20) + ":" + dueDate;
+    }
     public static String upload(String uploadId) { return "UPLD:" + numeric(uploadId) + ":APPLIED"; }
     public static String prediction(String questionId) { return "AI:" + numeric(questionId) + ":DONE"; }
     public static String quoteRejected(String opportunityId, int historySequence) {

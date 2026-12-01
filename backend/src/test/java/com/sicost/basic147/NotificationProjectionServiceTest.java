@@ -41,6 +41,17 @@ class NotificationProjectionServiceTest {
         assertThat(completion.content()).isEqualTo("AI 예측 완료");assertThat(completion.link()).isNull();assertThat(original.content()).isEqualTo("saved private name 991234");
         assertThat(projection.project(item("UPLD_DONE","UI-15","7")).content()).isEqualTo("업로드 반영 완료");
     }
+    @Test void financeBillNoticesUseTheSameBillScopeAsDunning() {
+        grants(Map.of("UI-13",Set.of("INQ")),true,Set.of(),Set.of());
+        when(targets.bill("B-202612-001")).thenReturn(new NotificationTargetMapper.Target("project",null,"202612",null,null));
+        for(String type:List.of("INVC_MISS","RCPT_MISS")) {
+            var shown=projection.project(item(type,"UI-13","B-202612-001"));
+            assertThat(shown.content()).isEqualTo("saved private name 991234");assertThat(shown.link()).isNotNull();
+            assertThat(projection.project(item(type,"UI-21","B-202612-001")).link()).isNull();
+        }
+        grants(Map.of(),true,Set.of(),Set.of());
+        assertThat(projection.project(item("INVC_MISS","UI-13","B-202612-001")).content()).isEqualTo(NotificationProjectionService.UNAVAILABLE);
+    }
     @Test void unassignedOpportunityAndMalformedLinksAreDeniedWithoutNullScopeFallback() {
         grants(Map.of("UI-29",Set.of("INQ")),false,Set.of(),Set.of("own"));
         when(targets.opportunity("opportunity")).thenReturn(new NotificationTargetMapper.Target(null,null,null,null,null));

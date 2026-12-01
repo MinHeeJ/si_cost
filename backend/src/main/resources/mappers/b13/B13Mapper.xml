@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sicost.b13.B13Mapper">
+  <select id="cards" resultType="com.sicost.b13.B13Dtos$Card">
+    SELECT card_id AS "cardId",card_nm AS "name",card_no_l4 AS "last4",use_yn AS "useYn",card_mgr_nm AS "manager"
+    FROM tb_fi_card ORDER BY CASE WHEN card_id ~ '^K-[0-9]+$' THEN substring(card_id from 3)::numeric END NULLS LAST,card_id
+  </select>
+  <sql id="uploadColumns">upld_id::bigint AS "uploadId",form_type_cd AS "formType",scrn_id AS "screenId",file_nm AS "filename",file_size::bigint AS "size",trgt_ym AS "month",reg_user_id AS "actor",upld_stat_cd AS "status",tot_row_cnt::int AS "totalRows",succ_cnt::int AS "successRows",warn_cnt::int AS "warningRows",err_cnt::int AS "errorRows",aply_dttm AS "appliedAt"</sql>
+  <select id="upload" resultType="com.sicost.b13.B13Dtos$Upload">SELECT <include refid="uploadColumns"/> FROM tb_sy_upld WHERE upld_id=#{uploadId}</select>
+  <select id="lockUpload" resultType="com.sicost.b13.B13Dtos$Upload">SELECT <include refid="uploadColumns"/> FROM tb_sy_upld WHERE upld_id=#{uploadId} FOR UPDATE</select>
+  <insert id="insertUpload" useGeneratedKeys="true" keyProperty="uploadId" keyColumn="upld_id">
+    INSERT INTO tb_sy_upld(form_type_cd,scrn_id,file_nm,file_size,trgt_ym,trgt_proj_id,trgt_dstrb_step_cd,tot_row_cnt,succ_cnt,warn_cnt,err_cnt,upld_stat_cd,reg_user_id,reg_dttm)
+    VALUES('B13','UI-10',#{write.filename},#{write.size},#{write.month},NULL,NULL,#{write.summary.totalRows},#{write.summary.successRows},#{write.summary.warningRows},#{write.summary.errorRows},'CHECKED',#{write.actor},#{write.now})
+  </insert>
+  <update id="replaceSummary">UPDATE tb_sy_upld SET tot_row_cnt=#{summary.totalRows},succ_cnt=#{summary.successRows},warn_cnt=#{summary.warningRows},err_cnt=#{summary.errorRows},upld_stat_cd='CHECKED',mod_user_id=#{actor},mod_dttm=#{now} WHERE upld_id=#{uploadId} AND upld_stat_cd='CHECKED'</update>
+  <delete id="deleteIssues">DELETE FROM tb_sy_upld_err WHERE upld_id=#{uploadId}</delete>
+  <insert id="insertIssue">INSERT INTO tb_sy_upld_err(upld_id,rslt_sn,rslt_type_cd,row_no,col_nm,input_val,rsn_cn,reg_user_id,reg_dttm) VALUES(#{uploadId},#{issue.sequence},#{issue.severity},#{issue.rowNumber},#{issue.columnName},#{issue.inputValue},#{issue.reason},#{actor},#{now})</insert>
+  <select id="issues" resultType="com.sicost.b7.B7Dtos$Issue">SELECT rslt_sn::int AS "sequence",rslt_type_cd AS "severity",row_no::int AS "rowNumber",coalesce(col_nm,'') AS "columnName",coalesce(input_val,'') AS "inputValue",rsn_cn AS "reason" FROM tb_sy_upld_err WHERE upld_id=#{uploadId} ORDER BY rslt_sn</select>
+  <select id="metadata" resultType="com.sicost.b13.B13Dtos$Metadata">SELECT chg_item_nm AS "item",aft_val AS "value" FROM tb_sy_chg_hist WHERE trgt_tbl_nm='TB_SY_UPLD' AND trgt_key=CAST(#{uploadId} AS text) AND chg_rsn='B13 문맥' ORDER BY hist_id</select>
+  <update id="markApplied">UPDATE tb_sy_upld SET upld_stat_cd='APPLIED',aply_dttm=#{now},mod_user_id=#{actor},mod_dttm=#{now} WHERE upld_id=#{uploadId} AND upld_stat_cd='CHECKED'</update>
+</mapper>

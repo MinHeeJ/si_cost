@@ -19,6 +19,8 @@ const labels: Record<api.NotificationItem["typeCode"], string> = {
   UPLD_DONE: "업로드 완료",
   AI_DONE: "AI 예측 완료",
   QUOTE_REJ: "견적 반려",
+  INVC_MISS: "세금계산서 미발행",
+  RCPT_MISS: "입금 미확인",
 };
 function relativeTime(value: string, basis: string) {
   const options = { timeZone: "Asia/Seoul" };
@@ -345,7 +347,9 @@ export function NotificationBell({
                     <StatusBadge
                       tone={
                         item.typeCode === "DUN" ||
-                        item.typeCode === "CASH_SHORT"
+                        item.typeCode === "CASH_SHORT" ||
+                        item.typeCode === "INVC_MISS" ||
+                        item.typeCode === "RCPT_MISS"
                           ? "warn"
                           : item.typeCode === "QUOTE_REJ"
                             ? "bad"
