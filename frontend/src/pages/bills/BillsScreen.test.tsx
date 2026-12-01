@@ -307,11 +307,12 @@ it("수정 창은 저장된 청구처가 목록에 없어도 현재 청구처로
 });
 
 it.each([
-  { actions: ["INQ", "DNLD"], register: false, update: false, download: true },
-  { actions: ["INQ", "REG"], register: true, update: false, download: false },
-  { actions: ["INQ", "UPD"], register: false, update: true, download: false },
-])("청구 업무는 등록·수정·다운로드 권한을 각각 사용한다 ($actions)", async ({
-  actions, register, update, download,
+  { actions: ["INQ", "DNLD"], register: false, update: false, download: true, upload: false },
+  { actions: ["INQ", "REG"], register: true, update: false, download: false, upload: false },
+  { actions: ["INQ", "UPD"], register: false, update: true, download: false, upload: false },
+  { actions: ["INQ", "UPLD"], register: false, update: false, download: false, upload: true },
+])("청구 업무는 등록·수정·다운로드·엑셀 등록 권한을 각각 사용한다 ($actions)", async ({
+  actions, register, update, download, upload,
 }) => {
   const eligible = { ...bill, quickActions: { copyAllowed: true, nextMonthAllowed: true, reason: null } };
   vi.mocked(api.getBills).mockResolvedValue({ ...page, items: [eligible] });
@@ -328,6 +329,7 @@ it.each([
   expect(present("bill-create")).toBe(register);
   expect(present(`bill-copy-${bill.id.toLowerCase()}`)).toBe(register);
   expect(present("billing-review-download-bills")).toBe(download);
+  expect(present("b12-upload-button")).toBe(upload);
   await userEvent.click(open);
   await screen.findByTestId("bill-info-tab");
   expect(present("bill-edit")).toBe(update);

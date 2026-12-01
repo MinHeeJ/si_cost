@@ -26,6 +26,7 @@ import {
 } from "../shared/sharedApi";
 import { BillProjectPicker } from "./BillProjectPicker";
 import { BillFormDialog, nextDue } from "./BillFormDialog";
+import { B12UploadAction } from "../b12/B12UploadDialog";
 import { BillingChecksPanel } from "../apiops/BillingChecksPanel";
 import { ReceivablesPanel } from "../apiops/ReceivablesPanel";
 import type { BillingCheckRemedy } from "../apiops/billingReviewApi";
@@ -182,6 +183,7 @@ function BillsContent({
     readonly = year < currentYear;
   const canRegister = usePermission("UI-13", "REG");
   const canUpdate = usePermission("UI-13", "UPD");
+  const canUpload = usePermission("UI-13", "UPLD");
   const [mobile, setMobile] = useState(
     () => window.matchMedia?.("(max-width: 767px)")?.matches ?? false,
   );
@@ -571,6 +573,14 @@ function BillsContent({
             <option>천원</option>
             <option>백만원</option>
           </select>
+          {canUpload && (
+            <B12UploadAction
+              year={year}
+              readOnly={readonly}
+              disabled={pending}
+              onApplied={() => refresh()}
+            />
+          )}
           {canRegister && (
             <button
               type="button"

@@ -15,6 +15,7 @@ class SchemaInstallationTest {
         // V8 also adds sq_tb_sl_opp_id, bringing the sequence count to 20.
         // V10 and V11 add extension history, developer email, and the notification outbox.
         // V15 adds TB_BL_BILL.BILL_CLNT_ID/BILL_MEMO (2 columns) and FK_TB_BL_BILL_03 to TB_BS_CLNT.
+        // V16 adds the FORM_TYPE B12 code (청구·입금 upload): tb_sy_code 391 -> 392.
         // The original catalog's per-column/default/key contract is still checked below.
         assertThat(db.sql.queryForList("SELECT table_name FROM information_schema.tables WHERE table_schema=? AND table_name IN ('tb_sy_automation_run','tb_sy_delivery_task') ORDER BY table_name",String.class,db.schema))
             .containsExactly("tb_sy_automation_run","tb_sy_delivery_task");
@@ -51,7 +52,7 @@ class SchemaInstallationTest {
     }
     @Test void fullSeedAndRestartPreserveAllCounts() throws Exception {
         PostgreSqlDatabase db = new PostgreSqlDatabase(); db.install();
-        var counts = java.util.Map.of("tb_sy_code_grp",64L,"tb_sy_code",391L,"tb_sy_oper_std",43L,"tb_sy_role",5L,"tb_sy_menu",40L,"tb_sy_role_menu_auth",150L,"tb_sy_user",1L,"tb_sy_user_role",1L,"tb_sy_calc_rule",94L,"tb_bs_part",1L);
+        var counts = java.util.Map.of("tb_sy_code_grp",64L,"tb_sy_code",392L,"tb_sy_oper_std",43L,"tb_sy_role",5L,"tb_sy_menu",40L,"tb_sy_role_menu_auth",150L,"tb_sy_user",1L,"tb_sy_user_role",1L,"tb_sy_calc_rule",94L,"tb_bs_part",1L);
         counts.forEach((table, count) -> assertThat(db.count(table)).as(table).isEqualTo(count));
         assertThat(db.sql.queryForList("""
                 SELECT scrn_id FROM tb_sy_menu WHERE upper_menu_id='G003' ORDER BY sort_ord
