@@ -5,6 +5,9 @@ import { ChartHost } from "../../shared/charts/ChartHost";
 import {
   seriesChartOptions,
   waterfallChartOptions,
+  hasWaterfallTotalBand,
+  isWaterfallStart,
+  WATERFALL_COLORS,
 } from "../../shared/charts/chartAdapters";
 const colors = ["var(--primary)", "var(--warn)", "var(--ok)", "var(--info)"];
 export function bucketLabel(bucket: StructureBucket, quarterly: boolean) {
@@ -215,7 +218,8 @@ export function StructureWaterfall({
     <section className="profit-structure-card profit-structure-wide">
       <h2>수익 구조 폭포</h2>
       <p className="profit-structure-muted">
-        백만원 · 소계는 재가산하지 않습니다
+        백만원 · 배경이 칠해진 칸은 왼쪽 항목을 모두 반영한 합계라서 0부터 다시
+        그립니다
       </p>
       <div className="profit-structure-chart-scroll">
         <ChartHost
@@ -248,6 +252,15 @@ export function StructureWaterfall({
                 <title>
                   {step.label}: {formatAmount(step.amount, unit)} {unit}
                 </title>
+                {hasWaterfallTotalBand(step.kind === "SUBTOTAL", index) && (
+                  <rect
+                    x={index * 97 + 4}
+                    y="20"
+                    width="85"
+                    height="235"
+                    fill={WATERFALL_COLORS.totalBand}
+                  />
+                )}
                 {from != null && to != null ? (
                   <>
                     <rect
@@ -256,11 +269,13 @@ export function StructureWaterfall({
                       width="63"
                       height={Math.max(1, Math.abs(y(to) - y(from)))}
                       fill={
-                        step.kind === "SUBTOTAL"
-                          ? "var(--primary)"
-                          : BigInt(step.amount!) < 0n
-                            ? "var(--bad)"
-                            : "var(--ok)"
+                        isWaterfallStart(step.kind === "SUBTOTAL", index)
+                          ? WATERFALL_COLORS.start
+                          : step.kind === "SUBTOTAL"
+                            ? WATERFALL_COLORS.total
+                            : BigInt(step.amount!) < 0n
+                              ? "var(--bad)"
+                              : "var(--ok)"
                       }
                     />
                     <text
