@@ -702,7 +702,7 @@ function BillsContent({
                 aria-selected={tab === "checks"}
                 onClick={() => setTab("checks")}
               >
-                청구 누락 점검 ({checkCount ?? "–"})
+                청구 누락 점검
               </button>
               <button
                 type="button"
