@@ -2,6 +2,7 @@ import { ScreenLoading } from "../../shared/ScreenLoading";
 import { useEffect, useState } from "react";
 import { DataTable } from "../../shared/DataTable";
 import { ErrorBanner } from "../../shared/Feedback";
+import { SectionCard } from "../../shared/Surface";
 import * as api from "./userAdministrationApi";
 
 export function UserActivityPanel({ id }: { id: string }) {
@@ -101,8 +102,11 @@ export function UserScopesPanel({ id }: { id: string }) {
     return () => controller.abort();
   }, [id, refresh]);
   return (
-    <section data-testid="user-current-scopes">
-      <h3>현재 담당파트</h3>
+    <SectionCard
+      title="현재 담당 파트"
+      className="businessusers-detail-card"
+      testId="user-current-scopes"
+    >
       {error ? (
         <ErrorBanner
           message={
@@ -115,12 +119,14 @@ export function UserScopesPanel({ id }: { id: string }) {
       ) : !data ? (
         <ScreenLoading message="불러오는 중입니다." />
       ) : (
-        <p>{data.assignedParts.map((part) => part.name).join(", ") || "–"}</p>
+        <p className="businessusers-scope-value">
+          {data.assignedParts.map((part) => part.name).join(", ") || "지정된 담당 파트가 없습니다."}
+        </p>
       )}
-      <p>
-        일반 파트장은 기준정보 › 거래처·영업 파트에서 변경합니다. 본사
-        연결만으로 영업 파트장 자격이 부여되지 않습니다.
+      <p className="businessusers-scope-note">
+        일반 영업 파트의 파트장은 기준정보 › 거래처·영업 파트에서 지정합니다.
+        본사 연결과 영업 파트장 자격은 각각 설정합니다.
       </p>
-    </section>
+    </SectionCard>
   );
 }

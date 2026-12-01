@@ -178,6 +178,14 @@ it("행 상세는 기본정보와 USER 변경이력을 조회하고 상태와 �
     await within(dialog).findByText("user@example.org"),
   ).toBeInTheDocument();
   expect(api.getBusinessUser).toHaveBeenCalledWith("ab12");
+  const basic = within(dialog).getByRole("tabpanel");
+  const scopes = within(basic).getByTestId("user-current-scopes");
+  expect(within(scopes).getByRole("heading", { name: "현재 담당 파트" })).toBeVisible();
+  expect(within(scopes).queryByTestId("user-state-actions")).not.toBeInTheDocument();
+  const account = within(basic).getByTestId("business-user-account-actions");
+  expect(within(account).getByRole("heading", { name: "계정 관리" })).toBeVisible();
+  expect(within(account).getByRole("button", { name: "새 비밀번호 다시 발급" })).toBeVisible();
+  expect(within(account).getByRole("button", { name: "사용 중지" })).toBeVisible();
   await userEvent.click(within(dialog).getByRole("tab", { name: "변경이력" }));
   expect(
     await within(dialog).findByText("변경 이력이 없습니다."),
