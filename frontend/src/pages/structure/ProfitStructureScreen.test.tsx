@@ -241,7 +241,7 @@ it("retains existing screen registration and renders four last-bucket cards and 
     screen.getByRole("img", { name: "매출총이익·영업이익 추이" }),
   ).toBeInTheDocument();
   expect(
-    screen.getByRole("img", { name: "하위원가 구성" }),
+    screen.getByRole("img", { name: "매출원가 구성" }),
   ).toBeInTheDocument();
   expect(screen.getByText(/영업 파트 이익금은 사람 소속/)).toBeInTheDocument();
 });

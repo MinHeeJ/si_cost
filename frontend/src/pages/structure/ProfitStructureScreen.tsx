@@ -106,6 +106,14 @@ function ReferenceRevenueHelp({ chartType }: { chartType?: "line" | "bar" }) {
     </HelpTooltip>
   );
 }
+// 2026-11-27 회의 10번: "하위원가 구성"은 무엇의 하위인지 알기 어려워 "매출원가 구성"으로 바꾸고 항목 뜻을 도움말로 보여 준다.
+const salesCostHelp = (
+  <HelpTooltip label="매출원가 구성" iconOnly>
+    세 항목의 합이 매출원가입니다. 배분 원가는 프로젝트에 투입된 인력의
+    인건비를 투입 비율만큼 나눈 금액, 대기 원가는 투입되지 않은 기간의
+    인건비, 직접 경비는 팀비·프로젝트경비 등 인건비 외 프로젝트 비용입니다.
+  </HelpTooltip>
+);
 const compositionHelp = (
   <HelpTooltip label="매출 구성 기준">
     기여이익은 해당 계약 유형·고객사·영업 파트의 매출에서 프로젝트에 배분된
@@ -510,7 +518,8 @@ export function ProfitStructureScreen({
                 unit={unit}
               />
               <StructureTrend
-                title="하위원가 구성"
+                title="매출원가 구성"
+                titleHelp={salesCostHelp}
                 buckets={data.buckets}
                 metrics={["allocCostAmt", "idleCostAmt", "drctExpsAmt"]}
                 labels={["배분 원가", "대기 원가", "직접 경비"]}

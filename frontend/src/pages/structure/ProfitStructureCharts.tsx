@@ -134,7 +134,7 @@ export function StructureTrend({
                     return (
                       <g
                         key={bucket.key}
-                        data-testid={`structure-chart-${title.includes("하위") ? "costs" : title.includes("총이익") ? "profits" : "revenue"}-${metric.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}-${index}`}
+                        data-testid={`structure-chart-${title.includes("구성") ? "costs" : title.includes("총이익") ? "profits" : "revenue"}-${metric.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}-${index}`}
                       >
                         <title>
                           {bucketLabel(bucket, quarterly)} · {labels[series]}:{" "}
