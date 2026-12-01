@@ -402,3 +402,13 @@
   margin: 0;
   font-size: 14px;
 }
+
+.bill-client-note {
+  display: block;
+  color: var(--text-sub);
+  font-size: 0.75rem;
+}
+.bill-form textarea {
+  width: 100%;
+  resize: vertical;
+}

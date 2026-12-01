@@ -456,7 +456,7 @@ it("shows the mixed-profit example as server shares and a loss amount only", asy
 it("incomplete contributions show source reason without substituting values", async () => {
   const data = response();
   data.contributions.complete = false;
-  data.contributions.reason = "배분 노동비 미확인";
+  data.contributions.reason = "배분 인건비 미확인";
   data.contributions.contractTypes = [
     {
       ...data.contributions.contractTypes[0],
@@ -467,7 +467,7 @@ it("incomplete contributions show source reason without substituting values", as
   ];
   vi.mocked(api.getNetProfitLoss).mockResolvedValue(data);
   await draw();
-  expect(screen.getByText("배분 노동비 미확인")).toBeInTheDocument();
+  expect(screen.getByText("배분 인건비 미확인")).toBeInTheDocument();
   expect(screen.getByTestId("net-contribution-0")).toHaveTextContent("– 천원");
 });
 it("incoming month is honored without overwriting saved periods", async () => {

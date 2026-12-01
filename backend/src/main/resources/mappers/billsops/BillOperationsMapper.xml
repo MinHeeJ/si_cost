@@ -11,7 +11,8 @@
     sply_amt AS "supply",vat_rt AS "rate",vat_amt AS "vat",tot_amt AS "total",rcpt_sum_amt AS "receiptCache",
     unpaid_amt AS "unpaidCache",pay_due_dt AS "dueDate",tax_invc_no AS "invoice",cncl_yn AS "cancelled",
     cncl_rsn AS "cancelReason",cncl_user_id AS "cancelUserId",cncl_dttm AS "cancelledAt",
-    reg_user_id AS "registeredBy",reg_dttm AS "registeredAt",mod_user_id AS "modifiedBy",mod_dttm AS "modifiedAt"
+    reg_user_id AS "registeredBy",reg_dttm AS "registeredAt",mod_user_id AS "modifiedBy",mod_dttm AS "modifiedAt",
+    bill_clnt_id AS "billClientId",(SELECT bc.clnt_nm FROM tb_bs_clnt bc WHERE bc.clnt_id=bill_clnt_id) AS "billClientName",bill_memo AS "memo"
   </sql>
   <select id="bill" resultType="com.sicost.billsops.BillOperationsDtos$StoredBill">
     SELECT <include refid="billColumns"/> FROM tb_bl_bill WHERE bill_id=#{id}
@@ -53,7 +54,7 @@
   </update>
   <insert id="insert">
     INSERT INTO tb_bl_bill(bill_id,proj_id,bill_ord,bill_ym,bill_dt,sply_amt,vat_rt,vat_amt,tot_amt,rcpt_sum_amt,unpaid_amt,
-      pay_due_dt,tax_invc_no,cncl_yn,reg_user_id,reg_dttm)
-    VALUES(#{id},#{projectId},#{order},#{month},#{billingDate},#{supply},#{rate},#{vat},#{total},0,#{total},#{dueDate},NULL,'N',#{actor},#{now})
+      pay_due_dt,tax_invc_no,cncl_yn,reg_user_id,reg_dttm,bill_clnt_id)
+    VALUES(#{id},#{projectId},#{order},#{month},#{billingDate},#{supply},#{rate},#{vat},#{total},0,#{total},#{dueDate},NULL,'N',#{actor},#{now},#{billClientId,jdbcType=VARCHAR})
   </insert>
 </mapper>

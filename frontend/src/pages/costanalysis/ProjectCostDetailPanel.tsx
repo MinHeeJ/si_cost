@@ -172,7 +172,7 @@ export function ProjectCostDetailPanel({
     { id: "mm", label: "MM", render: (r) => r.actualMm },
     ...(
       [
-        ["laborAllocated", "노동비"],
+        ["laborAllocated", "인건비"],
         ["teamExpense", "팀비"],
         ["projectExpense", "경비"],
         ["additionalDirectExpense", "추가경비"],
@@ -237,7 +237,7 @@ export function ProjectCostDetailPanel({
     { id: "freeMm", label: "무상 MM", render: (r) => r.freeMm },
     ...(
       [
-        ["laborAllocated", "노동비"],
+        ["laborAllocated", "인건비"],
         ["directExpense", "경비"],
         ["personalPrice", "개인 단가(참고)"],
       ] as const

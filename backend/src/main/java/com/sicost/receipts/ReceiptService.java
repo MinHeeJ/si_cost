@@ -112,7 +112,7 @@ public class ReceiptService {
         return new Bill(b.id(),b.projectId(),b.projectName(),b.customerName(),b.contractType(),b.order(),apiMonth(b.month()),
             b.billingDate().toString(),money(b.supplyAmount()),money(b.vatRate()),money(b.vatAmount()),money(b.totalAmount()),money(sum),money(unpaid),
             b.dueDate().toString(),b.taxInvoiceNo(),b.taxInvoiceNo()==null?"번호 미입력":null,status,cancelled,b.cancelReason(),b.cancelUserId(),time(b.cancelledAt()),
-            Integer.parseInt(b.month().substring(0,4))<year,dunning(b,status,today),quick(b,year,today),revision);
+            Integer.parseInt(b.month().substring(0,4))<year,dunning(b,status,today),quick(b,year,today),revision,b.billClientId(),b.memo());
     }
     private Dunning dunning(StoredBill b,String status,LocalDate today){
         if(!"LATE".equals(status))return null;

@@ -701,6 +701,6 @@ it.each([1900, 767])("%spx UI32 exception does not grant UI03 cost summaries, ca
   expect(screen.queryByTestId("profitability-expand-page")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "월별 상세" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /인력 owned/ })).not.toBeInTheDocument();
-  expect(screen.queryByRole("columnheader", { name: /원가|이익|노동비|급여/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("columnheader", { name: /원가|이익|인건비|급여/ })).not.toBeInTheDocument();
   expect(screen.queryByTestId("profitability-person-owned")).not.toBeInTheDocument();
 });

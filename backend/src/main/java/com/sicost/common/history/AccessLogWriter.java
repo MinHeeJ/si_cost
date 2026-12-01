@@ -127,7 +127,8 @@ public class AccessLogWriter {
         boolean people = Set.of("UI-02", "UI-33").contains(event.screenId());
         if (event.screenId().equals("UI-01") && !"DNLD".equals(event.action())) throw InputValidator.invalid("accessLog");
         if (event.screenId().equals("UI-12") && !"DNLD".equals(event.action())) throw InputValidator.invalid("accessLog");
-        if (event.screenId().equals("UI-13") && (!"DNLD".equals(event.action()) || event.targetId()!=null || event.fileType()==null)) throw InputValidator.invalid("accessLog");
+        if (event.screenId().equals("UI-13") && (!"DNLD".equals(event.action()) || event.fileType()==null
+                || ("청구입금_업로드검사".equals(event.fileType()) ? event.targetId()==null || !event.targetId().matches("[1-9][0-9]{0,11}") : event.targetId()!=null))) throw InputValidator.invalid("accessLog");
         if (people && !"DNLD".equals(event.action())) throw InputValidator.invalid("accessLog");
         String target = event.targetId();
         if (target != null && !target.matches("(?:[a-z0-9]{4,20}|C-[0-9]{3,18}|PART-[0-9]{3,15}|[0-9]{1,12})")) {
@@ -150,7 +151,7 @@ public class AccessLogWriter {
             case "UI-31" -> Set.of("프로젝트현황");
             case "UI-02" -> Set.of("개발자", "개발자_등록양식", "개발자_업로드검사", "사외프로젝트_등록양식", "월별급여", "급여_등록양식", "급여_업로드검사");
             case "UI-12" -> Set.of("투입배정", "투입_신규양식", "투입_업로드검사");
-            case "UI-13" -> Set.of("청구", "청구누락점검", "미수알림");
+            case "UI-13" -> Set.of("청구", "청구누락점검", "미수알림", "청구입금_등록양식", "청구입금_업로드검사");
             case "UI-10" -> Set.of("재무_등록양식", "재무_업로드검사");
             case "UI-18" -> Set.of("사업계획_등록양식", "사업계획_업로드검사");
             case "UI-33" -> Set.of("외부인력후보");

@@ -202,14 +202,14 @@ public class ProjectCostCalculation {
             if("FREE".equals(row.inputType())||positive(number(row.freeMm())))continue;
             BigDecimal standard=standard(v.snapshot(),"COST_OVER_UPRC_RT",row.month());
             if(row.laborAllocated()==null||row.personalRevenue()==null||standard==null||standard.signum()<0) {
-                overIssues.add(new MissingReason("COST_OVER_UPRC_RT","노동비·행 개인단가 또는 월 기준율이 없습니다.",api(row.month()),row.personId(),row.assignmentId(),"OVER_UNIT_COST"));continue;
+                overIssues.add(new MissingReason("COST_OVER_UPRC_RT","인건비·행 개인단가 또는 월 기준율이 없습니다.",api(row.month()),row.personId(),row.assignmentId(),"OVER_UNIT_COST"));continue;
             }
             over=over.add(number(row.laborAllocated()).multiply(HUNDRED).subtract(number(row.personalRevenue()).multiply(standard)).max(BigDecimal.ZERO).divide(HUNDRED,0,RoundingMode.DOWN));
         }
         BigDecimal free=sum(v.rows().stream().filter(r->positive(number(r.freeMm()))).toList(),MonthlyCostRow::laborAllocated);
         List<Cause> items=new ArrayList<>(List.of(new Cause("EXCESS_MM",money(excessMm),"DOWN(max(0,실제MM-계획MM×경과/전체월)×C/실제MM)",mmIssues,"UI-01",p.id()),
-            new Cause("OVER_UNIT_COST",overIssues.isEmpty()?money(over):null,"Σ DOWN(max(0,노동비-행개인단가×월기준율/100)); FREE 제외",List.copyOf(overIssues),"UI-32",p.id()),
-            new Cause("FREE_SUPPORT",money(free),"기간 FREE_MM>0 행 노동비 합계",List.copyOf(Collections.emptyList()),"UI-04",p.id())));
+            new Cause("OVER_UNIT_COST",overIssues.isEmpty()?money(over):null,"Σ DOWN(max(0,인건비-행개인단가×월기준율/100)); FREE 제외",List.copyOf(overIssues),"UI-32",p.id()),
+            new Cause("FREE_SUPPORT",money(free),"기간 FREE_MM>0 행 인건비 합계",List.copyOf(Collections.emptyList()),"UI-04",p.id())));
         items.sort(Comparator.comparing((Cause c)->number(c.amount()),Comparator.nullsLast(Comparator.reverseOrder())));
         BigDecimal budget=number(p.budgetAmount());
         BigDecimal excess="TK".equals(p.contractType())&&cost!=null&&budget!=null?cost.multiply(HUNDRED).subtract(budget.multiply(progress)).divide(HUNDRED,0,RoundingMode.DOWN):null;

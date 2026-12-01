@@ -255,7 +255,7 @@ export function BillDetailDrawer({
               <dl className="bill-detail-fields">
                 {[
                   ["프로젝트", bill.projectName],
-                  ["고객사", bill.customerName],
+                  ["청구처", bill.customerName],
                   ["청구월", bill.billingMonth],
                   ["차수", `${bill.order}차`],
                   ["청구일", bill.billingDate],
@@ -282,10 +282,11 @@ export function BillDetailDrawer({
                     `${billMoney(bill.unpaidAmount, amountUnit)} ${amountUnit}`,
                   ],
                   ["세금계산서번호", bill.taxInvoiceNo ?? "–"],
+                  ["비고", bill.memo ?? "–"],
                 ].map(([label, value]) => (
                   <div
                     key={label}
-                    data-testid={`bill-detail-field-${({ 프로젝트: "project", 고객사: "customer", 청구월: "billing-month", 차수: "order", 청구일: "billing-date", "입금 예정일": "due-date", 공급가: "supply-amount", 부가세율: "vat-rate", 부가세: "vat-amount", 합계: "total-amount", 입금합: "receipt-amount", 잔액: "unpaid-amount", 세금계산서번호: "tax-invoice-no" } as Record<string, string>)[label]}`}
+                    data-testid={`bill-detail-field-${({ 프로젝트: "project", 청구처: "customer", 청구월: "billing-month", 차수: "order", 청구일: "billing-date", "입금 예정일": "due-date", 공급가: "supply-amount", 부가세율: "vat-rate", 부가세: "vat-amount", 합계: "total-amount", 입금합: "receipt-amount", 잔액: "unpaid-amount", 세금계산서번호: "tax-invoice-no", 비고: "memo" } as Record<string, string>)[label]}`}
                   >
                     <dt>{label}</dt>
                     <dd>{value}</dd>

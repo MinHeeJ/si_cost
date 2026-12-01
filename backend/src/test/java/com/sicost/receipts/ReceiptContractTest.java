@@ -102,7 +102,7 @@ class ReceiptContractTest {
         when(mapper.updateCache(any())).thenAnswer(c->{CacheWrite w=c.getArgument(0);cache=new Cache(w.receiptAmount(),w.unpaidAmount());return 1;});
         doAnswer(c->{audits.add(c.getArgument(0));return 1;}).when(history).insert(any());
     }
-    StoredBill bill(String cancelled,LocalDate due){return new StoredBill(ID,"P-EXISTING","종료 프로젝트","고객","TK",1,"202501",LocalDate.of(2025,1,1),new BigDecimal("1000"),new BigDecimal("10.00"),new BigDecimal("100"),new BigDecimal("1100"),due,null,cancelled,null,null,null);}
+    StoredBill bill(String cancelled,LocalDate due){return new StoredBill(ID,"P-EXISTING","종료 프로젝트","고객","TK",1,"202501",LocalDate.of(2025,1,1),new BigDecimal("1000"),new BigDecimal("10.00"),new BigDecimal("100"),new BigDecimal("1100"),due,null,cancelled,null,null,null,null,null);}
     String snapshot(){return bill==null?null:bill.toString()+rows.stream().sorted(Comparator.comparingLong(StoredReceipt::id)).toList()+cache;}
     String revision(){return revisions.revision(snapshot());}
     ObjectNode create(){return json.createObjectNode().put("year",2026).put("expectedRevision",revision()).put("date","2026-07-01").put("amount","400");}

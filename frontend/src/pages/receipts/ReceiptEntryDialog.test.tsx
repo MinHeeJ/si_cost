@@ -47,6 +47,8 @@ const bill: api.Bill = {
     reason: "종료 프로젝트",
   },
   revision: "before",
+  billClientId: null,
+  memo: null,
 };
 const period: shared.PeriodContext = {
   currentDate: "2026-07-01",

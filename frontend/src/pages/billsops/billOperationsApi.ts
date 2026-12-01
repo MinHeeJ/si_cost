@@ -37,6 +37,9 @@ export type BillReference = {
     reason: string | null;
   };
   revision: string;
+  /** 청구처 거래처ID. null이면 프로젝트 고객사(customerName이 청구처 표시명). */
+  billClientId: string | null;
+  memo: string | null;
 };
 export type BillMutationResult = {
   changed: boolean;
@@ -76,6 +79,7 @@ export type BillCopyDraft = {
   dueDate: string;
   taxInvoiceNo: null;
   warnings: string[];
+  billClientId: string | null;
 };
 export type SummaryCard = { amount: string; count: number; scope: string };
 export type BillsSummary = {
@@ -151,6 +155,7 @@ export type CopySubmission = {
   billingDate: string;
   dueDate: string;
   taxInvoiceNo: string | null;
+  billClientId?: string | null;
   copyContext: { sourceBillId: string; expectedRevision: string };
   confirmDuplicate?: boolean;
   duplicateToken?: string;

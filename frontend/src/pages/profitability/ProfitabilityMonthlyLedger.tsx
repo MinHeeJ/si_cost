@@ -120,7 +120,7 @@ export function ProfitabilityMonthlyLedger({
       render: (row) => <ProfitabilityValue value={row.freeMm} kind="mm" />,
     },
     amount("personalRevenue", "개인 단가(배분 참고액)"),
-    amount("laborAllocated", "배분 노동비"),
+    amount("laborAllocated", "배분 인건비"),
     amount("teamExpense", "팀비"),
     amount("projectExpense", "프로젝트경비"),
     amount("totalCost", "원가"),

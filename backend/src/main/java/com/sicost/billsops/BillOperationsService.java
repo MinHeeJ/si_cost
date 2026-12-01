@@ -99,7 +99,7 @@ public class BillOperationsService {
         writableYear(year);YearMonth target=quickTarget(source,project);protect(target,source.id(),false);
         BillEstimate estimate=estimates.estimate(project.id(),target.toString());
         return new BillCopyDraft(id,revision(id),year,project.id(),target.toString(),"TK".equals(project.contractType())?decimal(source.supply()):estimate.supplyAmount(),
-            decimal(source.rate()),estimates.today(),target.plusMonths(1).atDay(25),null,estimate.warnings());
+            decimal(source.rate()),estimates.today(),target.plusMonths(1).atDay(25),null,estimate.warnings(),source.billClientId());
     }
     @Transactional
     public BillMutationResult saveBillCancellation(String id,MutationRequest input) {
@@ -143,13 +143,14 @@ public class BillOperationsService {
             int number=repository.greatestNumber(db(target))+1,order=repository.greatestOrder(project.id())+1;
             if(number>999)throw conflict("BILL_NUMBER_EXHAUSTED",id,target.toString(),"청구월 번호가 소진되었습니다.");
             if(order>999)throw conflict("BILL_ORDER_EXHAUSTED",id,target.toString(),"프로젝트 차수가 소진되었습니다.");
-            created[0]=new NewBill("B-"+db(target)+"-"+String.format(Locale.ROOT,"%03d",number),project.id(),order,db(target),estimates.today(),supply,source.rate(),vat,total,due,actor,estimates.now());
+            created[0]=new NewBill("B-"+db(target)+"-"+String.format(Locale.ROOT,"%03d",number),project.id(),order,db(target),estimates.today(),supply,source.rate(),vat,total,due,actor,estimates.now(),source.billClientId());
         },()->{
             NewBill b=created[0];repository.insert(b);
             Map<String,String> values=new LinkedHashMap<>();values.put("PROJ_ID",b.projectId());values.put("BILL_ORD",Integer.toString(b.order()));
             values.put("BILL_YM",b.month());values.put("BILL_DT",b.billingDate().toString());values.put("SPLY_AMT",decimal(b.supply()));
             values.put("VAT_RT",decimal(b.rate()));values.put("VAT_AMT",decimal(b.vat()));values.put("TOT_AMT",decimal(b.total()));
             values.put("RCPT_SUM_AMT","0");values.put("UNPAID_AMT",decimal(b.total()));values.put("PAY_DUE_DT",b.dueDate().toString());values.put("CNCL_YN","N");
+            if(b.billClientId()!=null)values.put("BILL_CLNT_ID",b.billClientId());
             values.forEach((column,value)->audit(b.id(),"NEW",column,null,value,null));
         });
         Bill bill=view(repository.required(created[0].id()),input.year());
@@ -180,9 +181,9 @@ public class BillOperationsService {
         String status=cancelled?"CNCL":unpaid.signum()==0?"PAID":estimates.today().isAfter(b.dueDate())?"LATE":"UNPAID";
         boolean quick=year>=estimates.today().getYear()&&!cancelled&&"ING".equals(p.status())&&!p.endDate().isBefore(estimates.today())&&!"IN".equals(p.contractType())
             &&b.id().equals(repository.latest(p.id()))&&!YearMonth.parse(api(b.month())).plusMonths(1).isAfter(YearMonth.from(p.endDate()));
-        return new Bill(b.id(),p.id(),p.name(),p.customerName(),p.contractType(),b.order(),api(b.month()),b.billingDate(),decimal(b.supply()),decimal(b.rate()),decimal(b.vat()),decimal(b.total()),decimal(paid),decimal(unpaid),b.dueDate(),b.invoice(),
+        return new Bill(b.id(),p.id(),p.name(),b.billClientName()!=null?b.billClientName():p.customerName(),p.contractType(),b.order(),api(b.month()),b.billingDate(),decimal(b.supply()),decimal(b.rate()),decimal(b.vat()),decimal(b.total()),decimal(paid),decimal(unpaid),b.dueDate(),b.invoice(),
             b.invoice()==null?"세금계산서 번호 미입력":null,status,cancelled,b.cancelReason(),b.cancelUserId(),b.cancelledAt()==null?null:b.cancelledAt().toString(),billYear(b)<year,
-            dunning(b,unpaid),new QuickActions(quick,quick&&Set.of("MO","DP").contains(p.contractType()),quick?null:"빠른 청구 대상이 아닙니다."),revision(b.id()));
+            dunning(b,unpaid),new QuickActions(quick,quick&&Set.of("MO","DP").contains(p.contractType()),quick?null:"빠른 청구 대상이 아닙니다."),revision(b.id()),b.billClientId(),b.memo());
     }
     private Dunning dunning(StoredBill bill,BigDecimal unpaid) {
         if(cancelled(bill)||unpaid.signum()<=0)return null;

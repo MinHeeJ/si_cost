@@ -47,7 +47,7 @@ public final class BillInput {
         return search == null || name != null && name.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT));
     }
     public static CreateBillRequest create(JsonNode b) {
-        allow(b,Set.of("year","projectId","billingMonth","supplyAmount","vatRate","billingDate","dueDate","taxInvoiceNo","confirmDuplicate","duplicateToken","checkContext","copyContext","closedMonthAdjustment"));
+        allow(b,Set.of("year","projectId","billingMonth","supplyAmount","vatRate","billingDate","dueDate","taxInvoiceNo","billClientId","memo","confirmDuplicate","duplicateToken","checkContext","copyContext","closedMonthAdjustment"));
         CheckContext check=check(b);CopyContext copy=null;
         if(b.has("copyContext")) {JsonNode c=b.get("copyContext");allow(c,Set.of("sourceBillId","expectedRevision"));copy=new CopyContext(id(text(c,"sourceBillId")),revision(c,"expectedRevision"));}
         if(check!=null&&copy!=null)throw invalid("checkContext");
@@ -61,8 +61,8 @@ public final class BillInput {
             ProjectInputPolicy.month(text(b,"billingMonth"),"billingMonth").toString(),editable(b),confirm,token,check,copy,closedMonthAdjustment);
     }
     public static PutBillRequest update(JsonNode b) {
-        allow(b,Set.of("year","expectedRevision","supplyAmount","vatRate","billingDate","dueDate","taxInvoiceNo","checkContext"));
-        return new PutBillRequest(year(b),revision(b,"expectedRevision"),editable(b),check(b));
+        allow(b,Set.of("year","expectedRevision","supplyAmount","vatRate","billingDate","dueDate","taxInvoiceNo","billClientId","memo","checkContext"));
+        return new PutBillRequest(year(b),revision(b,"expectedRevision"),editable(b),check(b),b.has("billClientId"),b.has("memo"));
     }
     private static CheckContext check(JsonNode b) {
         if(!b.has("checkContext"))return null;JsonNode c=b.get("checkContext");allow(c,Set.of("projectId","month","checkRevision"));
@@ -73,7 +73,17 @@ public final class BillInput {
         LocalDate date=ProjectInputPolicy.date(text(b,"billingDate"),"billingDate"),due=ProjectInputPolicy.date(text(b,"dueDate"),"dueDate");
         if(due.isBefore(date))throw invalid("dueDate");
         String invoice=b.hasNonNull("taxInvoiceNo")?ProjectInputPolicy.optionalText(text(b,"taxInvoiceNo"),30,"taxInvoiceNo"):null;
-        total(supply,rate);return new Editable(supply,rate,date,due,invoice);
+        total(supply,rate);return new Editable(supply,rate,date,due,invoice,billClientId(b),memo(b));
+    }
+    /** 청구처 거래처ID. 없거나 null·빈칸이면 null(=프로젝트 고객사). */
+    private static String billClientId(JsonNode b) {
+        if(!b.hasNonNull("billClientId"))return null;
+        return ProjectInputPolicy.optionalText(text(b,"billClientId"),20,"billClientId");
+    }
+    /** 청구 비고 500자. 없거나 null·빈칸이면 null. */
+    private static String memo(JsonNode b) {
+        if(!b.hasNonNull("memo"))return null;
+        return ProjectInputPolicy.optionalText(text(b,"memo"),500,"memo");
     }
     public static BigDecimal amount(String value) {
         String clean=value.replaceAll("[\\s\\p{Z},]","").replaceFirst("원$","");

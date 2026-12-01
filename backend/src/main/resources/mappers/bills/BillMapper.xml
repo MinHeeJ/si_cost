@@ -6,7 +6,8 @@
     b.sply_amt AS "supplyAmount",b.vat_rt AS "vatRate",b.vat_amt AS "vatAmount",b.tot_amt AS "totalAmount",
     b.rcpt_sum_amt AS "receiptAmount",b.unpaid_amt AS "unpaidAmount",b.pay_due_dt AS "dueDate",b.tax_invc_no AS "taxInvoiceNo",
     (b.cncl_yn='Y') AS "cancelled",b.cncl_rsn AS "cancelReason",b.cncl_user_id AS "cancelUserId",b.cncl_dttm AS "cancelledAt",
-    b.reg_user_id AS "regUserId",b.reg_dttm AS "registeredAt",b.mod_user_id AS "modUserId",b.mod_dttm AS "modifiedAt"
+    b.reg_user_id AS "regUserId",b.reg_dttm AS "registeredAt",b.mod_user_id AS "modUserId",b.mod_dttm AS "modifiedAt",
+    b.bill_clnt_id AS "billClientId",(SELECT bc.clnt_nm FROM tb_bs_clnt bc WHERE bc.clnt_id=b.bill_clnt_id) AS "billClientName",b.bill_memo AS "memo"
   </sql>
   <select id="find" resultType="com.sicost.bills.BillDtos$Stored">SELECT <include refid="columns"/> FROM tb_bl_bill b WHERE b.bill_id=#{id}</select>
   <select id="revisionSnapshot" resultType="string">
@@ -38,7 +39,10 @@
   </select>
   <select id="project" resultType="com.sicost.bills.BillDtos$Project">
     SELECT p.proj_id AS "id",p.proj_nm AS "name",COALESCE(c.clnt_nm,'–') AS "customerName",p.ctrt_type_cd AS "contractType",
-      p.proj_stat_cd AS "status",p.ctrt_end_dt AS "endDate" FROM tb_pj_proj p LEFT JOIN tb_bs_clnt c ON c.clnt_id=p.cust_clnt_id WHERE p.proj_id=#{id}
+      p.proj_stat_cd AS "status",p.ctrt_end_dt AS "endDate",p.cust_clnt_id AS "customerId" FROM tb_pj_proj p LEFT JOIN tb_bs_clnt c ON c.clnt_id=p.cust_clnt_id WHERE p.proj_id=#{id}
+  </select>
+  <select id="client" resultType="com.sicost.bills.BillDtos$BillClient">
+    SELECT clnt_id AS "id",clnt_nm AS "name",clnt_type_cd AS "type",(use_yn='Y') AS "active" FROM tb_bs_clnt WHERE clnt_id=#{id}
   </select>
   <select id="projectBills" resultType="com.sicost.bills.BillDtos$Stored">
     SELECT <include refid="columns"/> FROM tb_bl_bill b WHERE b.proj_id=#{projectId} ORDER BY b.bill_ym DESC,b.bill_id DESC
@@ -52,11 +56,13 @@
   <update id="lockTimeout">SET LOCAL lock_timeout = '10s'</update>
   <update id="lockClose">LOCK TABLE tb_cl_close IN SHARE MODE</update>
   <insert id="insert">
-    INSERT INTO tb_bl_bill(bill_id,proj_id,bill_ord,bill_ym,bill_dt,sply_amt,vat_rt,vat_amt,tot_amt,rcpt_sum_amt,unpaid_amt,pay_due_dt,tax_invc_no,cncl_yn,cncl_rsn,cncl_user_id,cncl_dttm,reg_user_id,reg_dttm)
-    VALUES(#{id},#{projectId},#{order},#{month},#{fields.billingDate},#{fields.supplyAmount},#{fields.vatRate},#{vat},#{total},0,#{total},#{fields.dueDate},#{fields.taxInvoiceNo,jdbcType=VARCHAR},'N',NULL,NULL,NULL,#{actor},#{now})
+    INSERT INTO tb_bl_bill(bill_id,proj_id,bill_ord,bill_ym,bill_dt,sply_amt,vat_rt,vat_amt,tot_amt,rcpt_sum_amt,unpaid_amt,pay_due_dt,tax_invc_no,cncl_yn,cncl_rsn,cncl_user_id,cncl_dttm,reg_user_id,reg_dttm,bill_clnt_id,bill_memo)
+    VALUES(#{id},#{projectId},#{order},#{month},#{fields.billingDate},#{fields.supplyAmount},#{fields.vatRate},#{vat},#{total},0,#{total},#{fields.dueDate},#{fields.taxInvoiceNo,jdbcType=VARCHAR},'N',NULL,NULL,NULL,#{actor},#{now},
+      #{fields.billClientId,jdbcType=VARCHAR},#{fields.memo,jdbcType=VARCHAR})
   </insert>
   <update id="update">
     UPDATE tb_bl_bill SET sply_amt=#{fields.supplyAmount},vat_rt=#{fields.vatRate},bill_dt=#{fields.billingDate},pay_due_dt=#{fields.dueDate},tax_invc_no=#{fields.taxInvoiceNo,jdbcType=VARCHAR},
+      bill_clnt_id=#{fields.billClientId,jdbcType=VARCHAR},bill_memo=#{fields.memo,jdbcType=VARCHAR},
       vat_amt=#{vat},tot_amt=#{total},rcpt_sum_amt=#{receipts},unpaid_amt=#{total}-#{receipts},mod_user_id=#{actor},mod_dttm=#{now} WHERE bill_id=#{id}
   </update>
 </mapper>

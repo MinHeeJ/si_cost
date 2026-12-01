@@ -48,6 +48,8 @@ const bill: api.BillReference = {
   dunning: null,
   quickActions: { copyAllowed: true, nextMonthAllowed: true, reason: null },
   revision: "before",
+  billClientId: null,
+  memo: null,
 };
 const saved: api.BillMutationResult = {
   changed: true,
@@ -67,6 +69,7 @@ const draft: api.BillCopyDraft = {
   dueDate: "2026-09-25",
   taxInvoiceNo: null,
   warnings: [],
+  billClientId: null,
 };
 const summary: api.BillsSummary = {
   year: 2026,

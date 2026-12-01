@@ -280,7 +280,7 @@ for (const [key, screen] of [
     await expect(page.locator(".sicost-header")).toBeVisible();
     expect(errors).toEqual([]);
     await expect(host).not.toContainText(
-      /월 급여|공통관리비|노동비|개인별 원가|법인카드/,
+      /월 급여|공통관리비|노동비|인건비|개인별 원가|법인카드/,
     );
     if (screen === "UI-33") await expect(host).not.toContainText("희망 단가");
     if (screen === "UI-19")
