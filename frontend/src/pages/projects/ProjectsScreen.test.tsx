@@ -162,6 +162,8 @@ beforeEach(() => {
     items: (group === "CTRT_TYPE"
       ? [
           { code: "TK", name: "턴키" },
+          { code: "MO", name: "월단위" },
+          { code: "DP", name: "파견" },
           { code: "IN", name: "내부" },
         ]
       : group === "PROJ_STAT"
@@ -521,6 +523,39 @@ it("new create sends zero and initial identity only with exact year and clears d
     }),
   );
   expect(dirty).toHaveBeenLastCalledWith(false);
+});
+it("defaults to MM for eligible contracts and saves the selected billing method", async () => {
+  render(<ProjectForm year={2026} onClose={vi.fn()} onSaved={vi.fn()} />);
+  await fillNew();
+  expect(screen.queryByLabelText("청구 계산 방식")).not.toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText("계약유형"), "MO");
+  expect(screen.getByLabelText("청구 계산 방식")).toHaveValue("MM");
+  await userEvent.selectOptions(screen.getByLabelText("청구 계산 방식"), "DAY");
+  await userEvent.click(screen.getByTestId("project-form-save"));
+  await waitFor(() =>
+    expect(api.createProject).toHaveBeenCalledWith(
+      expect.objectContaining({ contractType: "MO", billingMethod: "DAY" }),
+    ),
+  );
+});
+it("loads the saved billing method in dispatch project edit and can switch to MM", async () => {
+  render(
+    <ProjectForm
+      year={2026}
+      detail={{ ...detail, project: { ...detail.project, contractType: "DP", billingMethod: "DAY" } }}
+      onClose={vi.fn()}
+      onSaved={vi.fn()}
+    />,
+  );
+  await formReady();
+  expect(screen.getByLabelText("청구 계산 방식")).toHaveValue("DAY");
+  await userEvent.selectOptions(screen.getByLabelText("청구 계산 방식"), "MM");
+  await userEvent.click(screen.getByTestId("project-form-save"));
+  await waitFor(() =>
+    expect(api.putProject).toHaveBeenCalledWith(
+      expect.any(String), expect.objectContaining({ billingMethod: "MM" }),
+    ),
+  );
 });
 it("IN switching hides and clears customer part workplace budget while retaining estimate", async () => {
   render(<ProjectForm year={2026} onClose={vi.fn()} onSaved={vi.fn()} />);

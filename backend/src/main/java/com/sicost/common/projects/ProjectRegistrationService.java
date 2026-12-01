@@ -23,7 +23,15 @@ public class ProjectRegistrationService implements org.springframework.context.A
                           LocalDate startDate, LocalDate endDate, String partId, String workplace,
                           BigDecimal estimateAmount, BigDecimal contractAmount, BigDecimal budgetAmount,
                           String budgetManual, BigDecimal teamExpenseAmount, BigDecimal projectExpenseAmount, String feature,
-                          String opportunityId) {
+                          String opportunityId, String billingMethod) {
+        public Project(String name, String customerId, String contractType, String status,
+                       LocalDate startDate, LocalDate endDate, String partId, String workplace,
+                       BigDecimal estimateAmount, BigDecimal contractAmount, BigDecimal budgetAmount,
+                       String budgetManual, BigDecimal teamExpenseAmount, BigDecimal projectExpenseAmount, String feature,
+                       String opportunityId) {
+            this(name,customerId,contractType,status,startDate,endDate,partId,workplace,estimateAmount,contractAmount,budgetAmount,
+                budgetManual,teamExpenseAmount,projectExpenseAmount,feature,opportunityId,"MM");
+        }
         public Project(String name, String customerId, String contractType, String status,
                        LocalDate startDate, LocalDate endDate, String partId, String workplace,
                        BigDecimal estimateAmount, BigDecimal contractAmount, BigDecimal budgetAmount,

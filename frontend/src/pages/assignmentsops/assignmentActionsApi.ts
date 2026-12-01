@@ -40,6 +40,8 @@ export type Month = {
   projectId: string;
   developerId: string;
   inputDays: number;
+  billingMethod?: "MM" | "DAY";
+  billingBasisDays?: number;
   contractMm: string;
   monthlyMm: string;
   appliedUnitPrice: string | null;

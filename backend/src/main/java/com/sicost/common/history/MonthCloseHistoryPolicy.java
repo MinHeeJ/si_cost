@@ -34,7 +34,7 @@ public final class MonthCloseHistoryPolicy {
         };
         if (!"FIX_YN".equals(change.item())) {
             String fields=switch(change.tableName()) {
-                case "TB_PJ_ASGN_MON" -> "DEV_ID|PROJ_ID|INPUT_DAY_CNT|MON_MM|APLY_UPRC|SALES_AMT";
+                case "TB_PJ_ASGN_MON" -> "DEV_ID|PROJ_ID|INPUT_DAY_CNT|MON_MM|APLY_UPRC|SALES_AMT|BILL_CALC_CD|BILL_BASIS_DAY_CNT";
                 case "TB_CO_MON_COST" -> "ASGN_MM|FREE_MM|SALES_AMT|LABOR_ALLOC_AMT|TEAM_EXPS_AMT|PROJ_EXPS_AMT|DRCT_EXPS_AMT|COST_CLS_CD|CTRT_TYPE_CD|PART_ID";
                 case "TB_CO_MON_PL" -> "SALES_AMT|ALLOC_COST_AMT|IDLE_COST_AMT|DRCT_EXPS_AMT|SALES_COST_AMT|GROSS_PRFT_AMT|SGA_INPUT_AMT|INDRCT_LABOR_AMT|RND_AMT|SGA_TOT_AMT|PREV_ADJ_AMT|OPRT_PRFT_AMT|NOPR_INCM_AMT|NOPR_EXPS_AMT|CORP_TAX_AMT|NET_PRFT_AMT|MIGR_YN";
                 default -> "(?!)";

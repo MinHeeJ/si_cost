@@ -66,8 +66,9 @@ class CodeGroupDatabaseTest {
     long history(String group) {return sql.queryForObject("SELECT count(*) FROM tb_sy_chg_hist WHERE trgt_key=? OR trgt_key LIKE ?",Long.class,group,group+":%");}
 
     @Test void seededGroupsAndAllowanceValuesComeFromSql() {
-        assertThat(sql.queryForObject("SELECT count(*) FROM tb_sy_code_grp WHERE reg_user_id='SYSTEM'",Long.class)).isEqualTo(64);
+        assertThat(sql.queryForObject("SELECT count(*) FROM tb_sy_code_grp WHERE reg_user_id='SYSTEM'",Long.class)).isEqualTo(65);
         assertThat(sql.queryForObject("SELECT count(*) FROM tb_sy_code_grp WHERE sys_code_yn='Y' AND reg_user_id='SYSTEM'",Long.class)).isEqualTo(44);
+        assertThat(service.page("BILL_HOL",1,50).items()).isEmpty();
         assertThat(service.groups().items()).isSortedAccordingTo(Comparator.comparingInt(Group::sortOrder).thenComparing(Group::groupId));
         Map<String,String> expected=Map.of("ALLOW_TEAM","200000","ALLOW_GROUP","400000","INS_RATE","9.4","SEV_RATE","8.33","TEAM_FEE","50000","PEXP_FEE","50000");
         service.page("ALWNC",1,50).items().forEach(row->assertThat(new java.math.BigDecimal(row.codeVal())).isEqualByComparingTo(expected.get(row.code())));

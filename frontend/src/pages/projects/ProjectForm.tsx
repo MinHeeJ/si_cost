@@ -51,6 +51,7 @@ export function ProjectForm({
     name: p?.name ?? "",
     customerId: p?.customerId ?? "",
     contractType: p?.contractType ?? ("" as string),
+    billingMethod: p?.billingMethod ?? "MM",
     initialStatus: "ING",
     partId: "",
     startDate: p?.startDate ?? "",
@@ -85,6 +86,7 @@ export function ProjectForm({
     [leaving, setLeaving] = useState(false),
     [committed, setCommitted] = useState<api.SaveProjectResult>();
   const [refreshFailed, setRefreshFailed] = useState(false);
+  const supportsBillingMethod = ["MO", "DP"].includes(form.contractType);
   const internal = form.contractType === "IN",
     dirty =
       !committed && JSON.stringify(form) !== JSON.stringify(initial.current);
@@ -223,6 +225,8 @@ export function ProjectForm({
     if (!form.name.trim() || [...form.name.trim()].length > 100)
       errors.name = "프로젝트명은 1~100자로 입력해 주세요.";
     if (!form.contractType) errors.contractType = "계약유형을 선택해 주세요.";
+    if (supportsBillingMethod && !form.billingMethod)
+      errors.billingMethod = "청구 계산 방식을 선택해 주세요.";
     if (!form.startDate) errors.startDate = "계약 시작일을 입력해 주세요.";
     if (!form.endDate || form.endDate < form.startDate)
       errors.endDate = "계약 종료일은 시작일 이후여야 합니다.";
@@ -261,6 +265,7 @@ export function ProjectForm({
       const body: api.ProjectFields = {
         year,
         name: form.name.trim(),
+        ...(supportsBillingMethod ? { billingMethod: form.billingMethod } : {}),
         startDate: form.startDate,
         endDate: form.endDate,
         customerId: internal ? null : form.customerId,
@@ -335,6 +340,7 @@ export function ProjectForm({
       required={[
         "customerId",
         "contractType",
+        "billingMethod",
         "initialStatus",
         "partId",
       ].includes(key)}
@@ -429,6 +435,11 @@ export function ProjectForm({
                 </p>
               </div>
             )}
+            {supportsBillingMethod &&
+              select("billingMethod", "청구 계산 방식", [
+                { code: "MM", name: "MM 계산" },
+                { code: "DAY", name: "일수 계산" },
+              ])}
             {input("startDate", "계약 시작일", {
               required: true,
               type: "date",

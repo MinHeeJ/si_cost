@@ -89,12 +89,23 @@ public class ProjectCostCalculation {
                 "threshold",low.toPlainString(),"comparison","(마진 분자 − 목표율 × 분모) < −경고폭 × 분모","primaryCause","목표 대비 마진 하락"));
         if(!internal&&usage!=null&&cost.compareTo(budget)>=0)alerts.add(fields("kind","BUDGET_OVER","message","예산 초과","actualNumerator",amount(cost),"actualDenominator",amount(budget),
             "threshold","100","comparison","누적 원가 >= 예산","primaryCause","누적 원가 예산 초과"));
+        if (!internal && !tk && contract!=null) {
+            BigDecimal assignedSales=sources.projectMonths().stream()
+                .filter(a->id.equals(a.projectId())&&a.month().compareTo(end)<=0&&a.salesAmount()!=null)
+                .map(Assignment::salesAmount).reduce(BigDecimal.ZERO,BigDecimal::add);
+            if (assignedSales.compareTo(contract)>0) {
+                alerts.add(fields("kind","CONTRACT_OVERRUN","message","계약금액 초과",
+                    "actualNumerator",amount(assignedSales),"actualDenominator",amount(contract),
+                    "threshold","100","comparison","투입 매출 누계 > 계약금액","primaryCause","투입 매출 계약금액 초과"));
+            }
+        }
         Boolean budgetWarning=usage==null||warn==null||warn.signum()<0?null:cost.compareTo(budget)<0&&cost.multiply(BigDecimal.valueOf(100)).compareTo(warn.multiply(budget))>=0;
         BigDecimal price=internal||revenue==null||mm.signum()==0?null:revenue.divide(mm,0,RoundingMode.DOWN);
         BigDecimal unitCost=cost==null||mm.signum()==0?null:cost.divide(mm,0,RoundingMode.DOWN);
         var evidence=snapshot.evidence().stream().filter(e->id.equals(e.projectId())).findFirst().orElse(null);
-        String primaryCause=alerts.isEmpty()?null:primaryCause(snapshot,project,month,alerts.get(0).get("message").toString());
-        alerts.forEach(alert->alert.put("primaryCause",primaryCause));
+        String primaryCause=alerts.isEmpty()?null:"CONTRACT_OVERRUN".equals(alerts.get(0).get("kind"))?
+            alerts.get(0).get("primaryCause").toString():primaryCause(snapshot,project,month,alerts.get(0).get("message").toString());
+        alerts.stream().filter(alert->!"CONTRACT_OVERRUN".equals(alert.get("kind"))).forEach(alert->alert.put("primaryCause",primaryCause));
         Completeness completeness=new Completeness(costComplete,internal||revenueComplete,people.stream().anyMatch(p->p.completeness().estimated()),List.copyOf(issues),
             costComplete&&(internal||revenueComplete)?0:1,apiMonth(from),month.toString(),before?apiMonth(sources.period().baseMonth()):null);
         return fields("projectId",id,"projectName",project.name(),"contractType",project.contractType(),"status",project.toDate().isBefore(month.atEndOfMonth())?"END":"ING",

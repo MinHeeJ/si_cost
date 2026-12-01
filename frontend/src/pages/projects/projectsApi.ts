@@ -1,12 +1,14 @@
 import { request } from "../../shared/api";
 import type { ProjectPlan } from "../plans/projectPlansApi";
 export type ContractType = "TK" | "MO" | "DP" | "IN";
+export type BillingMethod = "MM" | "DAY";
 export type ProjectStatus = "ING" | "PRE" | "END" | "LOSE";
 export type Project = {
   id: string;
   name: string;
   customerId: string | null;
   contractType: ContractType;
+  billingMethod?: BillingMethod;
   status: ProjectStatus;
   startDate: string;
   endDate: string;
@@ -123,6 +125,7 @@ export type ProjectsPage = {
   year: number;
 };
 export type ProjectFields = {
+  billingMethod?: BillingMethod;
   year: number;
   name: string;
   customerId?: string | null;

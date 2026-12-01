@@ -590,8 +590,11 @@ CREATE TABLE IF NOT EXISTS TB_PJ_PROJ (
     REG_DTTM               TIMESTAMP      DEFAULT CURRENT_TIMESTAMP NOT NULL,
     MOD_USER_ID            VARCHAR(30),
     MOD_DTTM               TIMESTAMP,
+    BILL_CALC_CD           VARCHAR(3)     DEFAULT 'MM' NOT NULL,
     CONSTRAINT PK_TB_PJ_PROJ PRIMARY KEY (PROJ_ID),
-    CONSTRAINT CK_TB_PJ_PROJ_01 CHECK (BDGT_MANUAL_YN IN ('Y', 'N'))
+    CONSTRAINT CK_TB_PJ_PROJ_01 CHECK (BDGT_MANUAL_YN IN ('Y', 'N')),
+    CONSTRAINT CK_TB_PJ_PROJ_BILL_CALC
+        CHECK (BILL_CALC_CD = 'MM' OR (BILL_CALC_CD = 'DAY' AND CTRT_TYPE_CD IN ('MO', 'DP')))
 );
 
 -- TB_PJ_PROJ_PART 프로젝트영업파트이력
@@ -780,8 +783,14 @@ CREATE TABLE IF NOT EXISTS TB_PJ_ASGN_MON (
     REG_DTTM               TIMESTAMP      DEFAULT CURRENT_TIMESTAMP NOT NULL,
     MOD_USER_ID            VARCHAR(30),
     MOD_DTTM               TIMESTAMP,
+    BILL_CALC_CD           VARCHAR(3)     DEFAULT 'MM' NOT NULL,
+    BILL_BASIS_DAY_CNT     NUMERIC(2,0),
     CONSTRAINT PK_TB_PJ_ASGN_MON PRIMARY KEY (ASGN_ID, INPUT_YM),
-    CONSTRAINT CK_TB_PJ_ASGN_MON_01 CHECK (FIX_YN IN ('Y', 'N'))
+    CONSTRAINT CK_TB_PJ_ASGN_MON_01 CHECK (FIX_YN IN ('Y', 'N')),
+    CONSTRAINT CK_TB_PJ_ASGN_MON_BILL_CALC
+        CHECK (BILL_CALC_CD IN ('MM', 'DAY')
+            AND (BILL_CALC_CD = 'MM' OR BILL_BASIS_DAY_CNT IS NOT NULL)
+            AND (BILL_BASIS_DAY_CNT IS NULL OR BILL_BASIS_DAY_CNT BETWEEN INPUT_DAY_CNT AND 31))
 );
 
 -- TB_SL_OPP 영업기회
@@ -1800,6 +1809,7 @@ COMMENT ON COLUMN TB_HR_CAND_CNTC.REG_DTTM IS '등록일시';
 COMMENT ON COLUMN TB_HR_CAND_CNTC.MOD_USER_ID IS '수정자ID';
 COMMENT ON COLUMN TB_HR_CAND_CNTC.MOD_DTTM IS '수정일시: 동시 수정 감지(낙관적 잠금)';
 COMMENT ON TABLE TB_PJ_PROJ IS '프로젝트';
+COMMENT ON COLUMN TB_PJ_PROJ.BILL_CALC_CD IS '청구 계산 방식: MM 달력일, DAY 근무일';
 COMMENT ON COLUMN TB_PJ_PROJ.PROJ_ID IS '프로젝트ID: P-2601 자동';
 COMMENT ON COLUMN TB_PJ_PROJ.PROJ_NM IS '프로젝트명';
 COMMENT ON COLUMN TB_PJ_PROJ.CUST_CLNT_ID IS '고객사거래처ID: CUST·BOTH만. 내부는 NULL';
@@ -1956,7 +1966,9 @@ COMMENT ON COLUMN TB_PJ_ASGN_MON.ASGN_ID IS '투입ID';
 COMMENT ON COLUMN TB_PJ_ASGN_MON.INPUT_YM IS '투입연월';
 COMMENT ON COLUMN TB_PJ_ASGN_MON.DEV_ID IS '개발자ID: 조회 편의(비정규화)';
 COMMENT ON COLUMN TB_PJ_ASGN_MON.PROJ_ID IS '프로젝트ID: 비정규화';
-COMMENT ON COLUMN TB_PJ_ASGN_MON.INPUT_DAY_CNT IS '투입일수: 달력일';
+COMMENT ON COLUMN TB_PJ_ASGN_MON.INPUT_DAY_CNT IS '해당 배정월 투입일수: 적용 방식에 따른 달력일 또는 근무일';
+COMMENT ON COLUMN TB_PJ_ASGN_MON.BILL_CALC_CD IS '해당 배정월에 적용한 청구 계산 방식';
+COMMENT ON COLUMN TB_PJ_ASGN_MON.BILL_BASIS_DAY_CNT IS '해당 배정월 전체 기준 일수. 이전 MM 자료는 해당 월의 달력일수 사용';
 COMMENT ON COLUMN TB_PJ_ASGN_MON.MON_MM IS '월MM: 식-01, 소수 둘째 자리 반올림';
 COMMENT ON COLUMN TB_PJ_ASGN_MON.APLY_UPRC IS '적용단가: 그 달 적용 청구 단가';
 COMMENT ON COLUMN TB_PJ_ASGN_MON.SALES_AMT IS '매출금액: 식-02, 무상지원·내부 0';
@@ -2664,3 +2676,119 @@ COMMENT ON COLUMN TB_SY_DELIVERY_TASK.MESSAGE_ID IS '예약 시 발급하는 메
 COMMENT ON COLUMN TB_SY_DELIVERY_TASK.LINK_SCRN_ID IS 'TB_SY_MENU.SCRN_ID의 등록 화면 참조 의도 (FK 미선언)';
 COMMENT ON COLUMN TB_SY_DELIVERY_TASK.REG_USER_ID IS '서버 실행 주체; SYSTEM 또는 TB_SY_USER.USER_ID 참조 의도 (FK 미선언)';
 COMMENT ON COLUMN TB_SY_DELIVERY_TASK.MOD_USER_ID IS '서버 변경 주체; SYSTEM 또는 TB_SY_USER.USER_ID 참조 의도 (FK 미선언)';
+
+-- 영업 가배정 및 인력 이력의 운영 스키마
+CREATE UNIQUE INDEX IF NOT EXISTS ux_tb_sl_tent_asgn_active_opportunity_developer
+ON tb_sl_tent_asgn (opp_id, dev_id)
+WHERE tent_stat_cd = 'ACT';
+
+COMMENT ON COLUMN tb_sl_tent_asgn.tent_stat_cd IS
+'가배정 상태: ACT 가배정 / REL 해제 / CNVT 배정 후보 / DONE 배정 확정 / DROP 후보 제외. 개발자는 서로 다른 영업 기회에 동시에 가배정할 수 있으며 같은 기회에는 활성 가배정 1건만 유지합니다.';
+
+ALTER TABLE tb_pj_proj_chg ADD COLUMN IF NOT EXISTS chg_rsn varchar(300);
+COMMENT ON COLUMN tb_pj_proj_chg.chg_rsn IS '계약 변경 사유. 프로젝트 연장 시 이전·새 종료일과 함께 기록합니다.';
+
+ALTER TABLE tb_hr_dev ADD COLUMN IF NOT EXISTS email_addr varchar(100);
+COMMENT ON COLUMN tb_hr_dev.email_addr IS '가배정 안내를 받을 개발자의 이메일 주소';
+
+CREATE TABLE IF NOT EXISTS tb_sl_tent_mail_outbox (
+    mail_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    dev_id varchar(20) NOT NULL,
+    opp_nm varchar(100) NOT NULL,
+    event_type varchar(16) NOT NULL CHECK (event_type IN ('ASSIGNED', 'RELEASED', 'PROBABILITY', 'CANDIDATE')),
+    previous_probability numeric(5,2),
+    probability numeric(5,2) NOT NULL,
+    delivery varchar(10) NOT NULL DEFAULT 'PENDING'
+        CHECK (delivery IN ('PENDING', 'SENDING', 'ACCEPTED', 'FAILED', 'UNKNOWN', 'SKIPPED')),
+    queued_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+
+CREATE INDEX IF NOT EXISTS ix_tb_sl_tent_mail_pending
+    ON tb_sl_tent_mail_outbox (mail_id) WHERE delivery = 'PENDING';
+
+CREATE OR REPLACE FUNCTION queue_tentative_assignment_mail() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+    event varchar(16);
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.tent_stat_cd = 'ACT' THEN
+            event := 'ASSIGNED';
+        END IF;
+    ELSIF OLD.tent_stat_cd = 'ACT' THEN
+        IF NEW.tent_stat_cd = 'REL' THEN
+            event := 'RELEASED';
+        ELSIF NEW.tent_stat_cd = 'CNVT' THEN
+            event := 'CANDIDATE';
+        END IF;
+    END IF;
+
+    IF event IS NOT NULL THEN
+        INSERT INTO tb_sl_tent_mail_outbox (dev_id, opp_nm, event_type, probability)
+        SELECT d.dev_id, COALESCE(p.proj_nm, o.opp_nm), event, o.win_prbl_rt
+        FROM tb_sl_opp o
+        JOIN tb_hr_dev d ON d.dev_id = NEW.dev_id
+        LEFT JOIN tb_pj_proj p ON p.proj_id = o.proj_id AND event = 'CANDIDATE'
+        WHERE o.opp_id = NEW.opp_id AND d.email_addr IS NOT NULL
+            AND (event <> 'CANDIDATE' OR o.opp_stat_cd = 'WIN');
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'queue_tentative_assignment_mail' AND tgrelid = 'tb_sl_tent_asgn'::regclass) THEN
+        CREATE CONSTRAINT TRIGGER queue_tentative_assignment_mail
+        AFTER INSERT OR UPDATE ON tb_sl_tent_asgn
+        DEFERRABLE INITIALLY DEFERRED
+        FOR EACH ROW EXECUTE FUNCTION queue_tentative_assignment_mail();
+    END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION queue_tentative_probability_mail() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO tb_sl_tent_mail_outbox (dev_id, opp_nm, event_type, previous_probability, probability)
+    SELECT t.dev_id, NEW.opp_nm, 'PROBABILITY', OLD.win_prbl_rt, NEW.win_prbl_rt
+    FROM tb_sl_tent_asgn t
+    JOIN tb_hr_dev d ON d.dev_id = t.dev_id
+    WHERE t.opp_id = NEW.opp_id AND t.tent_stat_cd = 'ACT' AND d.email_addr IS NOT NULL;
+    RETURN NULL;
+END;
+$$;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'queue_tentative_probability_mail' AND tgrelid = 'tb_sl_opp'::regclass) THEN
+        CREATE CONSTRAINT TRIGGER queue_tentative_probability_mail
+        AFTER UPDATE ON tb_sl_opp
+        DEFERRABLE INITIALLY DEFERRED
+        FOR EACH ROW WHEN (OLD.win_prbl_rt IS DISTINCT FROM NEW.win_prbl_rt)
+        EXECUTE FUNCTION queue_tentative_probability_mail();
+    END IF;
+END;
+$$;
+
+ALTER TABLE tb_hr_cand ADD COLUMN IF NOT EXISTS worked_with_company boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN tb_hr_cand.worked_with_company IS '우리 회사와 협업한 이력이 있는 외부 인력 후보';
+
+CREATE TABLE IF NOT EXISTS tb_hr_cand_proj (
+    cand_id varchar(20) NOT NULL REFERENCES tb_hr_cand(cand_id),
+    proj_id varchar(20) NOT NULL REFERENCES tb_pj_proj(proj_id),
+    PRIMARY KEY (cand_id, proj_id)
+);
+CREATE INDEX IF NOT EXISTS ix_tb_hr_cand_proj_project ON tb_hr_cand_proj(proj_id);
+
+CREATE TABLE IF NOT EXISTS tb_hr_dev_experience (
+    dev_id varchar(20) NOT NULL REFERENCES tb_hr_dev(dev_id),
+    sort_ord integer NOT NULL,
+    proj_nm varchar(100) NOT NULL,
+    bgn_dt date,
+    end_dt date,
+    role_nm varchar(50),
+    memo_cn varchar(300),
+    PRIMARY KEY (dev_id, sort_ord),
+    CHECK (end_dt IS NULL OR bgn_dt IS NULL OR bgn_dt <= end_dt)
+);
+COMMENT ON TABLE tb_hr_dev_experience IS '개발자 상세에서 직접 관리하는 사외 프로젝트 경험';

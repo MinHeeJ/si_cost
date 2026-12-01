@@ -205,9 +205,19 @@ export function AssignmentDrawer({
             columns={[
               { id: "month", label: "월", render: (m) => m.month },
               {
+                id: "billingMethod",
+                label: "청구 계산 방식",
+                render: (m) =>
+                  m.billingMethod === "DAY" ? "일수 계산" :
+                    ["MO", "DP"].includes(contractType ?? "") ? "MM 계산" : "–",
+              },
+              {
                 id: "days",
-                label: "일수",
-                render: (m) => m.inputDays,
+                label: "투입 / 기준 일수",
+                render: (m) =>
+                  m.billingBasisDays == null
+                    ? m.inputDays
+                    : `${m.inputDays} / ${m.billingBasisDays}`,
                 align: "right",
               },
               {
