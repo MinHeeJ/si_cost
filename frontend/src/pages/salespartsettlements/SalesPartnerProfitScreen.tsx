@@ -242,7 +242,7 @@ export function SalesPartnerProfitScreen({
     [
       "costAmount",
       "비용 계",
-      "급여 + 공통관리비 + FT 퇴직금(급여÷12, 원 미만 절사)",
+      "급여 + 공통관리비 + 정규직 퇴직금 비용 (정규직만 해당 월 급여 ÷ 12)",
     ],
     ["profitAmount", "이익", "단가 − 파트 비용"],
     ["profitShareAmount", "이익금"],
