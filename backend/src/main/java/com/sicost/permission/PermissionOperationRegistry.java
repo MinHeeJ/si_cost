@@ -131,7 +131,8 @@ public class PermissionOperationRegistry implements HandlerInterceptor {
             String purpose=request.getParameter("purpose");
             if(!Set.of("CUSTOMER","VENDOR").contains(purpose==null?"":purpose))throw com.sicost.common.validation.InputValidator.invalid("purpose");
             if(permissions.allows("UI-15","INQ")) {targetPolicy(request,"UI-15");return;}
-            minimumInput(request,purpose.equals("CUSTOMER")?List.of("UI-01","UI-29"):List.of("UI-02","UI-33"));return;
+            // UI-13: 청구 등록·수정의 청구처 선택(고객 거래처만)
+            minimumInput(request,purpose.equals("CUSTOMER")?List.of("UI-01","UI-29","UI-13"):List.of("UI-02","UI-33"));return;
         }
         if(path.equals("/api/sales-parts/options")) {
             if(permissions.allows("UI-15","INQ")) {targetPolicy(request,"UI-15");return;}

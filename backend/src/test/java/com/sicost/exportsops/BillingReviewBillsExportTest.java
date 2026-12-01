@@ -35,10 +35,10 @@ class BillingReviewBillsExportTest {
 
     private static BillDtos.Bill bill(String id, String status, BillDtos.Dunning dunning) {
         return new BillDtos.Bill(id, "P-0001", "월단위프로젝트", "고객A", "MO", 1, "2026-10", "2026-10-31", "4800000", "10", "480000", "5280000", "1000000", "4280000",
-            "2026-11-25", null, null, status, "CNCL".equals(status), null, null, null, false, dunning, null, "rev");
+            "2026-11-25", null, null, status, "CNCL".equals(status), null, null, null, false, dunning, null, "rev", null, null);
     }
     private JsonNode body(String filters, String extra) throws Exception {
-        String columns = "[\"id\",\"projectName\",\"order\",\"billingDate\",\"supplyAmount\",\"vatAmount\",\"totalAmount\",\"receiptAmount\",\"unpaidAmount\",\"dueDate\",\"status\",\"dunning\"]";
+        String columns = "[\"id\",\"projectName\",\"customerName\",\"order\",\"billingDate\",\"supplyAmount\",\"vatAmount\",\"totalAmount\",\"receiptAmount\",\"unpaidAmount\",\"dueDate\",\"status\",\"dunning\",\"memo\"]";
         return json.readTree("{\"view\":\"BILLS\",\"filters\":" + filters + ",\"columns\":" + columns + (extra.isEmpty() ? "" : "," + extra) + "}");
     }
     private ApiException rejected(JsonNode body) {
@@ -65,17 +65,19 @@ class BillingReviewBillsExportTest {
         verify(excel).generate(spec.capture(), rows.capture(), any());
         assertThat(spec.getValue().kind()).isEqualTo("청구");
         assertThat(spec.getValue().screenId()).isEqualTo("UI-13");
-        assertThat(spec.getValue().columns()).hasSize(12);
-        assertThat(spec.getValue().columns().get(4).title()).isEqualTo("공급가 (천원)");
+        assertThat(spec.getValue().columns()).hasSize(14);
+        assertThat(spec.getValue().columns().get(5).title()).isEqualTo("공급가 (천원)");
+        assertThat(spec.getValue().columns().get(2).title()).isEqualTo("청구처");
+        assertThat(spec.getValue().columns().get(13).title()).isEqualTo("비고");
         List<List<Object>> written = new ArrayList<>();
         rows.getValue().read(written::add);
         assertThat(written).hasSize(3);
         assertThat(written.get(0).stream().map(v -> v instanceof java.math.BigDecimal d ? d.stripTrailingZeros().toPlainString() : String.valueOf(v)).toList())
-            .containsExactly("B-202610-001", "월단위프로젝트", "1", "2026-10-31", "4800", "480", "5280", "1000", "4280", "2026-11-25", "미수", "알림 전");
-        assertThat(written.get(1).get(10)).isEqualTo("연체");
-        assertThat(written.get(1).get(11)).isEqualTo("3단계 (79일)");
-        assertThat(written.get(2).get(10)).isEqualTo("입금 완료");
-        assertThat(written.get(2).get(11)).isEqualTo("");
+            .containsExactly("B-202610-001", "월단위프로젝트", "고객A", "1", "2026-10-31", "4800", "480", "5280", "1000", "4280", "2026-11-25", "미수", "알림 전", "");
+        assertThat(written.get(1).get(11)).isEqualTo("연체");
+        assertThat(written.get(1).get(12)).isEqualTo("3단계 (79일)");
+        assertThat(written.get(2).get(11)).isEqualTo("입금 완료");
+        assertThat(written.get(2).get(12)).isEqualTo("");
     }
 
     @Test void theAmountUnitScalesAllAmountColumns() throws Exception {
@@ -85,7 +87,7 @@ class BillingReviewBillsExportTest {
         verify(excel).generate(any(), rows.capture(), any());
         List<List<Object>> written = new ArrayList<>();
         rows.getValue().read(written::add);
-        assertThat(((java.math.BigDecimal) written.get(0).get(4)).stripTrailingZeros().toPlainString()).isEqualTo("4800000");
+        assertThat(((java.math.BigDecimal) written.get(0).get(5)).stripTrailingZeros().toPlainString()).isEqualTo("4800000");
     }
 
     @Test void invalidRequestsAreRejectedBeforeAnyRead() throws Exception {

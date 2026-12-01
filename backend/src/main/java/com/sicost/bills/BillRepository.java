@@ -22,6 +22,7 @@ public class BillRepository {
     public Stored required(String id) {Stored row=mapper.find(id);if(row==null)throw new ApiException(404,"NOT_FOUND","청구를 찾을 수 없습니다.");return row;}
     public Project project(String id) {Project row=mapper.project(id);if(row==null)throw new ApiException(404,"NOT_FOUND","프로젝트를 찾을 수 없습니다.");return row;}
     public List<Stored> projectBills(String projectId) {return mapper.projectBills(projectId);}
+    public BillClient client(String id) {return mapper.client(id);}
     public Snapshot snapshot(String id) {return new Snapshot(required(id),mapper.receipts(id));}
     public String revisionSnapshot(String id) {required(id);return mapper.revisionSnapshot(id);}
     public List<Snapshot> monthBills(String projectId,String month) {return projectBills(projectId).stream().filter(b->b.billingMonth().equals(db(month))).sorted(java.util.Comparator.comparing(Stored::id)).map(b->snapshot(b.id())).toList();}

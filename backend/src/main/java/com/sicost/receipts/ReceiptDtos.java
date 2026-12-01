@@ -13,7 +13,7 @@ public final class ReceiptDtos {
     public record StoredBill(String id,String projectId,String projectName,String customerName,String contractType,
         int order,String month,LocalDate billingDate,BigDecimal supplyAmount,BigDecimal vatRate,BigDecimal vatAmount,
         BigDecimal totalAmount,LocalDate dueDate,String taxInvoiceNo,String cancelled,String cancelReason,
-        String cancelUserId,LocalDateTime cancelledAt) {}
+        String cancelUserId,LocalDateTime cancelledAt,String billClientId,String memo) {}
     public record StoredReceipt(long id,String billId,LocalDate date,BigDecimal amount,String cancelled,
         String cancelReason,String cancelUserId,LocalDateTime cancelledAt) {}
     @JsonInclude(JsonInclude.Include.ALWAYS)
@@ -25,7 +25,7 @@ public final class ReceiptDtos {
         int order,String billingMonth,String billingDate,String supplyAmount,String vatRate,String vatAmount,
         String totalAmount,String receiptAmount,String unpaidAmount,String dueDate,String taxInvoiceNo,
         String taxInvoiceWarning,String status,boolean cancelled,String cancelReason,String cancelUserId,
-        String cancelledAt,boolean carryover,Object dunning,QuickActions quickActions,String revision) {}
+        String cancelledAt,boolean carryover,Object dunning,QuickActions quickActions,String revision,String billClientId,String memo) {}
     public record QuickActions(boolean copyAllowed,boolean nextMonthAllowed,String reason) {}
     public record QuickSource(String status,LocalDate endDate,boolean latest,boolean targetExists) {}
     public record Dunning(int elapsedDays,int step,Integer nextStep,String nextDate,boolean finalStep) {}

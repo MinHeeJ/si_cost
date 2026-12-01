@@ -332,6 +332,7 @@ function BillsContent({
           billingDate: draft.billingDate,
           dueDate: draft.dueDate,
           taxInvoiceNo: null,
+          billClientId: draft.billClientId ?? null,
           copyContext: {
             sourceBillId: draft.sourceBillId,
             expectedRevision: draft.expectedRevision,
@@ -428,7 +429,17 @@ function BillsContent({
       id: "projectName",
       label: "프로젝트",
       sortable: true,
-      render: (b) => b.projectName,
+      render: (b) =>
+        b.billClientId ? (
+          <>
+            {b.projectName}
+            <small className="bill-client-note" data-testid={`bill-client-note-${b.id.toLowerCase()}`}>
+              청구처 {b.customerName}
+            </small>
+          </>
+        ) : (
+          b.projectName
+        ),
     },
     { id: "order", label: "차수", sortable: true, render: (b) => b.order },
     {

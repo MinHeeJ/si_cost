@@ -52,6 +52,7 @@ class BillContractTest {
     List<ReceiptStored> receipts;
     List<ChangeHistoryEntry> audits;
     Project project;
+    Map<String,BillClient> clients;
     @Test void literalUpdateCommitsOnlyChangedInvoiceAndRejectsForgedActor() throws Exception {
         create(draft()).andExpect(status().isCreated());clearInvocations(mapper,history,invalidation,manager);
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/bills/B-202607-001").contentType("application/json").content(update().put("taxInvoiceNo","INV-LITERAL").toString()))
@@ -66,7 +67,10 @@ class BillContractTest {
             .andExpect(jsonPath("$.code").value("UNKNOWN_FIELD"));noWrites();
     }
     @BeforeEach void setup() {
-        bills=new ArrayList<>();receipts=new ArrayList<>();audits=new ArrayList<>();project=new Project("P-BILL","청구 시험","시험 고객","MO","ING",LocalDate.of(2027,12,31));
+        bills=new ArrayList<>();receipts=new ArrayList<>();audits=new ArrayList<>();project=new Project("P-BILL","청구 시험","시험 고객","MO","ING",LocalDate.of(2027,12,31),"C-OWNER");
+        clients=Map.of("C-OWNER",new BillClient("C-OWNER","시험 고객","CUST",true),"C-SPLIT",new BillClient("C-SPLIT","분할 청구처","BOTH",true),
+            "C-STOP",new BillClient("C-STOP","미사용 고객","CUST",false),"C-VNDR",new BillClient("C-VNDR","협력사","VNDR",true));
+        when(mapper.client(anyString())).thenAnswer(c->clients.get(c.getArgument(0)));
         when(users.currentUser()).thenReturn(new CurrentUserProvider.CurrentUser("admin","임시 관리자",List.of("ADMIN"),true));when(users.userId()).thenReturn("admin");
         when(clock.instant()).thenReturn(Instant.parse("2026-07-15T00:00:00Z"));when(clock.getZone()).thenReturn(ZoneId.of("Asia/Seoul"));when(clock.withZone(any())).thenReturn(clock);
         when(manager.getTransaction(any())).thenAnswer(c->new SimpleTransactionStatus());when(shared.cashBaseMonth()).thenReturn("202501");when(shared.monthCloses(anyString(),anyString())).thenReturn(List.of());
@@ -83,7 +87,8 @@ class BillContractTest {
         when(mapper.update(any())).thenAnswer(c->{Write w=c.getArgument(0);Stored old=bills.stream().filter(b->b.id().equals(w.id())).findFirst().orElseThrow();bills.remove(old);bills.add(stored(w,old));return 1;});
         doAnswer(c->{audits.add(c.getArgument(0));return 1;}).when(history).insert(any());
     }
-    Stored stored(Write w,Stored old) {Editable f=w.fields();return new Stored(w.id(),w.projectId(),w.order(),w.month(),f.billingDate(),f.supplyAmount(),f.vatRate(),w.vat(),w.total(),w.receipts(),w.total().subtract(w.receipts()),f.dueDate(),f.taxInvoiceNo(),false,null,null,null,old==null?w.actor():old.regUserId(),old==null?w.now():old.registeredAt(),old==null?null:w.actor(),old==null?null:w.now());}
+    Stored stored(Write w,Stored old) {Editable f=w.fields();return new Stored(w.id(),w.projectId(),w.order(),w.month(),f.billingDate(),f.supplyAmount(),f.vatRate(),w.vat(),w.total(),w.receipts(),w.total().subtract(w.receipts()),f.dueDate(),f.taxInvoiceNo(),false,null,null,null,old==null?w.actor():old.regUserId(),old==null?w.now():old.registeredAt(),old==null?null:w.actor(),old==null?null:w.now(),
+        f.billClientId(),f.billClientId()==null?null:clients.get(f.billClientId()).name(),f.memo());}
     ObjectNode draft() {return json.createObjectNode().put("year",2026).put("projectId","P-BILL").put("billingMonth","2026-07").put("supplyAmount","101").put("vatRate","10").put("billingDate","2026-07-15").put("dueDate","2026-08-25");}
     ObjectNode update() {ObjectNode b=draft();b.remove(List.of("projectId","billingMonth"));b.put("expectedRevision",revisions.revision(mapper.revisionSnapshot(bills.get(0).id())));return b;}
     ResultActions create(ObjectNode b) throws Exception {return mvc.perform(post("/api/bills").contentType("application/json").content(b.toString()));}
@@ -259,4 +264,37 @@ class BillContractTest {
             .andExpect(jsonPath("$.data.total").value(55)).andExpect(jsonPath("$.data.items.length()").value(5)).andExpect(jsonPath("$.data.totals.totalAmount").value("605"));noWrites();
     }
 
+
+    @Test void billClientIsStoredShownAsCustomerAndAudited() throws Exception {
+        create(draft().put("billClientId","C-SPLIT").put("memo","  PO 5701281426  ")).andExpect(DurableOpenApi.response("POST","/api/bills",201))
+            .andExpect(jsonPath("$.data.bill.customerName").value("분할 청구처")).andExpect(jsonPath("$.data.bill.billClientId").value("C-SPLIT"))
+            .andExpect(jsonPath("$.data.bill.memo").value("PO 5701281426"));
+        assertThat(bills.get(0).billClientId()).isEqualTo("C-SPLIT");
+        assertThat(audits).extracting(ChangeHistoryEntry::item).contains("BILL_CLNT_ID","BILL_MEMO");
+    }
+    @Test void projectCustomerAsBillClientIsStoredEmpty() throws Exception {
+        create(draft().put("billClientId","C-OWNER")).andExpect(status().isCreated())
+            .andExpect(jsonPath("$.data.bill.billClientId").value(org.hamcrest.Matchers.nullValue())).andExpect(jsonPath("$.data.bill.customerName").value("시험 고객"));
+        assertThat(bills.get(0).billClientId()).isNull();
+        assertThat(audits).extracting(ChangeHistoryEntry::item).doesNotContain("BILL_CLNT_ID","BILL_MEMO");
+    }
+    @ParameterizedTest @ValueSource(strings={"C-STOP","C-VNDR","C-NONE"})
+    void onlyActiveCustomerClientsCanBeBillClients(String client) throws Exception {
+        invalid(create(draft().put("billClientId",client)),"billClientId");noWrites();
+    }
+    @Test void updateWithoutClientAndMemoKeepsThemAndMemoOnlyChangeIsAudited() throws Exception {
+        create(draft().put("billClientId","C-SPLIT").put("memo","5월분")).andExpect(status().isCreated());clearInvocations(mapper,history);audits.clear();
+        put(update().put("taxInvoiceNo","INV-1")).andExpect(status().isOk()).andExpect(jsonPath("$.data.bill.billClientId").value("C-SPLIT")).andExpect(jsonPath("$.data.bill.memo").value("5월분"));
+        assertThat(audits).extracting(ChangeHistoryEntry::item).containsExactly("TAX_INVC_NO");audits.clear();
+        put(update().put("taxInvoiceNo","INV-1").put("memo","5·6월 합산")).andExpect(status().isOk()).andExpect(jsonPath("$.data.bill.memo").value("5·6월 합산"));
+        assertThat(audits).extracting(ChangeHistoryEntry::item).containsExactly("BILL_MEMO");audits.clear();
+        put(update().put("taxInvoiceNo","INV-1").put("memo","5·6월 합산").putNull("billClientId")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.bill.customerName").value("시험 고객"));
+        assertThat(audits).extracting(ChangeHistoryEntry::item).containsExactly("BILL_CLNT_ID");
+    }
+    @Test void storedClientThatBecameInactiveDoesNotBlockOtherEdits() throws Exception {
+        create(draft().put("billClientId","C-SPLIT")).andExpect(status().isCreated());
+        clients=Map.of("C-OWNER",clients.get("C-OWNER"),"C-SPLIT",new BillClient("C-SPLIT","분할 청구처","BOTH",false));
+        put(update().put("taxInvoiceNo","INV-2").put("billClientId","C-SPLIT")).andExpect(status().isOk());
+    }
 }

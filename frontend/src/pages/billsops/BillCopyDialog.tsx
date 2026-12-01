@@ -107,6 +107,7 @@ export function BillCopyDialog({
             supplyAmount: BigInt(supply).toString(),
             vatRate: vat,
             taxInvoiceNo: form.taxInvoiceNo.trim() || null,
+            billClientId: draft.billClientId ?? null,
             copyContext: {
               sourceBillId: draft.sourceBillId,
               expectedRevision: draft.expectedRevision,

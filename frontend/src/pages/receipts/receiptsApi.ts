@@ -47,6 +47,9 @@ export type Bill = {
     reason: string | null;
   };
   revision: string;
+  /** 청구처 거래처ID. null이면 프로젝트 고객사(customerName이 청구처 표시명). */
+  billClientId: string | null;
+  memo: string | null;
 };
 export type BillReceipts = {
   items: Receipt[];

@@ -68114,6 +68114,19 @@ components:
           $ref: '#/components/schemas/BillingQuickActions'
         revision:
           $ref: '#/components/schemas/Revision'
+        billClientId:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 20
+            description: 청구처 거래처ID. null이면 프로젝트 고객사가 청구처.
+          - type: 'null'
+        memo:
+          anyOf:
+          - type: string
+            maxLength: 500
+            description: 청구 비고(PO번호·발행 메일·합산 사유 등)
+          - type: 'null'
       required:
       - id
       - projectId
@@ -68141,8 +68154,10 @@ components:
       - dunning
       - quickActions
       - revision
+      - billClientId
+      - memo
       additionalProperties: false
-      description: 상태/고객은 조회 파생·새 컬럼 없음. CNCL 원공급가/세율/부가세/합계/번호/차수 보존·유효입금/미수0. 정상입금만 합산·알림과 별도 집계. 파생 상태는 조회시 Clock 기준.
+      description: customerName은 청구처(billClientId)가 있으면 그 거래처명, 없으면 프로젝트 고객사. 상태는 조회 파생. CNCL 원공급가/세율/부가세/합계/번호/차수 보존·유효입금/미수0. 정상입금만 합산·알림과 별도 집계. 파생 상태는 조회시 Clock 기준.
     BillTotals:
       type: object
       properties:
@@ -68397,6 +68412,18 @@ components:
             maxLength: 30
             description: trim·빈칸NULL·미입력 WARN·외부검증/발급/고유제약 없음
           - type: 'null'
+        billClientId:
+          anyOf:
+          - type: string
+            maxLength: 20
+            description: 청구처 거래처ID(사용 중 CUST/BOTH). 비우거나 null이면 프로젝트 고객사. 프로젝트 고객사와 같으면 비워 저장. 수정 요청에서 생략하면 저장값 유지.
+          - type: 'null'
+        memo:
+          anyOf:
+          - type: string
+            maxLength: 500
+            description: 청구 비고. trim·빈칸NULL. 수정 요청에서 생략하면 저장값 유지.
+          - type: 'null'
         confirmDuplicate:
           type: boolean
           default: false
@@ -68438,6 +68465,18 @@ components:
           - type: string
             maxLength: 30
             description: trim·빈칸NULL·미입력 WARN·외부검증/발급/고유제약 없음
+          - type: 'null'
+        billClientId:
+          anyOf:
+          - type: string
+            maxLength: 20
+            description: 청구처 거래처ID(사용 중 CUST/BOTH). 비우거나 null이면 프로젝트 고객사. 프로젝트 고객사와 같으면 비워 저장. 수정 요청에서 생략하면 저장값 유지.
+          - type: 'null'
+        memo:
+          anyOf:
+          - type: string
+            maxLength: 500
+            description: 청구 비고. trim·빈칸NULL. 수정 요청에서 생략하면 저장값 유지.
           - type: 'null'
         checkContext:
           $ref: '#/components/schemas/BillingCheckContext'
@@ -68652,6 +68691,11 @@ components:
           type: array
           items:
             type: string
+        billClientId:
+          anyOf:
+          - type: string
+            description: 원 청구의 청구처(그대로 이어받음)
+          - type: 'null'
       required:
       - sourceBillId
       - expectedRevision
@@ -68664,6 +68708,7 @@ components:
       - dueDate
       - taxInvoiceNo
       - warnings
+      - billClientId
       additionalProperties: false
       description: 원 BILL_YM+1·MO/DP 대상월추정/TK 원공급가·원세율·오늘·대상월다음25일·번호빈칸. 프로젝트/대상월 고정·신규POST copyContext·일반중복확인·원행불변.
     NextMonthBillRequest:
@@ -69157,6 +69202,7 @@ components:
             enum:
             - id
             - projectName
+            - customerName
             - order
             - billingDate
             - supplyAmount
@@ -69167,6 +69213,7 @@ components:
             - dueDate
             - status
             - dunning
+            - memo
           allOf:
           - contains:
               const: id

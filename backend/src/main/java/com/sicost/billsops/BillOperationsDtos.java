@@ -12,7 +12,7 @@ public final class BillOperationsDtos {
     public record StoredBill(String id,String projectId,int order,String month,LocalDate billingDate,BigDecimal supply,
         BigDecimal rate,BigDecimal vat,BigDecimal total,BigDecimal receiptCache,BigDecimal unpaidCache,LocalDate dueDate,
         String invoice,String cancelled,String cancelReason,String cancelUserId,LocalDateTime cancelledAt,
-        String registeredBy,LocalDateTime registeredAt,String modifiedBy,LocalDateTime modifiedAt) {}
+        String registeredBy,LocalDateTime registeredAt,String modifiedBy,LocalDateTime modifiedAt,String billClientId,String billClientName,String memo) {}
     public record Receipt(long id,String billId,LocalDate date,BigDecimal amount,String cancelled,String reason,
         String cancelUserId,LocalDateTime cancelledAt,String registeredBy,LocalDateTime registeredAt,String modifiedBy,LocalDateTime modifiedAt) {}
     public record Snapshot(StoredBill bill,List<Receipt> receipts) {}
@@ -42,7 +42,7 @@ public final class BillOperationsDtos {
     public record MutationRequest(Integer year,String expectedRevision,String reason) {}
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record BillCopyDraft(String sourceBillId,String expectedRevision,int year,String projectId,String billingMonth,
-        String supplyAmount,String vatRate,LocalDate billingDate,LocalDate dueDate,String taxInvoiceNo,List<String> warnings) {}
+        String supplyAmount,String vatRate,LocalDate billingDate,LocalDate dueDate,String taxInvoiceNo,List<String> warnings,String billClientId) {}
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record QuickActions(boolean copyAllowed,boolean nextMonthAllowed,String reason) {}
     @JsonInclude(JsonInclude.Include.ALWAYS)
@@ -52,9 +52,9 @@ public final class BillOperationsDtos {
         String billingMonth,LocalDate billingDate,String supplyAmount,String vatRate,String vatAmount,String totalAmount,
         String receiptAmount,String unpaidAmount,LocalDate dueDate,String taxInvoiceNo,String taxInvoiceWarning,String status,
         boolean cancelled,String cancelReason,String cancelUserId,String cancelledAt,boolean carryover,Dunning dunning,
-        QuickActions quickActions,String revision) {}
+        QuickActions quickActions,String revision,String billClientId,String memo) {}
     public record BillMutationResult(boolean changed,Bill bill,String revision,List<String> warnings) {}
     public record Cancellation(String id,String reason,String actor,LocalDateTime now) {}
     public record NewBill(String id,String projectId,int order,String month,LocalDate billingDate,BigDecimal supply,
-        BigDecimal rate,BigDecimal vat,BigDecimal total,LocalDate dueDate,String actor,LocalDateTime now) {}
+        BigDecimal rate,BigDecimal vat,BigDecimal total,LocalDate dueDate,String actor,LocalDateTime now,String billClientId) {}
 }

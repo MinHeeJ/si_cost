@@ -20,7 +20,9 @@ import * as shared from "../shared/sharedApi";
 import * as projects from "../projects/projectsApi";
 import * as reviews from "../apiops/billingReviewApi";
 import * as batch from "../receiptsops/receiptBatchApi";
+import * as clientsApi from "../clientsops/clientActionsApi";
 vi.mock("./billsApi");
+vi.mock("../clientsops/clientActionsApi");
 vi.mock("../shared/sharedApi");
 vi.mock("../projects/projectsApi");
 vi.mock("../apiops/billingReviewApi");
@@ -63,6 +65,8 @@ const bill: api.Bill = {
     reason: "최신 청구만",
   },
   revision: "before",
+  billClientId: null,
+  memo: null,
 };
 const totals = {
   supplyAmount: "101",
@@ -172,6 +176,12 @@ beforeEach(() => {
   }));
   vi.mocked(api.createBill).mockResolvedValue(saved);
   vi.mocked(api.putBill).mockResolvedValue(saved);
+  vi.mocked(clientsApi.getClientOptions).mockResolvedValue({
+    items: [
+      { id: "C-SPLIT", name: "분할 청구처", type: "CUST" },
+      { id: "C-BOTH", name: "공용 거래처", type: "BOTH" },
+    ],
+  });
 });
 function form(edit = false) {
   const onSaved = vi.fn().mockResolvedValue(undefined),
@@ -246,6 +256,54 @@ it("청구 등록 도움말과 현재 청구월의 공급가 안내 및 산정 �
   const sources = screen.getByRole("table", { name: "공급가 산정 내역" });
   expect(within(sources).getByText("시험 인력")).toBeVisible();
   expect(within(sources).getByText("101")).toBeVisible();
+});
+
+it("청구처와 비고를 함께 등록하고 비워 두면 프로젝트 고객사로 보낸다", async () => {
+  form();
+  await choose();
+  expect(clientsApi.getClientOptions).toHaveBeenCalledWith("CUSTOMER");
+  expect(
+    await screen.findByRole("option", { name: "프로젝트 고객사 (시험 고객)" }),
+  ).toBeInTheDocument();
+  await screen.findByRole("option", { name: "분할 청구처" });
+  fireEvent.change(screen.getByTestId("bill-client"), { target: { value: "C-SPLIT" } });
+  fireEvent.change(screen.getByLabelText("비고"), {
+    target: { value: "  PO 5701281426  " },
+  });
+  await userEvent.click(screen.getByRole("button", { name: "등록" }));
+  await waitFor(() => expect(api.createBill).toHaveBeenCalledTimes(1));
+  expect(vi.mocked(api.createBill).mock.calls[0][0]).toMatchObject({
+    billClientId: "C-SPLIT",
+    memo: "PO 5701281426",
+  });
+});
+
+it("청구처 기본값은 비어 있어 프로젝트 고객사로 저장한다", async () => {
+  form();
+  await choose();
+  await userEvent.click(screen.getByRole("button", { name: "등록" }));
+  await waitFor(() => expect(api.createBill).toHaveBeenCalledTimes(1));
+  expect(vi.mocked(api.createBill).mock.calls[0][0]).toMatchObject({
+    billClientId: null,
+    memo: null,
+  });
+});
+
+it("수정 창은 저장된 청구처가 목록에 없어도 현재 청구처로 보여 준다", async () => {
+  render(
+    <BillFormDialog
+      year={2026}
+      period={period}
+      bill={{ ...bill, billClientId: "C-STOP", customerName: "미사용 고객", memo: "5월분" }}
+      onSaved={vi.fn()}
+      onClose={vi.fn()}
+    />,
+  );
+  expect(
+    await screen.findByRole("option", { name: "미사용 고객 (현재 청구처)" }),
+  ).toBeInTheDocument();
+  expect(screen.getByTestId("bill-client")).toHaveValue("C-STOP");
+  expect(screen.getByLabelText("비고")).toHaveValue("5월분");
 });
 
 it.each([
@@ -542,7 +600,7 @@ it("청구 목록 다운로드는 현재 조건·정렬 전체를 view=BILLS로 
     projectName: "시험 프로젝트",
     includeCarryover: true,
   });
-  expect(body.columns).toHaveLength(12);
+  expect(body.columns).toHaveLength(14);
   expect(body).not.toHaveProperty("page");
   vi.unstubAllGlobals();
 });
@@ -626,9 +684,11 @@ it("신규는 서버기본과 명시금액을 제출하고 폼에서 계산값�
     billingDate: "2026-07-15",
     dueDate: "2026-08-25",
     taxInvoiceNo: null,
+    billClientId: null,
+    memo: null,
   });
 });
-it("수정은 식별자를 표시만 하고 5개 필드·revision만 제출한다", async () => {
+it("수정은 식별자를 표시만 하고 5개 필드·청구처·비고·revision만 제출한다", async () => {
   form(true);
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "저장" })).not.toBeDisabled(),
@@ -648,6 +708,8 @@ it("수정은 식별자를 표시만 하고 5개 필드·revision만 제출한�
       billingDate: "2026-07-15",
       dueDate: "2026-08-25",
       taxInvoiceNo: "INV-ONLY",
+      billClientId: null,
+      memo: null,
     }),
   );
   expect(api.getEstimate).not.toHaveBeenCalled();

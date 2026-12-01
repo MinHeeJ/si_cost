@@ -13,6 +13,7 @@ public interface BillMapper {
     String revisionSnapshot(@Param("id") String id);
     List<ReceiptStored> receipts(@Param("id") String id);
     Project project(@Param("id") String id);
+    BillClient client(@Param("id") String id);
     List<Stored> projectBills(@Param("projectId") String projectId);
     int greatestNumber(@Param("month") String month);
     int greatestOrder(@Param("projectId") String projectId);

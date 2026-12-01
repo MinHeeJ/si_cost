@@ -237,7 +237,7 @@ export function ReceiptDetailDrawer({
                 <dl className="receipt-summary">
                   {[
                     ["프로젝트", bill.projectName],
-                    ["고객사", bill.customerName],
+                    ["청구처", bill.customerName],
                     ["청구월", bill.billingMonth],
                     ["차수", String(bill.order)],
                     ["청구일", bill.billingDate],
@@ -249,6 +249,7 @@ export function ReceiptDetailDrawer({
                     ["입금합", `${formatDecimal(bill.receiptAmount)} 원`],
                     ["잔액", `${formatDecimal(bill.unpaidAmount)} 원`],
                     ["세금계산서번호", bill.taxInvoiceNo ?? "–"],
+                    ["비고", bill.memo ?? "–"],
                   ].map(([label, value]) => (
                     <div key={label}>
                       <dt>{label}</dt>
