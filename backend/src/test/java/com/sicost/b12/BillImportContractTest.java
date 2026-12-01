@@ -111,6 +111,27 @@ class BillImportContractTest {
             return new BillRef(w.id(),w.projectId(),w.month(),w.fields().billingDate(),w.total(),false,paid);});
     }
 
+    /** 양식처럼 날짜·금액을 셀 서식(날짜·숫자)으로 넣은 파일. 제목은 "공급가(원)*" 같은 양식 제목. */
+    static MockMultipartFile typedWorkbook() throws IOException {
+        try(var book=new XSSFWorkbook();var out=new ByteArrayOutputStream()) {
+            var sheet=book.createSheet("데이터");var header=sheet.createRow(0);
+            String[] titles={"프로젝트명*","청구월*","발행일*","공급가(원)*","세액(원)","입금 예정일","입금일","입금액(원)"};
+            for(int i=0;i<titles.length;i++)header.createCell(i).setCellValue(titles[i]);
+            var date=book.createCellStyle();date.setDataFormat(book.createDataFormat().getFormat("yyyy-mm-dd"));
+            var row=sheet.createRow(1);row.createCell(0).setCellValue("AIDT 구축");row.createCell(1).setCellValue("2026-05");
+            var issued=row.createCell(2);issued.setCellValue(LocalDate.of(2026,5,31));issued.setCellStyle(date);
+            row.createCell(3).setCellValue(1000000);row.createCell(4).setCellValue(100000);
+            var due=row.createCell(5);due.setCellValue(LocalDate.of(2026,6,25));due.setCellStyle(date);
+            var paid=row.createCell(6);paid.setCellValue(LocalDate.of(2026,6,10));paid.setCellStyle(date);
+            row.createCell(7).setCellValue(1100000);
+            var text=sheet.createRow(2);text.createCell(0).setCellValue("AIDT 구축");text.createCell(1).setCellValue("2026-05");
+            text.createCell(2).setCellValue("2026/05/31");text.createCell(3).setCellValue("100");
+            var number=sheet.createRow(3);number.createCell(0).setCellValue("AIDT 구축");number.createCell(1).setCellValue("2026-05");
+            number.createCell(2).setCellValue(20260531);number.createCell(3).setCellValue("100");
+            book.write(out);return new MockMultipartFile("file","청구.xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",out.toByteArray());
+        }
+    }
+
     static MockMultipartFile workbook(List<Map<String,String>> rows) throws IOException {
         try(var book=new XSSFWorkbook();var out=new ByteArrayOutputStream()) {
             var sheet=book.createSheet("데이터");var header=sheet.createRow(0);
@@ -120,8 +141,8 @@ class BillImportContractTest {
         }
     }
     static Map<String,String> row(String... pairs){Map<String,String> m=new HashMap<>();for(int i=0;i<pairs.length;i+=2)m.put(pairs[i],pairs[i+1]);return m;}
-    static Map<String,String> bill(String customer,String project,String month,String date,String supply,String... extra){
-        var m=row("고객사",customer,"프로젝트명",project,"청구월",month,"발행일",date,"공급가",supply,"세금계산서 번호","T-"+month+"-"+supply);m.putAll(row(extra));return m;
+    static Map<String,String> bill(String project,String month,String date,String supply,String... extra){
+        var m=row("프로젝트명",project,"청구월",month,"발행일",date,"공급가",supply,"세금계산서 번호","T-"+month+"-"+supply);m.putAll(row(extra));return m;
     }
     JsonNode validate(List<Map<String,String>> rows) throws Exception {
         file=workbook(rows);
@@ -130,12 +151,40 @@ class BillImportContractTest {
     }
     List<String> reasons(JsonNode data,String severity){List<String> out=new ArrayList<>();data.path("issues").path("items").forEach(i->{if(i.path("severity").asText().equals(severity))out.add(i.path("rowNumber").asInt()+":"+i.path("columnName").asText()+":"+i.path("reason").asText());});return out;}
 
-    @Test void templateHasTwelveColumnsGuideAndBillableProjectListAndLogsUi13Download() throws Exception {
+    @Test void templateHasTwelveColumnsDropdownsGuideAndBillableProjectListAndLogsUi13Download() throws Exception {
         var result=mvc.perform(get("/api/excel/B12/template")).andExpect(status().isOk())
             .andExpect(content().contentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).andReturn();
         try(var book=new XSSFWorkbook(new ByteArrayInputStream(result.getResponse().getContentAsByteArray()))) {
             List<String> titles=new ArrayList<>();for(var cell:book.getSheetAt(0).getRow(0))titles.add(cell.getStringCellValue());
-            assertThat(titles).containsExactly("고객사*","프로젝트명*","청구월*","발행일*","공급가*","세액","입금 예정일","세금계산서 번호","입금일","입금액","비고","입금 대상 청구번호");
+            assertThat(titles).containsExactly("프로젝트명*","청구처","청구월*","발행일*","공급가(원)*","세액(원)","입금 예정일","세금계산서 번호","입금일","입금액(원)","비고","입금 대상 청구번호");
+            // 선택 목록: 프로젝트명(A)·청구처(B). 목록 값은 숨김 시트에 둔다. 같은 이름 프로젝트는 "이름 (고객사)".
+            var lists=book.getSheet("청구입력목록");
+            assertThat(book.isSheetHidden(book.getSheetIndex(lists))).isTrue();
+            List<String> names=new ArrayList<>(),clients=new ArrayList<>();
+            for(var row:lists){var a=row.getCell(0);var b=row.getCell(1);
+                if(a!=null&&!a.getStringCellValue().isEmpty())names.add(a.getStringCellValue());if(b!=null&&!b.getStringCellValue().isEmpty())clients.add(b.getStringCellValue());}
+            assertThat(names).containsExactly("AIDT 구축","IRIS 유지보수","끝난 사업","동명 사업 (천재교육)","동명 사업 (필립모리스)");
+            assertThat(clients).as("화면 청구처 선택과 같은 사용 중인 고객 거래처").containsExactly("영유통","천재교육","필립모리스");
+            var data=book.getSheetAt(0);
+            Map<Integer,String> rules=new TreeMap<>();
+            for(var v:data.getDataValidations())rules.put(v.getRegions().getCellRangeAddress(0).getFirstColumn(),
+                v.getValidationConstraint().getValidationType()+":"+(v.getValidationConstraint().getExplicitListValues()==null?v.getValidationConstraint().getFormula1():String.join(",",v.getValidationConstraint().getExplicitListValues()))+"/"+v.getErrorStyle());
+            int stop=org.apache.poi.ss.usermodel.DataValidation.ErrorStyle.STOP,warn=org.apache.poi.ss.usermodel.DataValidation.ErrorStyle.WARNING;
+            int list=org.apache.poi.ss.usermodel.DataValidationConstraint.ValidationType.LIST,integer=org.apache.poi.ss.usermodel.DataValidationConstraint.ValidationType.INTEGER,
+                custom=org.apache.poi.ss.usermodel.DataValidationConstraint.ValidationType.FORMULA;
+            assertThat(rules.get(0)).isEqualTo(list+":B12Projects/"+stop);
+            assertThat(rules.get(1)).isEqualTo(list+":B12BillClients/"+warn);
+            assertThat(rules.get(2)).as("청구월: 올해 1~12월 목록").isEqualTo(list+":2026-01,2026-02,2026-03,2026-04,2026-05,2026-06,2026-07,2026-08,2026-09,2026-10,2026-11,2026-12/"+stop);
+            assertThat(rules.get(3)).as("발행일: 날짜만").startsWith(custom+":AND(ISNUMBER(D2)").endsWith("/"+stop);
+            assertThat(rules.get(6)).as("입금 예정일").startsWith(custom+":AND(ISNUMBER(G2)");
+            assertThat(rules.get(8)).as("입금일").startsWith(custom+":AND(ISNUMBER(I2)");
+            assertThat(rules.get(4)).as("공급가: 1원 이상 정수").isEqualTo(integer+":1/"+stop);
+            assertThat(rules.get(5)).as("세액: 0원 이상 정수").isEqualTo(integer+":0/"+stop);
+            assertThat(rules.get(9)).as("입금액: 1원 이상 정수").isEqualTo(integer+":1/"+stop);
+            assertThat(rules).doesNotContainKeys(7,10,11);
+            assertThat(data.getColumnStyle(3).getDataFormatString()).isEqualTo("yyyy-mm-dd");
+            assertThat(data.getColumnStyle(4).getDataFormatString()).isEqualTo("#,##0");
+            assertThat(data.getColumnStyle(7).getDataFormatString()).as("세금계산서 번호는 텍스트").isEqualTo("@");
             assertThat(book.getSheet("입력안내")).isNotNull();
             List<String> projects=new ArrayList<>();for(var row:book.getSheet("프로젝트 목록"))projects.add(row.getCell(0).getStringCellValue()+"|"+row.getCell(1).getStringCellValue());
             assertThat(projects).first().isEqualTo("고객사|프로젝트명");
@@ -146,30 +195,41 @@ class BillImportContractTest {
     }
 
     @Test void validRowsCheckWithoutWritingBillsOrReceipts() throws Exception {
-        var data=validate(List.of(bill("천재교육","AIDT 구축","2026-05","2026-05-31","1000000","입금일","2026-06-10")));
+        var data=validate(List.of(bill("AIDT 구축","2026-05","2026-05-31","1000000","입금일","2026-06-10")));
         assertThat(data.path("canApply").asBoolean()).isTrue();
         assertThat(data.path("summary").path("successRows").asInt()).isEqualTo(1);
         verify(billMapper,never()).insert(any());verify(receiptMapper,never()).insert(any());
         verify(mapper).insertUpload(argThat(d->d.getWrite().actor().equals("fin")));
     }
 
+    @Test void templateTitlesAndTypedDateAndAmountCellsAreReadButOtherDateNotationsStayErrors() throws Exception {
+        file=typedWorkbook();
+        var r=mvc.perform(multipart("/api/excel/B12/validate").file(file).param("year","2026")).andExpect(status().isOk()).andReturn();
+        var data=json.readTree(r.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8)).path("data");
+        var errors=reasons(data,"ERR");
+        assertThat(errors).noneMatch(e->e.startsWith("2:")).as("날짜 셀·숫자 셀·(원) 제목은 그대로 읽는다");
+        assertThat(errors).anyMatch(e->e.startsWith("3:발행일:날짜 형식이 맞지 않습니다"))
+            .anyMatch(e->e.startsWith("4:발행일:날짜 형식이 맞지 않습니다"));
+    }
+
     @Test void rowErrorsBlockApply() throws Exception {
         var data=validate(List.of(
-            bill("천재교육","AIDT 구축_김은비","2026-05","2026-05-31","100"),
-            bill("천재교육","AIDT 구축","2026-03","2026-03-31","100"),
-            bill("천재교육","AIDT 구축","2025-12","2025-12-31","100"),
-            bill("천재교육","AIDT 구축","2026-05","2026-05-31","1001","세액","101"),
-            bill("천재교육","예정 사업","2026-05","2026-05-31","100"),
-            bill("천재교육","내부 사업","2026-05","2026-05-31","100"),
-            bill("협력사","AIDT 구축","2026-05","2026-05-31","100"),
-            bill("정지고객","AIDT 구축","2026-05","2026-05-31","100"),
-            bill("영유통","동명 사업","2026-05","2026-05-31","100"),
-            bill("천재교육","AIDT 구축","2026-05","2026-05-31","100","입금일","2026-06-20"),
-            bill("천재교육","AIDT 구축","2026-05","2026-05-31","100","입금액","50"),
-            bill("천재교육","AIDT 구축","2026-05","2026-05-31","100","입금일","2026-06-01","입금액","200"),
-            bill("천재교육","AIDT 구축","2026-05","2026-06-30","100")));
+            bill("AIDT 구축_김은비","2026-05","2026-05-31","100"),
+            bill("AIDT 구축","2026-03","2026-03-31","100"),
+            bill("AIDT 구축","2025-12","2025-12-31","100"),
+            bill("AIDT 구축","2026-05","2026-05-31","1001","세액","101"),
+            bill("예정 사업","2026-05","2026-05-31","100"),
+            bill("내부 사업","2026-05","2026-05-31","100"),
+            bill("AIDT 구축","2026-05","2026-05-31","100","청구처","협력사"),
+            bill("AIDT 구축","2026-05","2026-05-31","100","청구처","정지고객"),
+            bill("동명 사업","2026-05","2026-05-31","100"),
+            bill("AIDT 구축","2026-05","2026-05-31","100","입금일","2026-06-20"),
+            bill("AIDT 구축","2026-05","2026-05-31","100","입금액","50"),
+            bill("AIDT 구축","2026-05","2026-05-31","100","입금일","2026-06-01","입금액","200"),
+            bill("AIDT 구축","2026-05","2026-06-30","100"),
+            bill("동명 사업 (영유통)","2026-05","2026-05-31","100")));
         assertThat(data.path("canApply").asBoolean()).isFalse();
-        assertThat(data.path("summary").path("errorRows").asInt()).isEqualTo(13);
+        assertThat(data.path("summary").path("errorRows").asInt()).isEqualTo(14);
         var errors=reasons(data,"ERR");
         assertThat(errors).anyMatch(e->e.startsWith("2:프로젝트명:등록된 프로젝트명이 아닙니다"))
             .anyMatch(e->e.startsWith("3:청구월:")&&e.contains("마감된 달"))
@@ -177,25 +237,26 @@ class BillImportContractTest {
             .anyMatch(e->e.startsWith("5:세액:")&&e.contains("100원"))
             .anyMatch(e->e.startsWith("6:프로젝트명:")&&e.contains("수주예정"))
             .anyMatch(e->e.startsWith("7:프로젝트명:내부 프로젝트"))
-            .anyMatch(e->e.startsWith("8:고객사:")&&e.contains("청구처"))
-            .anyMatch(e->e.startsWith("9:고객사:")&&e.contains("청구처"))
-            .anyMatch(e->e.startsWith("10:프로젝트명:같은 이름의 프로젝트가 2개"))
+            .anyMatch(e->e.startsWith("8:청구처:사용 중인 고객 거래처가 아닙니다"))
+            .anyMatch(e->e.startsWith("9:청구처:사용 중인 고객 거래처가 아닙니다"))
+            .anyMatch(e->e.startsWith("15:프로젝트명:등록된 프로젝트명이 아닙니다"))
+            .anyMatch(e->e.startsWith("10:프로젝트명:같은 이름의 프로젝트가 2개")&&e.contains("'프로젝트명 (고객사)'"))
             .anyMatch(e->e.startsWith("11:입금일:입금일은 오늘 이후일 수 없습니다"))
             .anyMatch(e->e.startsWith("12:입금일:입금액을 넣었으면"))
             .anyMatch(e->e.startsWith("13:입금액:")&&e.contains("110원"))
             .anyMatch(e->e.startsWith("14:입금 예정일:기본 입금 예정일"));
-        file=workbook(List.of(bill("천재교육","AIDT 구축_김은비","2026-05","2026-05-31","100")));
+        file=workbook(List.of(bill("AIDT 구축_김은비","2026-05","2026-05-31","100")));
         mvc.perform(multipart("/api/excel/B12/validate").file(file).param("year","2026")).andExpect(status().isOk());
         mvc.perform(multipart("/api/excel/B12/apply").file(file).param("year","2026").param("uploadId","7"))
             .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("UPLOAD_VALIDATION_FAILED"));
         verify(billMapper,never()).insert(any());
     }
 
-    @Test void sameNameIsResolvedByCustomerAndWarningsAllowApply() throws Exception {
+    @Test void sameNameIsResolvedByListLabelWithCustomerAndWarningsAllowApply() throws Exception {
         bills.put("B-202604-001",new Write("B-202604-001","P-3",1,"202604",new com.sicost.bills.BillDtos.Editable(new BigDecimal("10"),BigDecimal.TEN,LocalDate.of(2026,4,30),LocalDate.of(2026,5,25),"X",null,null),BigDecimal.ONE,new BigDecimal("11"),BigDecimal.ZERO,"fin",LocalDateTime.now()));
         var data=validate(List.of(
-            bill("천재교육","동명  사업","2026-04","2026-04-30","100"),
-            row("고객사","천재교육","프로젝트명","AIDT 구축","청구월","2026-04","발행일","2026-04-30","공급가","100")));
+            bill("동명  사업 (천재교육)","2026-04","2026-04-30","100"),
+            row("프로젝트명","AIDT 구축","청구월","2026-04","발행일","2026-04-30","공급가","100")));
         assertThat(data.path("canApply").asBoolean()).isTrue();
         assertThat(data.path("summary").path("warningRows").asInt()).isEqualTo(2);
         var warnings=reasons(data,"WARN");
@@ -206,10 +267,10 @@ class BillImportContractTest {
 
     @Test void applyNumbersByProjectMonthDateStoresBillClientReceiptAndAudit() throws Exception {
         validate(List.of(
-            bill("천재교육","AIDT 구축","2026-05","2026-05-31","2000000","입금일","2026-06-05","비고","_김은비 5월분"),
-            bill("영유통","IRIS 유지보수","2026-04","2026-04-30","1000"),
-            bill("천재교육","AIDT 구축","2026-04","2026-04-30","1000000","입금 예정일","2026-07-10","입금일","2026-05-20","입금액","500000"),
-            bill("1111111111","AIDT 구축","2026-06","2026-06-10","300","세액","30","입금 예정일","2026-07-25")));
+            bill("AIDT 구축","2026-05","2026-05-31","2000000","입금일","2026-06-05","비고","_김은비 5월분"),
+            bill("IRIS 유지보수","2026-04","2026-04-30","1000","청구처","영유통"),
+            bill("AIDT 구축","2026-04","2026-04-30","1000000","입금 예정일","2026-07-10","입금일","2026-05-20","입금액","500000"),
+            bill("AIDT 구축","2026-06","2026-06-10","300","세액","30","입금 예정일","2026-07-25","청구처","111-11-11111")));
         var r=mvc.perform(multipart("/api/excel/B12/apply").file(file).param("year","2026").param("uploadId","7")).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.formType").value("B12")).andExpect(jsonPath("$.data.status").value("APPLIED")).andExpect(jsonPath("$.data.changed").value(true)).andReturn();
         var results=json.readTree(r.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8)).path("data").path("results");
@@ -219,7 +280,7 @@ class BillImportContractTest {
         assertThat(bills.get("B-202604-001").order()).isEqualTo(1);assertThat(bills.get("B-202605-001").order()).isEqualTo(2);assertThat(bills.get("B-202606-001").order()).isEqualTo(3);
         assertThat(bills.get("B-202604-002").fields().billClientId()).isEqualTo("C-3");
         assertThat(bills.get("B-202605-001").fields().billClientId()).isNull();
-        assertThat(bills.get("B-202606-001").fields().billClientId()).as("사업자번호가 프로젝트 고객사면 비움").isNull();
+        assertThat(bills.get("B-202606-001").fields().billClientId()).as("청구처가 프로젝트 고객사(사업자번호)면 비움").isNull();
         assertThat(bills.get("B-202605-001").fields().memo()).isEqualTo("_김은비 5월분");
         assertThat(bills.get("B-202605-001").fields().dueDate()).isEqualTo(LocalDate.of(2026,6,25));
         assertThat(bills.get("B-202605-001").total()).isEqualByComparingTo("2200000");
@@ -258,8 +319,8 @@ class BillImportContractTest {
     }
 
     @Test void applyWithChangedFileOrYearIsContextMismatch() throws Exception {
-        validate(List.of(bill("천재교육","AIDT 구축","2026-05","2026-05-31","100")));
-        var other=workbook(List.of(bill("천재교육","AIDT 구축","2026-05","2026-05-31","200")));
+        validate(List.of(bill("AIDT 구축","2026-05","2026-05-31","100")));
+        var other=workbook(List.of(bill("AIDT 구축","2026-05","2026-05-31","200")));
         mvc.perform(multipart("/api/excel/B12/apply").file(other).param("year","2026").param("uploadId","7"))
             .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("UPLOAD_CONTEXT_MISMATCH"));
         verify(billMapper,never()).insert(any());

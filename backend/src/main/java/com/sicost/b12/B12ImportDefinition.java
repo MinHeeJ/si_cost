@@ -26,21 +26,27 @@ import static com.sicost.b12.B12Dtos.*;
  */
 @Component
 public class B12ImportDefinition {
-    public static final List<String> HEADERS = List.of("고객사","프로젝트명","청구월","발행일","공급가","세액","입금 예정일",
+    /** 프로젝트를 고르면 고객사는 프로젝트에 등록된 값으로 정해진다. 청구처 = 세금계산서를 받는 곳(비우면 프로젝트 고객사). */
+    public static final List<String> HEADERS = List.of("프로젝트명","청구처","청구월","발행일","공급가","세액","입금 예정일",
         "세금계산서 번호","입금일","입금액","비고","입금 대상 청구번호");
     /** 입금만 추가하는 행에서는 비워야 하는 청구 칸. */
-    static final List<String> BILL_COLUMNS = List.of("고객사","프로젝트명","청구월","발행일","공급가","세액","입금 예정일","세금계산서 번호","비고");
-    static final Set<String> REQUIRED = Set.of("고객사","프로젝트명","청구월","발행일","공급가");
+    static final List<String> BILL_COLUMNS = List.of("프로젝트명","청구처","청구월","발행일","공급가","세액","입금 예정일","세금계산서 번호","비고");
+    static final Set<String> REQUIRED = Set.of("프로젝트명","청구월","발행일","공급가");
     public static final ImportDefinition FORMAT = new ImportDefinition(HEADERS, REQUIRED, Set.of("세금계산서 번호","입금 대상 청구번호"),
         Set.of("발행일","입금 예정일","입금일"),
-        Map.of("공급가액","공급가","부가세","세액","청구일","발행일","작성일자","발행일","청구번호","입금 대상 청구번호","기타","비고"),
+        Map.of("공급가액","공급가","부가세","세액","청구일","발행일","작성일자","발행일","청구번호","입금 대상 청구번호","기타","비고",
+            "공급가(원)","공급가","세액(원)","세액","입금액(원)","입금액"),
         Set.of("공급가","세액","입금액"), Set.of("청구월"));
+    /** 양식 제목에 "(원)"을 붙여 보여 주는 금액 칸. 서버는 "(원)"이 없는 제목도 받는다. */
+    public static final Set<String> WON = Set.of("공급가", "세액", "입금액");
     public static final List<String> GUIDE = List.of(
         "B12 청구·입금 일괄 등록입니다. 한 행이 이미 발행한 세금계산서 1건입니다. 아직 발행하지 않은 건은 넣지 마세요. 첫 시트 첫 행의 12열 제목을 유지하세요. XLSX 10,485,760바이트 이하, 데이터 1~5,000행입니다.",
-        "프로젝트명은 시스템에 등록된 이름을 그대로 입력합니다('프로젝트 목록' 시트에서 복사). 앞뒤·연속 공백만 무시합니다. 같은 이름의 프로젝트가 여러 개면 고객사로 구분합니다. 인력명, 월 표기(_Jun), PO번호 같은 부가 정보는 비고에 적으세요.",
-        "고객사는 세금계산서를 받는 곳(청구처)입니다. 프로젝트 고객사와 같으면 그대로 두고, 다른 곳에 나눠 청구하면 그 거래처의 상호 또는 10자리 사업자등록번호를 입력합니다. 사용 중인 고객 거래처만 쓸 수 있습니다.",
+        "프로젝트명은 목록에서 고릅니다. 고객사는 프로젝트에 등록된 값으로 정해집니다('프로젝트 목록' 시트 참고). 같은 이름의 프로젝트가 여럿이면 목록에 '프로젝트명 (고객사)'로 보입니다. 앞뒤·연속 공백만 무시합니다. 인력명, 월 표기(_Jun), PO번호 같은 부가 정보는 비고에 적으세요.",
+        "청구처는 세금계산서를 받는 곳입니다. 비우면 프로젝트 고객사로 청구합니다. 다른 곳에 청구할 때만 그 거래처의 상호 또는 10자리 사업자등록번호를 입력합니다. 거래처 관리에 사용 중인 고객 거래처로 등록된 곳만 쓸 수 있습니다.",
         "진행·종료 프로젝트만 등록할 수 있습니다. 수주예정·실주·내부 프로젝트는 오류입니다.",
-        "청구월(YYYY-MM)은 몇 월분인지, 발행일은 세금계산서 작성일입니다. 올해이면서 마감되지 않은 달, 운영 시작월 이후만 받습니다.",
+        "청구월은 몇 월분인지를 목록(YYYY-MM)에서 고릅니다. 발행일은 세금계산서 작성일입니다. 올해이면서 마감되지 않은 달, 운영 시작월 이후만 받습니다.",
+        "날짜 칸(발행일·입금 예정일·입금일)은 날짜 서식(YYYY-MM-DD)입니다. 2026-11-24처럼 입력하세요. 20261124처럼 날짜가 아닌 값은 엑셀에서 막고, 다른 파일에서 붙여넣은 글자는 YYYY-MM-DD가 아니면 업로드 검사에서 오류입니다.",
+        "금액 칸(공급가·세액·입금액)은 원 단위 정수이며 천 단위 쉼표가 자동으로 표시됩니다. 소수는 엑셀에서 막습니다.",
         "공급가는 1원 이상 정수입니다. 세액은 비우면 청구월의 부가세율(운영 기준 VAT_RT)로 계산하며, 입력했는데 계산값(원 미만 버림)과 다르면 오류입니다.",
         "입금 예정일을 비우면 청구월 다음 달 25일입니다. 발행일보다 빠를 수 없습니다. 세금계산서 번호를 비우면 '번호 미입력'으로 표시됩니다.",
         "입금일을 넣으면 입금도 함께 등록합니다. 입금액을 비우면 합계 전액입니다. 입금일은 발행일 이후·오늘 이전이어야 하고, 그 달이 마감되지 않아야 합니다.",
@@ -65,6 +71,20 @@ public class B12ImportDefinition {
             .filter(p -> Set.of("ING", "END").contains(p.status()))
             .sorted(Comparator.comparing((ProjectRef p) -> Objects.toString(p.customerName(), "")).thenComparing(ProjectRef::name))
             .toList();
+    }
+
+    /** 양식의 청구월 선택 목록: 올해 1~12월(B12는 올해만 받는다). */
+    public List<String> templateMonths() {
+        int year = ProjectInputPolicy.today(clock).getYear();
+        List<String> months = new ArrayList<>();
+        for (int m = 1; m <= 12; m++) months.add(YearMonth.of(year, m).toString());
+        return months;
+    }
+
+    /** 양식의 청구처 선택 목록: 화면 청구처 선택과 같은 사용 중인 고객(CUST/BOTH) 거래처 상호. */
+    public List<String> templateClients() {
+        return mapper.clients().stream().filter(c -> c.active() && Set.of("CUST", "BOTH").contains(c.type()))
+            .map(ClientRef::name).filter(Objects::nonNull).distinct().sorted().toList();
     }
 
     public Checked validate(Parsed file, int year) {
@@ -116,10 +136,10 @@ public class B12ImportDefinition {
 
     private void bill(SourceRow row, Context context, Map<String, List<ProjectRef>> byName, List<ClientRef> clients,
                       Map<String, List<String>> existing, List<BillRow> out, Set<String> keys, Map<String, List<Integer>> fileMonths, List<Problem> list) {
-        String customer = text(row, "고객사", 100, true, list), name = text(row, "프로젝트명", 100, true, list);
-        ProjectRef project = project(row, name, customer, byName, list);
-        String client = null;
-        if (project != null && customer != null) client = billClient(row, customer, project, clients, list);
+        String name = text(row, "프로젝트명", 120, true, list);
+        String billTo = text(row, "청구처", 100, false, list);
+        ProjectRef project = project(row, name, byName, list);
+        String client = project != null && billTo != null ? billClient(row, billTo, project, clients, list) : null;
         YearMonth month = month(row, context, list);
         LocalDate billingDate = date(row, "발행일", true, list);
         if (project != null && month != null && "TK".equals(project.contractType()) && billingDate != null)
@@ -199,16 +219,24 @@ public class B12ImportDefinition {
         out.add(new ReceiptRow(row.number(), target, date, amount));
     }
 
-    private ProjectRef project(SourceRow row, String name, String customer, Map<String, List<ProjectRef>> byName, List<Problem> list) {
+    /** 같은 이름 프로젝트가 여럿일 때 양식 목록에 보이는 이름: "프로젝트명 (고객사)". 이름이 하나뿐이면 이름 그대로. */
+    public static String label(ProjectRef project, boolean duplicated) {
+        return duplicated ? project.name() + " (" + (project.customerName() == null ? "-" : project.customerName()) + ")" : project.name();
+    }
+    private static final java.util.regex.Pattern LABEL = java.util.regex.Pattern.compile("^(.*\\S)\\s*\\(([^()]*)\\)$");
+
+    private ProjectRef project(SourceRow row, String name, Map<String, List<ProjectRef>> byName, List<Problem> list) {
         if (name == null) return null;
         List<ProjectRef> found = byName.getOrDefault(normalize(name), List.of());
-        if (found.size() > 1 && customer != null) {
-            List<ProjectRef> narrowed = found.stream().filter(p -> p.customerName() != null && normalize(p.customerName()).equals(normalize(customer))).toList();
-            if (!narrowed.isEmpty()) found = narrowed;
+        if (found.isEmpty()) {
+            // 목록의 "프로젝트명 (고객사)" 형식: 같은 이름 프로젝트 중 그 고객사의 것.
+            var label = LABEL.matcher(name.strip());
+            if (label.matches()) found = byName.getOrDefault(normalize(label.group(1)), List.of()).stream()
+                .filter(p -> normalize(Objects.toString(p.customerName(), "-")).equals(normalize(label.group(2)))).toList();
         }
-        if (found.isEmpty()) { issue(row, "프로젝트명", "ERR", "등록된 프로젝트명이 아닙니다. 양식의 '프로젝트 목록' 시트에서 복사해 입력하고, 부가 정보는 비고에 적어 주세요.", list); return null; }
+        if (found.isEmpty()) { issue(row, "프로젝트명", "ERR", "등록된 프로젝트명이 아닙니다. 양식의 목록에서 골라 입력하고, 부가 정보는 비고에 적어 주세요.", list); return null; }
         if (found.size() > 1) {
-            issue(row, "프로젝트명", "ERR", "같은 이름의 프로젝트가 " + found.size() + "개입니다. 고객사를 프로젝트 고객사로 입력해 구분해 주세요.",
+            issue(row, "프로젝트명", "ERR", "같은 이름의 프로젝트가 " + found.size() + "개입니다. 목록에서 '프로젝트명 (고객사)' 항목을 골라 주세요.",
                 found.stream().map(p -> new Candidate(p.id(), p.name() + " / " + (p.customerName() == null ? "-" : p.customerName()), null)).toList(), list);
             return null;
         }
@@ -223,7 +251,7 @@ public class B12ImportDefinition {
         return project;
     }
 
-    /** 프로젝트 고객사와 같으면 null(=프로젝트 고객사), 아니면 사용 중인 CUST/BOTH 거래처 ID. */
+    /** 청구처: 프로젝트 고객사와 같으면 null(=프로젝트 고객사), 아니면 사용 중인 CUST/BOTH 거래처 ID. */
     private String billClient(SourceRow row, String customer, ProjectRef project, List<ClientRef> clients, List<Problem> list) {
         boolean number = customer.matches("[0-9]{10}|[0-9]{3}-[0-9]{2}-[0-9]{5}");
         String digits = customer.replace("-", "");
@@ -233,12 +261,12 @@ public class B12ImportDefinition {
             .filter(c -> number ? digits.equals(c.businessNo()) : normalize(c.name()).equals(normalize(customer))).toList();
         if (found.size() == 1) return found.get(0).id().equals(project.customerId()) ? null : found.get(0).id();
         if (found.size() > 1) {
-            issue(row, "고객사", "ERR", "같은 상호의 고객 거래처가 " + found.size() + "개입니다. 사업자등록번호 10자리를 입력해 주세요.",
+            issue(row, "청구처", "ERR", "같은 상호의 고객 거래처가 " + found.size() + "개입니다. 사업자등록번호 10자리를 입력해 주세요.",
                 found.stream().map(c -> new Candidate(c.id(), c.name(), c.businessNo())).toList(), list);
             return null;
         }
-        issue(row, "고객사", "ERR", "프로젝트 고객사(" + (project.customerName() == null ? "-" : project.customerName())
-            + ")와 다른 곳에 청구하려면 사용 중인 고객 거래처로 등록돼 있어야 합니다(청구처).", list);
+        issue(row, "청구처", "ERR", "사용 중인 고객 거래처가 아닙니다. 청구처는 거래처 관리에 고객으로 등록된 곳만 쓸 수 있습니다(비우면 프로젝트 고객사 "
+            + (project.customerName() == null ? "-" : project.customerName()) + "로 청구).", list);
         return null;
     }
 
