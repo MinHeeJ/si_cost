@@ -62,8 +62,17 @@ class AssignmentIdentifierDatabaseTest {
         db.install();
         assertThat(db.sql.queryForList("SELECT * FROM flyway_schema_history WHERE version IN ('1','2','3','4','5') ORDER BY installed_rank")).isEqualTo(applied);
         assertThat(db.sql.queryForList("SELECT * FROM tb_sy_oper_std ORDER BY std_cd,aply_bgn_ym")).isEqualTo(standards);
-        // V16 adds the FORM_TYPE B12 (청구·입금 upload) code; every seed row from V1-V5 must stay unchanged.
-        assertThat(db.sql.queryForList("SELECT * FROM tb_sy_code WHERE NOT (code_grp_id='FORM_TYPE' AND code='B12') ORDER BY code_grp_id,code")).isEqualTo(codes);
+        // V16 and V18 add codes; every seed row from V1-V5 must stay unchanged.
+        assertThat(db.sql.queryForList("""
+            SELECT * FROM tb_sy_code
+            WHERE (code_grp_id, code) NOT IN (('FORM_TYPE', 'B12'), ('ASGN_CHG_TYPE', 'DUPRC'))
+            ORDER BY code_grp_id, code
+            """)).isEqualTo(codes);
+        assertThat(db.sql.queryForList("""
+            SELECT code FROM tb_sy_code
+            WHERE (code_grp_id, code) IN (('FORM_TYPE', 'B12'), ('ASGN_CHG_TYPE', 'DUPRC'))
+            ORDER BY code
+            """, String.class)).containsExactly("B12", "DUPRC");
     }
     @Test void initializationUsesExactNumericMaximumAndIgnoresNonNumericIds() {
         BigInteger maximum=new BigInteger("9007199254740993");

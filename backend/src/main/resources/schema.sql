@@ -920,6 +920,8 @@ CREATE TABLE IF NOT EXISTS TB_BL_BILL (
     REG_DTTM               TIMESTAMP      DEFAULT CURRENT_TIMESTAMP NOT NULL,
     MOD_USER_ID            VARCHAR(30),
     MOD_DTTM               TIMESTAMP,
+    BILL_CLNT_ID           VARCHAR(20),
+    BILL_MEMO              VARCHAR(500),
     CONSTRAINT PK_TB_BL_BILL PRIMARY KEY (BILL_ID),
     CONSTRAINT CK_TB_BL_BILL_01 CHECK (CNCL_YN IN ('Y', 'N'))
 );
@@ -1324,6 +1326,7 @@ DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_tb_sl
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_tb_sl_rcmd_log_03' AND conrelid = 'tb_sl_rcmd_log'::regclass) THEN ALTER TABLE TB_SL_RCMD_LOG ADD CONSTRAINT FK_TB_SL_RCMD_LOG_03 FOREIGN KEY (DEV_ID) REFERENCES TB_HR_DEV (DEV_ID); END IF; END $$;
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_tb_bl_bill_01' AND conrelid = 'tb_bl_bill'::regclass) THEN ALTER TABLE TB_BL_BILL ADD CONSTRAINT FK_TB_BL_BILL_01 FOREIGN KEY (PROJ_ID) REFERENCES TB_PJ_PROJ (PROJ_ID); END IF; END $$;
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_tb_bl_bill_02' AND conrelid = 'tb_bl_bill'::regclass) THEN ALTER TABLE TB_BL_BILL ADD CONSTRAINT FK_TB_BL_BILL_02 FOREIGN KEY (CNCL_USER_ID) REFERENCES TB_SY_USER (USER_ID); END IF; END $$;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_tb_bl_bill_03' AND conrelid = 'tb_bl_bill'::regclass) THEN ALTER TABLE TB_BL_BILL ADD CONSTRAINT FK_TB_BL_BILL_03 FOREIGN KEY (BILL_CLNT_ID) REFERENCES TB_BS_CLNT (CLNT_ID); END IF; END $$;
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_tb_bl_rcpt_01' AND conrelid = 'tb_bl_rcpt'::regclass) THEN ALTER TABLE TB_BL_RCPT ADD CONSTRAINT FK_TB_BL_RCPT_01 FOREIGN KEY (BILL_ID) REFERENCES TB_BL_BILL (BILL_ID); END IF; END $$;
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_tb_bl_rcpt_02' AND conrelid = 'tb_bl_rcpt'::regclass) THEN ALTER TABLE TB_BL_RCPT ADD CONSTRAINT FK_TB_BL_RCPT_02 FOREIGN KEY (CNCL_USER_ID) REFERENCES TB_SY_USER (USER_ID); END IF; END $$;
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_tb_bl_dun_hist_01' AND conrelid = 'tb_bl_dun_hist'::regclass) THEN ALTER TABLE TB_BL_DUN_HIST ADD CONSTRAINT FK_TB_BL_DUN_HIST_01 FOREIGN KEY (BILL_ID) REFERENCES TB_BL_BILL (BILL_ID); END IF; END $$;
@@ -1590,7 +1593,7 @@ COMMENT ON COLUMN TB_SY_ACCS_LOG.REG_USER_ID IS '등록자ID: 등록한 사용�
 COMMENT ON COLUMN TB_SY_ACCS_LOG.REG_DTTM IS '등록일시';
 COMMENT ON TABLE TB_SY_UPLD IS '엑셀업로드';
 COMMENT ON COLUMN TB_SY_UPLD.UPLD_ID IS '업로드ID';
-COMMENT ON COLUMN TB_SY_UPLD.FORM_TYPE_CD IS '양식유형코드: B1 급여 / B2 재무항목 / B5 투입목록 / B6 턴키배분표 / B7 거래처 / B8 개발자 / B9 프로젝트 / B10 사업계획 / B11 전년손익';
+COMMENT ON COLUMN TB_SY_UPLD.FORM_TYPE_CD IS '양식유형코드: B1 급여 / B2 재무항목 / B5 투입목록 / B6 턴키배분표 / B7 거래처 / B8 개발자 / B9 프로젝트 / B10 사업계획 / B11 전년손익 / B12 청구·입금';
 COMMENT ON COLUMN TB_SY_UPLD.SCRN_ID IS '화면ID';
 COMMENT ON COLUMN TB_SY_UPLD.FILE_NM IS '파일명: xlsx만';
 COMMENT ON COLUMN TB_SY_UPLD.FILE_SIZE IS '파일크기: 10MB 제한(Q-공통-20 사용자 결정 2026-10-22)';
@@ -1953,7 +1956,8 @@ COMMENT ON COLUMN TB_PJ_ASGN_HIST.BFR_VAL IS '변경전값';
 COMMENT ON COLUMN TB_PJ_ASGN_HIST.AFT_VAL IS '변경후값';
 COMMENT ON COLUMN TB_PJ_ASGN_HIST.ASGN_CHG_RSN_CD IS '투입변경사유코드: 공통코드 ASGN_CHG_RSN: CUST 고객 요청 / SCHD 일정 변경 / NEGO 단가 재협상 / HR 인력 사정 / FIX 입력 오류 / ETC. 대체투입 [같이 처리]의 조기 철수도 확인 창에서 이 코드를 고르고 메모(CHG_MEMO) 기본값은 「대체투입(실제 투입자)」(C7)';
 COMMENT ON COLUMN TB_PJ_ASGN_HIST.CHG_MEMO IS '변경메모';
-COMMENT ON COLUMN TB_PJ_ASGN_HIST.NEW_UPRC IS '새청구단가: INPUT·UPRC 줄만. 월 단가. 그 달 단가 = 적용 시작월(APLY_DT의 월) ≤ 그 달인 최근 줄 값(식-02, 2026-10-26 사용자 결정)';
+COMMENT ON COLUMN tb_pj_asgn_hist.new_uprc IS
+'청구 단가. INPUT·UPRC는 월 단가이며 DUPRC는 적용월의 일 단가(빈 값은 자동 계산 복원).';
 COMMENT ON COLUMN TB_PJ_ASGN_HIST.NEW_CTRT_MM IS '새월MM: INPUT·RATE 줄만. 그 달 월 MM = 적용 시작월 ≤ 그 달인 최근 줄 값(식-01, 2026-10-26 사용자 결정)';
 COMMENT ON COLUMN TB_PJ_ASGN_HIST.RTRO_YN IS '소급입력여부: 적용일이 오늘 이전';
 COMMENT ON COLUMN TB_PJ_ASGN_HIST.CLOSE_CROSS_YN IS '마감월걸침여부';
@@ -2082,6 +2086,8 @@ COMMENT ON COLUMN TB_BL_BILL.REG_USER_ID IS '등록자ID: 등록한 사용자(TB
 COMMENT ON COLUMN TB_BL_BILL.REG_DTTM IS '등록일시';
 COMMENT ON COLUMN TB_BL_BILL.MOD_USER_ID IS '수정자ID';
 COMMENT ON COLUMN TB_BL_BILL.MOD_DTTM IS '수정일시: 동시 수정 감지(낙관적 잠금)';
+COMMENT ON COLUMN TB_BL_BILL.BILL_CLNT_ID IS '청구처ID: 세금계산서를 받는 고객 거래처. 비면 프로젝트 고객사. 프로젝트 고객사와 같으면 비워 저장. 청구·입금 화면 표시에만 쓰며 프로젝트·집계 기준은 바꾸지 않음(2026-11-27 회의)';
+COMMENT ON COLUMN TB_BL_BILL.BILL_MEMO IS '청구비고: PO번호, 발행 메일, 여러 달 합산 사유 등 자유 메모(500자)';
 COMMENT ON TABLE TB_BL_RCPT IS '입금';
 COMMENT ON COLUMN TB_BL_RCPT.RCPT_ID IS '입금ID';
 COMMENT ON COLUMN TB_BL_RCPT.BILL_ID IS '청구번호';
