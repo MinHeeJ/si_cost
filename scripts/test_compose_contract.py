@@ -54,6 +54,17 @@ class ComposeNetworkContractTest(unittest.TestCase):
             self.assertIn("build", config["services"][name])
             self.assertIn("healthcheck", config["services"][name])
 
+    def test_trixie_uses_its_own_data_volume_and_utc(self):
+        config = self.config()
+        database = config["services"]["database"]
+        self.assertEqual(database["image"], "postgres:16.10-trixie")
+        storage, = database["volumes"]
+        self.assertEqual(storage["target"], "/var/lib/postgresql/data")
+        self.assertNotEqual(config["volumes"][storage["source"]]["name"],
+                            f'{config["name"]}_postgres-data')
+        self.assertNotIn("postgres-data", config["volumes"])
+        self.assertEqual(database["environment"]["PGTZ"], "UTC")
+
 
 if __name__ == "__main__":
     unittest.main()
