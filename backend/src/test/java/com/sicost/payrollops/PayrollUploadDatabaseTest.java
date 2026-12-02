@@ -20,7 +20,7 @@ class PayrollUploadDatabaseTest {
     PostgreSqlDatabase db;PayrollUploadService service;TransactionTemplate transaction;
     @BeforeEach void install() throws Exception {
         db=new PostgreSqlDatabase();db.install();
-        SqlSessionFactoryBean factory=new SqlSessionFactoryBean();factory.setDataSource(db.source);
+        SqlSessionFactoryBean factory=PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.source);
         var configuration=new org.apache.ibatis.session.Configuration();configuration.setArgNameBasedConstructorAutoMapping(true);configuration.setMapUnderscoreToCamelCase(true);
         factory.setConfiguration(configuration);factory.setPlugins(new PersistenceBoundary());
         factory.setMapperLocations(new PathMatchingResourcePatternResolver().getResources("classpath*:mappers/**/*.xml"));

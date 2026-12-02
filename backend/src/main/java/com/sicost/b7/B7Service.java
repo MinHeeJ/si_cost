@@ -1,9 +1,9 @@
 package com.sicost.b7;
 
+import com.sicost.common.BusinessTimestamp;
 import com.sicost.common.api.ApiException;
 import com.sicost.common.context.CurrentUserProvider;
 import java.time.*;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -72,5 +72,5 @@ public class B7Service {
         return new Validation(id,"CHECKED",checked.summary(),checked.summary().errorRows()==0&&checked.summary().totalRows()>0,
             new IssuesPage(all.stream().limit(50).toList(),all.size(),1,50));
     }
-    private String format(LocalDateTime date){return date.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));}
+    private String format(LocalDateTime date){return BusinessTimestamp.utcText(date);}
 }

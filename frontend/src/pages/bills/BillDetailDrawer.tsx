@@ -6,7 +6,7 @@ import { DetailDrawer } from "../../shared/DetailDrawer";
 import { DataTable } from "../../shared/DataTable";
 import { ErrorBanner, FeedbackNotice, StatusBadge } from "../../shared/Feedback";
 import { ApiError } from "../../shared/api";
-import { formatDecimal } from "../../shared/format";
+import { formatDateTimeSeconds, formatDecimal } from "../../shared/format";
 import { getMonthClose, type PeriodContext } from "../shared/sharedApi";
 import { BillActionsPanel } from "../billsops/BillActionsPanel";
 import { ReceiptEntryDialog } from "../receipts/ReceiptEntryDialog";
@@ -296,7 +296,7 @@ export function BillDetailDrawer({
               {bill.cancelled && (
                 <p title={bill.cancelReason ?? undefined}>
                   취소자 {bill.cancelUserId ?? "–"} ·{" "}
-                  {bill.cancelledAt?.replace("T", " ") ?? "–"} ·{" "}
+                  {formatDateTimeSeconds(bill.cancelledAt)} ·{" "}
                   {bill.cancelReason}
                 </p>
               )}
@@ -333,7 +333,7 @@ export function BillDetailDrawer({
                     label: "취소 정보",
                     render: (r) =>
                       r.cancelled
-                        ? `${r.cancelReason} · ${r.cancelUserId ?? "–"} · ${r.cancelledAt?.replace("T", " ") ?? "–"}`
+                        ? `${r.cancelReason} · ${r.cancelUserId ?? "–"} · ${formatDateTimeSeconds(r.cancelledAt)}`
                         : "–",
                   },
                   {

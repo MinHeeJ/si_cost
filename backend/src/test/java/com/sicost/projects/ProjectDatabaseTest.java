@@ -48,12 +48,13 @@ class ProjectDatabaseTest {
     }
     @BeforeEach void install() throws Exception {
         PostgreSqlDatabase db=new PostgreSqlDatabase();db.install();sql=db.sql;
-        SqlSessionFactoryBean factory=new SqlSessionFactoryBean();factory.setDataSource(db.source);
+        db.source.setUrl(db.source.getUrl().replace("Asia%2FSeoul", "UTC"));
+        SqlSessionFactoryBean factory=PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.source);
         var configuration=new org.apache.ibatis.session.Configuration();configuration.addMapper(AggregateLockMapper.class);configuration.setArgNameBasedConstructorAutoMapping(true);configuration.setMapUnderscoreToCamelCase(true);configuration.addInterceptor(new PersistenceBoundary());factory.setConfiguration(configuration);
         factory.setMapperLocations(new PathMatchingResourcePatternResolver().getResources("classpath*:mappers/**/*.xml"));
         var session=new SqlSessionTemplate(factory.getObject());context=new AnnotationConfigApplicationContext();context.registerBean(DataSource.class,()->db.source);
         json=JsonMapper.builder().findAndAddModules().build();context.registerBean(ObjectMapper.class,()->json);
-        context.registerBean(Clock.class,()->Clock.fixed(Instant.parse("2080-07-15T00:00:00Z"),ZoneId.of("Asia/Seoul")));
+        context.registerBean(Clock.class,()->Clock.fixed(Instant.parse("2080-07-14T15:15:00Z"),ZoneId.of("Asia/Seoul")));
         context.registerBean(ProjectMapper.class,()->session.getMapper(ProjectMapper.class));
         context.registerBean(ProjectBudgetMapper.class,()->session.getMapper(ProjectBudgetMapper.class));
         context.registerBean(ProjectRegistrationMapper.class,()->session.getMapper(ProjectRegistrationMapper.class));
@@ -141,6 +142,8 @@ class ProjectDatabaseTest {
         var result=create();String id=result.project().id();var updated=service.putProject(id,ProjectInput.update(edit(result).put("contractAmount","200")));
         assertThat(updated.project().contractAmount()).isEqualTo("200");assertThat(updated.project().originalContractAmount()).isEqualTo("200");
         assertThat(sql.queryForObject("SELECT count(*) FROM tb_pj_proj_chg WHERE proj_id=? AND chg_item_cd='AMT'",Long.class,id)).isEqualTo(1);
+        assertThat(sql.queryForList("SELECT chg_dt FROM tb_pj_proj_chg WHERE proj_id=? AND chg_item_cd IN ('CTRT','AMT') ORDER BY hist_sn", java.time.LocalDate.class, id))
+            .containsExactly(java.time.LocalDate.parse("2080-07-15"), java.time.LocalDate.parse("2080-07-15"));
         var stored=sql.queryForMap("SELECT * FROM tb_pj_proj WHERE proj_id=?",id);long events=count("tb_pj_proj_chg");
         assertThat(service.putProject(id,ProjectInput.update(edit(updated).put("contractAmount","200"))).changed()).isFalse();
         assertThat(sql.queryForMap("SELECT * FROM tb_pj_proj WHERE proj_id=?",id)).isEqualTo(stored);assertThat(count("tb_pj_proj_chg")).isEqualTo(events);

@@ -26,7 +26,7 @@ class CandidateExportDatabaseTest {
     @BeforeEach void setup() throws Exception {
         fixture.install();
         // Reuse the real query transaction and mapper configuration from candidate CRUD tests.
-        var factory = new org.mybatis.spring.SqlSessionFactoryBean();
+        var factory = com.sicost.common.installation.PostgreSqlDatabase.mapperFactory();
         var source = fixture.context.getBean(javax.sql.DataSource.class);
         factory.setDataSource(source);
         factory.setMapperLocations(new org.springframework.core.io.support.PathMatchingResourcePatternResolver().getResources("classpath*:mappers/**/*.xml"));

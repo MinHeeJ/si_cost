@@ -1,5 +1,6 @@
 package com.sicost.expenses;
 
+import com.sicost.common.BusinessTimestamp;
 import com.sicost.common.TimeConfiguration;
 import com.sicost.common.api.ApiException;
 import com.sicost.common.concurrent.RevisionService;
@@ -84,7 +85,7 @@ public class ProjectExpenseService {
     private ProjectExpensesData view(String id,String revision) {
         List<Stored> rows=repository.list(id);
         var items=rows.stream().map(row->new ProjectExpense(DatabaseMonthCodec.toApi(row.month()),row.sn(),row.itemCode(),row.itemName(),
-            ProjectInputPolicy.amountString(row.amount()),row.memo(),row.registeredAt().toString(),revision)).toList();
+            ProjectInputPolicy.amountString(row.amount()),row.memo(),BusinessTimestamp.utcText(row.registeredAt()),revision)).toList();
         return new ProjectExpensesData(items,ProjectInputPolicy.amountString(rows.stream().map(Stored::amount).reduce(BigDecimal.ZERO,BigDecimal::add)),revision);
     }
     private void audit(ExpenseKey key,String type,String month,String code,BigDecimal amount,String memo) {

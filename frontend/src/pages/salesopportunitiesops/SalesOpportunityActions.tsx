@@ -7,7 +7,7 @@ import { FeedbackNotice } from "../../shared/Feedback";
 import { SectionCard } from "../../shared/Surface";
 import { Dialog } from "../../shared/Dialog";
 import { useCommitRefresh } from "../../shared/useCommitRefresh";
-import { formatAmount, formatDecimal, formatRate } from "../../shared/format";
+import { formatShortDate, formatAmount, formatDecimal, formatRate } from "../../shared/format";
 import { SalesCommandError } from "./SalesQuotePanel";
 import * as api from "./salesCommandsApi";
 import { BusinessName } from "../../shared/BusinessName";
@@ -82,7 +82,7 @@ export function OpportunityRejectionNotice({
       tone="warn"
       title={
         rejection
-          ? `견적 반려 (${rejection.registeredAt.slice(5, 10)})`
+          ? `견적 반려 (${formatShortDate(rejection.registeredAt)})`
           : "견적 반려"
       }
       testId="quote-rejection-banner"

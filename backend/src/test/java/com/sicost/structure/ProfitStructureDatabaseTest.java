@@ -8,7 +8,6 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -27,7 +26,7 @@ class ProfitStructureDatabaseTest {
     String project;
     @BeforeEach void setup()throws Exception {
         PostgreSqlDatabase db=new PostgreSqlDatabase();db.install();sql=db.sql;
-        var factory=new SqlSessionFactoryBean();factory.setDataSource(db.source);
+        var factory=PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.source);
         var configuration=new org.apache.ibatis.session.Configuration();configuration.setArgNameBasedConstructorAutoMapping(true);configuration.setMapUnderscoreToCamelCase(true);configuration.setLocalCacheScope(org.apache.ibatis.session.LocalCacheScope.STATEMENT);configuration.addInterceptor(new PersistenceBoundary());factory.setConfiguration(configuration);
         factory.setMapperLocations(new PathMatchingResourcePatternResolver().getResources("classpath*:mappers/**/*.xml"));
         var session=new SqlSessionTemplate(Objects.requireNonNull(factory.getObject()));mapper=session.getMapper(ProfitStructureMapper.class);financial=session.getMapper(BusinessPlanPerformanceMapper.class);

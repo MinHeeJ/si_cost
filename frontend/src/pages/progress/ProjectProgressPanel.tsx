@@ -4,7 +4,7 @@ import { KpiStrip } from "../../shared/Surface";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorBanner, StatusBadge, type Tone } from "../../shared/Feedback";
 import { ApiError } from "../../shared/api";
-import { formatShortDate } from "../../shared/format";
+import { formatDateTime, formatShortDate } from "../../shared/format";
 import { notifyProjectsCommitted } from "../projects/projectsApi";
 import {
   ProjectProgressEditor,
@@ -489,7 +489,7 @@ export function ProjectProgressPanel({
                             <td>{h.before ?? "–"}</td>
                             <td>{h.after ?? "–"}</td>
                             <td>{h.registeredBy.userName}</td>
-                            <td>{h.registeredAt}</td>
+                            <td>{formatDateTime(h.registeredAt)}</td>
                           </tr>
                         ))}
                       </tbody>

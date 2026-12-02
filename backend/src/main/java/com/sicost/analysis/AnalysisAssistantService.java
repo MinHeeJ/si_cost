@@ -1,5 +1,6 @@
 package com.sicost.analysis;
 
+import com.sicost.common.BusinessTimestamp;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sicost.common.TimeConfiguration;
 import com.sicost.common.api.ApiException;
@@ -69,16 +70,16 @@ public class AnalysisAssistantService {
     }
     public Page page(String cursor,int limit) {
         if(limit<1||limit>50)throw invalid("limit");LocalDateTime at=null;String id=null;
-        if(cursor!=null)try {String[] pair=new String(Base64.getUrlDecoder().decode(cursor),StandardCharsets.UTF_8).split("\\|",-1);if(pair.length!=2||!pair[1].matches("[1-9][0-9]{0,11}"))throw new IllegalArgumentException();at=LocalDateTime.parse(pair[0]);id=pair[1];}catch(Exception e){throw invalid("cursor");}
+        if(cursor!=null)try {String[] pair=new String(Base64.getUrlDecoder().decode(cursor),StandardCharsets.UTF_8).split("\\|",-1);if(pair.length!=2||!pair[1].matches("[1-9][0-9]{0,11}"))throw new IllegalArgumentException();at=BusinessTimestamp.seoul(BusinessTimestamp.parse(pair[0]));id=pair[1];}catch(Exception e){throw invalid("cursor");}
         var rows=mapper.page(users.userId(),at,id,limit+1);boolean more=rows.size()>limit;var selected=rows.stream().limit(limit).toList();
-        String next=null;if(more){var last=selected.get(selected.size()-1);next=Base64.getUrlEncoder().withoutPadding().encodeToString((last.questionAt()+"|"+last.qnaId()).getBytes(StandardCharsets.UTF_8));}
+        String next=null;if(more){var last=selected.get(selected.size()-1);next=Base64.getUrlEncoder().withoutPadding().encodeToString((BusinessTimestamp.utcText(last.questionAt())+"|"+last.qnaId()).getBytes(StandardCharsets.UTF_8));}
         String user=users.userId();
         return new Page(selected.stream().map(r->{var view=storedResult(user,r);boolean visible=!UNAVAILABLE.equals(view.reason());return new Summary(r.qnaId(),visible?safeQuestion(user,r.question(),view):UNAVAILABLE,r.questionAt().atZone(TimeConfiguration.SEOUL).toOffsetDateTime(),view.status(),visible&&r.provisional().equals("Y"));}).toList(),next,more);
     }
     public Detail detail(String id) {
         if(id==null||!id.matches("[1-9][0-9]{0,11}"))throw missing();String user=users.userId();var row=mapper.find(user,id);if(row==null)throw missing();
         var result=storedResult(user,row);boolean visible=!UNAVAILABLE.equals(result.reason());
-        return new Detail(row.qnaId(),visible?safeQuestion(user,row.question(),result):UNAVAILABLE,row.questionAt().atZone(TimeConfiguration.SEOUL).toOffsetDateTime(),result.status(),visible&&row.provisional().equals("Y"),result,visible?row.description():"",visible&&row.baseMonth()!=null?row.baseMonth().substring(0,4)+"-"+row.baseMonth().substring(4):null,visible?"질문 당시 결과 · "+result.dataAsOf():UNAVAILABLE);
+        return new Detail(row.qnaId(),visible?safeQuestion(user,row.question(),result):UNAVAILABLE,row.questionAt().atZone(TimeConfiguration.SEOUL).toOffsetDateTime(),result.status(),visible&&row.provisional().equals("Y"),result,visible?row.description():"",visible&&row.baseMonth()!=null?row.baseMonth().substring(0,4)+"-"+row.baseMonth().substring(4):null,visible?"질문 당시 결과 · "+BusinessTimestamp.seoulText(result.dataAsOf()):UNAVAILABLE);
     }
     private static final String UNAVAILABLE="과거 답변을 현재 권한으로 표시할 수 없습니다. 다시 질문해 주세요.";
     private Result storedResult(String user,Stored row) {

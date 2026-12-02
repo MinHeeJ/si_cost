@@ -32,7 +32,7 @@ class StaffingPersistenceTest {
     Clock clock=Clock.fixed(Instant.parse("2026-06-30T15:00:00Z"),ZoneId.of("Asia/Seoul"));
     @BeforeEach void install()throws Exception{
         db=new PostgreSqlDatabase();db.install();
-        var factory=new SqlSessionFactoryBean();factory.setDataSource(db.source);
+        var factory=PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.source);
         var config=new org.apache.ibatis.session.Configuration();config.addMapper(AggregateLockMapper.class);config.setArgNameBasedConstructorAutoMapping(true);config.setMapUnderscoreToCamelCase(true);config.setLocalCacheScope(org.apache.ibatis.session.LocalCacheScope.STATEMENT);factory.setConfiguration(config);factory.setPlugins(new PersistenceBoundary());
         factory.setMapperLocations(new PathMatchingResourcePatternResolver().getResources("classpath*:mappers/**/*.xml"));session=new SqlSessionTemplate(Objects.requireNonNull(factory.getObject()));
         users=new CurrentUserProvider(session.getMapper(CurrentUserMapper.class));var actor=users.userId();

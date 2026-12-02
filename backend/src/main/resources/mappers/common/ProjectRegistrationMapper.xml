@@ -15,6 +15,6 @@
   </insert>
   <insert id="insertContract">
     INSERT INTO tb_pj_proj_chg(proj_id,hist_sn,chg_item_cd,chg_item_nm,bfr_val,aft_val,chg_dt,reg_user_id,reg_dttm)
-    VALUES(#{id},1,'CTRT','계약',NULL,CAST(#{project.contractAmount} AS text),CAST(#{now} AS date),#{actor},#{now})
+    VALUES(#{id},1,'CTRT','계약',NULL,CAST(#{project.contractAmount} AS text),(#{now} AT TIME ZONE 'Asia/Seoul')::date,#{actor},#{now})
   </insert>
 </mapper>

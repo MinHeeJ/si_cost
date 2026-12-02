@@ -1,3 +1,4 @@
+import { formatDateTimeSeconds } from "../../shared/format";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../shared/api";
 import { Dialog } from "../../shared/Dialog";
@@ -202,7 +203,7 @@ function FinancialUploadSession({
         renderApplied={() =>
           checked && (
             <section data-testid="financial-upload-receipt">
-              <p>APPLIED · {checked.appliedAt?.replace("T", " ")}</p>
+              <p>APPLIED · {formatDateTimeSeconds(checked.appliedAt)}</p>
               <table className="sicost-table">
                 <thead>
                   <tr>

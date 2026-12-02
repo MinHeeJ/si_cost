@@ -44,7 +44,7 @@ class CodeGroupDatabaseTest {
         DataSource source=new DriverManagerDataSource(url+(url.contains("?")?"&":"?")+"currentSchema="+schema+"&options=-c%20TimeZone=Asia%2FSeoul",user,password);
         sql=new JdbcTemplate(source);
         Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema).locations("classpath:db/migration").group(true).baselineOnMigrate(false).cleanDisabled(true).load().migrate();
-        SqlSessionFactoryBean factory=new SqlSessionFactoryBean();factory.setDataSource(source);
+        SqlSessionFactoryBean factory=com.sicost.common.installation.PostgreSqlDatabase.mapperFactory();factory.setDataSource(source);
         var configuration=new org.apache.ibatis.session.Configuration();configuration.setArgNameBasedConstructorAutoMapping(true);configuration.setMapUnderscoreToCamelCase(true);
         factory.setConfiguration(configuration);factory.setMapperLocations(new PathMatchingResourcePatternResolver().getResources("classpath*:mappers/**/*.xml"));
         var session=new SqlSessionTemplate(factory.getObject());

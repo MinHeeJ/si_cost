@@ -35,7 +35,7 @@ class SchemaInstallationTest {
             var table = tables.next(); String name = table.getKey().toLowerCase(java.util.Locale.ROOT);
             for (JsonNode column : table.getValue().get("columns")) {
                 var actual = db.sql.queryForMap("SELECT format_type(a.atttypid,a.atttypmod) AS type, NOT a.attnotnull AS nullable, pg_get_expr(d.adbin,d.adrelid) AS default_value, col_description(a.attrelid,a.attnum) AS comment FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum WHERE n.nspname=? AND c.relname=? AND a.attname=? AND a.attnum>0", db.schema, name, column.get("name").asText());
-                String expectedType = column.get("type").asText().replace("varchar(","character varying(").replace("char(","character(").replace("timestamp","timestamp without time zone").replaceAll("numeric\\((\\d+)\\)", "numeric($1,0)");
+                String expectedType = column.get("type").asText().replace("varchar(","character varying(").replace("char(","character(").replace("timestamptz","timestamp with time zone").replaceAll("numeric\\((\\d+)\\)", "numeric($1,0)");
                 assertThat(actual.get("type")).as(name+"."+column.get("name").asText()).isEqualTo(expectedType);
                 assertThat(actual.get("nullable")).isEqualTo(column.get("nullable").asBoolean());
                 assertThat(actual.get("comment")).isNotNull();

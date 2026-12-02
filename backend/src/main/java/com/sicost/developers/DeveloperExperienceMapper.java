@@ -16,7 +16,7 @@ public interface DeveloperExperienceMapper {
         SELECT a.proj_id AS "projectId", p.proj_nm AS "projectName",
             MIN(a.input_bgn_dt) AS "startDate", MAX(a.input_end_dt) AS "endDate"
         FROM tb_pj_asgn a JOIN tb_pj_proj p ON p.proj_id=a.proj_id
-        WHERE a.dev_id=#{id} AND a.asgn_stat_cd='ACT' AND a.input_bgn_dt <= CURRENT_DATE
+        WHERE a.dev_id=#{id} AND a.asgn_stat_cd='ACT' AND a.input_bgn_dt <= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul')::date
         GROUP BY a.proj_id,p.proj_nm ORDER BY MIN(a.input_bgn_dt) DESC,a.proj_id
         """)
     List<Actual> actual(String id);

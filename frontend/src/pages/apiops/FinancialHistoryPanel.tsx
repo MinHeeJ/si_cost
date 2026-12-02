@@ -1,3 +1,4 @@
+import { formatDateTimeSeconds } from "../../shared/format";
 import { useEffect, useRef, useState } from "react";
 import { DataTable, type Column } from "../../shared/DataTable";
 import { ErrorBanner, StatusBadge, type Tone } from "../../shared/Feedback";
@@ -31,7 +32,7 @@ const columns: Column<FinancialHistoryEntry>[] = [
   {
     id: "occurredAt",
     label: "일시",
-    render: (row) => row.occurredAt.replace("T", " ").slice(0, 19),
+    render: (row) => formatDateTimeSeconds(row.occurredAt),
   },
   { id: "targetTable", label: "대상 테이블", render: (row) => row.targetTable },
   { id: "targetKey", label: "대상 키", render: (row) => row.targetKey },

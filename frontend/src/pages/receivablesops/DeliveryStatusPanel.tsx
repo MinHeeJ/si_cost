@@ -1,3 +1,4 @@
+import { formatDateTimeSeconds } from "../../shared/format";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useEffect, useState } from "react";
@@ -104,7 +105,7 @@ export function DeliveryStatusPanel({
         {data && !error && (
           <>
             <p>
-              기준시각 {data.observedAt.replace("T", " ")} · 전체 {data.total}
+              기준시각 {formatDateTimeSeconds(data.observedAt)} · 전체 {data.total}
               회차
             </p>
             {!data.rounds.length && (
@@ -170,7 +171,7 @@ export function DeliveryStatusPanel({
                                   : states[task.state].text}
                               </StatusBadge>
                             </td>
-                            <td>{task.sentAt?.replace("T", " ") ?? "–"}</td>
+                            <td>{formatDateTimeSeconds(task.sentAt)}</td>
                             <td>
                               {task.errorCode} {task.errorMessage}
                             </td>

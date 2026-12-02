@@ -26,6 +26,6 @@
   </insert>
   <insert id="insertHistory">
     INSERT INTO tb_pj_proj_chg(proj_id,hist_sn,chg_item_cd,chg_item_nm,bfr_val,aft_val,chg_dt,reg_user_id,reg_dttm)
-    VALUES(#{id},#{historySn},'PART','영업 파트',#{before},#{after},CAST(#{now} AS date),#{actor},#{now})
+    VALUES(#{id},#{historySn},'PART','영업 파트',#{before},#{after},(#{now} AT TIME ZONE 'Asia/Seoul')::date,#{actor},#{now})
   </insert>
 </mapper>

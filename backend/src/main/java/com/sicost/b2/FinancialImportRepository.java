@@ -1,5 +1,6 @@
 package com.sicost.b2;
 
+import com.sicost.common.BusinessTimestamp;
 import com.sicost.b7.B7Dtos.IssuesPage;
 import com.sicost.common.TimeConfiguration;
 import com.sicost.common.api.ApiException;
@@ -52,7 +53,7 @@ public class FinancialImportRepository {
         if(revision==null||(applied&&items.size()!=upload.totalRows()))throw new IllegalStateException("재무 반영 결과를 확인하지 못했습니다.");
         Summary summary=new Summary(upload.totalRows(),upload.successRows(),upload.warningRows(),upload.errorRows(),Integer.parseInt(context.get("교체수")),Integer.parseInt(context.get("보존수")));
         return new Result(Long.toString(upload.uploadId()),"B2","UI-10",apiMonth(upload.month()),upload.status(),summary,!applied&&upload.errorRows()==0,revision,
-            applied&&Boolean.parseBoolean(context.get("변경여부")),upload.appliedAt()==null?null:upload.appliedAt().toString(),new IssuesPage(issues.stream().limit(50).toList(),issues.size(),1,50),items);
+            applied&&Boolean.parseBoolean(context.get("변경여부")),BusinessTimestamp.utcText(upload.appliedAt()),new IssuesPage(issues.stream().limit(50).toList(),issues.size(),1,50),items);
     }
     public void apply(Upload upload,Checked checked,List<StoredItem> old) {
         int next=old.stream().mapToInt(StoredItem::itemSn).max().orElse(0);

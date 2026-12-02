@@ -9,7 +9,7 @@ import { KpiStrip } from "../../shared/Surface";
 import { StatusBadge } from "../../shared/Feedback";
 import { Icon } from "../../shared/Icon";
 import { SalesOpportunityDetail } from "./SalesOpportunityDetail";
-import {
+import { formatDate,
   formatAmount,
   formatFixedDecimal,
   formatSummaryAmount,
@@ -777,5 +777,5 @@ function isStale(opportunity: api.Opportunity, today?: string) {
   if (!today || !timestamp) return false;
   const threshold = new Date(`${today}T00:00:00Z`);
   threshold.setUTCDate(threshold.getUTCDate() - 14);
-  return timestamp.slice(0, 10) < threshold.toISOString().slice(0, 10);
+  return formatDate(timestamp) < threshold.toISOString().slice(0, 10);
 }

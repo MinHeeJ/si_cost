@@ -1,3 +1,4 @@
+import { formatDateTimeSeconds } from "../../shared/format";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useEffect, useState } from "react";
@@ -170,7 +171,7 @@ export function TentativeAssignmentsPanel({
                             {row.status}
                           </span>
                         </td>
-                        <td>{row.processedAt ?? "–"}</td>
+                        <td>{formatDateTimeSeconds(row.processedAt)}</td>
                         <td>
                           {opportunityStatus === "ING" &&
                             row.status === "ACT" && (

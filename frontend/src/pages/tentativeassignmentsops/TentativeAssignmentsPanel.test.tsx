@@ -128,12 +128,12 @@ it.each(["REL", "CNVT", "DONE", "DROP"] as const)(
   "%s has no release action",
   (status) => {
     view({
-      items: [{ ...tentative, status, processedAt: "2026-07-01T00:00:00" }],
+      items: [{ ...tentative, status, processedAt: "2026-06-30T15:00:00Z" }],
     });
     expect(
       screen.queryByRole("button", { name: "해제" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("2026-07-01T00:00:00")).toBeVisible();
+    expect(screen.getByText("2026-07-01 00:00:00")).toBeVisible();
   },
 );
 it.each(["WIN", "LOSE", "STOP"] as const)(

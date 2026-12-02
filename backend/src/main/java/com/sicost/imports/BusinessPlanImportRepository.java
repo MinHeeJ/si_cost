@@ -1,5 +1,6 @@
 package com.sicost.imports;
 
+import com.sicost.common.BusinessTimestamp;
 import com.sicost.b7.B7Dtos.IssuesPage;
 import com.sicost.common.TimeConfiguration;
 import com.sicost.common.api.ApiException;
@@ -85,6 +86,6 @@ public class BusinessPlanImportRepository {
             before == null ? null : before.operatingProfitTargetAmt(), after.operatingProfitTargetAmt(), reason));
     }
     public static String apiMonth(String month) { return month.substring(0, 4) + "-" + month.substring(4); }
-    private String time(LocalDateTime time) { return time == null ? null : time.atZone(TimeConfiguration.SEOUL).toOffsetDateTime().toString(); }
+    private String time(LocalDateTime time) { return BusinessTimestamp.utcText(time); }
     public static void one(int count) { if (count != 1) throw new IllegalStateException("목표와 필수 기록을 저장하지 못했습니다."); }
 }

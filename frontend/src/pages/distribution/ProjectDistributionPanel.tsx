@@ -6,7 +6,7 @@ import { FormPageHeader } from "../../shared/FormPage";
 import { HelpTooltip } from "../../shared/HelpTooltip";
 import { KpiItem, KpiStrip, SectionCard } from "../../shared/Surface";
 import { ApiError } from "../../shared/api";
-import { formatDateTime } from "../../shared/format";
+import { compareTimestamps, formatDateTime } from "../../shared/format";
 import {
   MonthlyMatrixTable,
   formatDistributionAmount,
@@ -70,7 +70,7 @@ export function ProjectDistributionPanel({
     .filter((row) => row.step === step && row.status === "APPLIED")
     .reduce<
       api.ProjectUploadRecord | undefined
-    >((latest, row) => (!latest || (row.appliedAt ?? row.registeredAt) > (latest.appliedAt ?? latest.registeredAt) ? row : latest), undefined);
+    >((latest, row) => (!latest || compareTimestamps(row.appliedAt ?? row.registeredAt, latest.appliedAt ?? latest.registeredAt) > 0 ? row : latest), undefined);
   useEffect(() => {
     let current = true;
     setLoading(true);

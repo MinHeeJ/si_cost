@@ -1,3 +1,4 @@
+import { formatDateTimeSeconds } from "../../shared/format";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { HelpTooltip } from "../../shared/HelpTooltip";
 import { FieldHelp } from "../../shared/FieldHelp";
@@ -112,7 +113,7 @@ export function RecommendationCards({
                 tone={c.selection.actionCode === "EXCL" ? "lock" : "ok"}
               >
                 {c.selection.actionCode} · {c.selection.actedBy} ·{" "}
-                {c.selection.actedAt}
+                {formatDateTimeSeconds(c.selection.actedAt)}
               </StatusBadge>
             )}
             {onAction && (
@@ -756,7 +757,7 @@ function RecommendationHistory({ onClose }: { onClose(): void }) {
                       .catch(setError);
                   }}
                 >
-                  회차 {r.rcmdId} · {r.recommendationType} · {r.executedAt} ·{" "}
+                  회차 {r.rcmdId} · {r.recommendationType} · {formatDateTimeSeconds(r.executedAt)} ·{" "}
                   {r.executedBy} · {r.targetId} · {r.jobCode}
                 </button>
               ))}
@@ -779,7 +780,7 @@ function RecommendationHistory({ onClose }: { onClose(): void }) {
         {detail && (
           <>
             <h2>
-              회차 {detail.rcmdId} · {detail.executedAt}
+              회차 {detail.rcmdId} · {formatDateTimeSeconds(detail.executedAt)}
             </h2>
             <p>
               {detail.appliedCondition?.targetId} ·{" "}
@@ -792,7 +793,7 @@ function RecommendationHistory({ onClose }: { onClose(): void }) {
               <p key={c.rank}>
                 당시 {c.rank}위 · 최종 선택 {c.selection.actionCode ?? "미선택"}{" "}
                 · {c.selection.exclusionReasonCode} · {c.selection.actedBy} ·{" "}
-                {c.selection.actedAt} · 연결{" "}
+                {formatDateTimeSeconds(c.selection.actedAt)} · 연결{" "}
                 {c.selection.assignmentId ?? c.selection.tentativeAssignmentId}{" "}
                 · 자리 {c.selection.finalNeedSn}
               </p>

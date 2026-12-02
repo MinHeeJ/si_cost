@@ -8,7 +8,7 @@
       count(*) FILTER (WHERE cntc_stat_cd NOT IN ('HOLD','CTRT')
         AND input_psbl_dt&lt;=#{nextMonthStart}) AS "availableByNextMonthStart",
       count(*) FILTER (WHERE cntc_stat_cd NOT IN ('HOLD','CTRT')
-        AND coalesce(last_cntc_dt,reg_dttm::date)&lt;#{overdueBefore}) AS "overdueContact"
+        AND coalesce(last_cntc_dt,(reg_dttm AT TIME ZONE 'Asia/Seoul')::date)&lt;#{overdueBefore}) AS "overdueContact"
     FROM tb_hr_cand
   </select>
 </mapper>

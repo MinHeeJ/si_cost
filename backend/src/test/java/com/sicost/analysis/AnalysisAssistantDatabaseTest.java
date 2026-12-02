@@ -12,7 +12,6 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -31,7 +30,7 @@ class AnalysisAssistantDatabaseTest {
     final AtomicBoolean allowed=new AtomicBoolean(true);final Clock clock=Clock.fixed(Instant.parse("2026-11-16T01:00:00Z"),ZoneId.of("Asia/Seoul"));
     @BeforeAll void install()throws Exception {
         db=new PostgreSqlDatabase();db.install();sql=db.sql;json=JsonMapper.builder().findAndAddModules().build();
-        var factory=new SqlSessionFactoryBean();factory.setDataSource(db.source);factory.setMapperLocations(new org.springframework.core.io.ClassPathResource("mappers/common/AccessLogMapper.xml"));var configuration=new org.apache.ibatis.session.Configuration();configuration.setArgNameBasedConstructorAutoMapping(true);configuration.setMapUnderscoreToCamelCase(true);configuration.addMapper(AnalysisAssistantMapper.class);configuration.addMapper(com.sicost.common.history.AccessLogMapper.class);configuration.addInterceptor(new PersistenceBoundary());factory.setConfiguration(configuration);var sessions=new SqlSessionTemplate(factory.getObject());mapper=sessions.getMapper(AnalysisAssistantMapper.class);access=sessions.getMapper(com.sicost.common.history.AccessLogMapper.class);
+        var factory=PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.source);factory.setMapperLocations(new org.springframework.core.io.ClassPathResource("mappers/common/AccessLogMapper.xml"));var configuration=new org.apache.ibatis.session.Configuration();configuration.setArgNameBasedConstructorAutoMapping(true);configuration.setMapUnderscoreToCamelCase(true);configuration.addMapper(AnalysisAssistantMapper.class);configuration.addMapper(com.sicost.common.history.AccessLogMapper.class);configuration.addInterceptor(new PersistenceBoundary());factory.setConfiguration(configuration);var sessions=new SqlSessionTemplate(factory.getObject());mapper=sessions.getMapper(AnalysisAssistantMapper.class);access=sessions.getMapper(com.sicost.common.history.AccessLogMapper.class);
     }
     @BeforeEach void setup(){allowed.set(true);queries=mock(AnalysisDataQueries.class);notifications=mock(PredictionNotificationAdapter.class);service=create(mapper);when(queries.read(anyString(),any(),any(),any())).thenAnswer(call->result(call.getArgument(1)));}
     AnalysisAssistantService create(AnalysisAssistantMapper storage){return create(storage,clock);}

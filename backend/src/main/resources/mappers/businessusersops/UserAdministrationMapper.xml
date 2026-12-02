@@ -6,7 +6,7 @@
     WHERE user_id=#{userId} AND scope_type_cd='PROJ' AND proj_id IS NOT NULL ORDER BY proj_id,scope_sn
   </select>
   <select id="activities" resultType="com.sicost.businessusersops.UserAdministrationDtos$Activity">
-    SELECT log_id::bigint AS "logId",user_id AS "userId",to_char(act_dttm,'YYYY-MM-DD HH24:MI') AS "actedAt",
+    SELECT log_id::bigint AS "logId",user_id AS "userId",to_char(act_dttm AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "actedAt",
       act_type_cd AS "actionType",COALESCE(scrn_id,'') AS "screenId",COALESCE(trgt_desc,'') AS "targetDescription"
     FROM tb_sy_accs_log WHERE user_id=#{userId} ORDER BY act_dttm DESC,log_id DESC LIMIT #{size} OFFSET #{offset}
   </select>

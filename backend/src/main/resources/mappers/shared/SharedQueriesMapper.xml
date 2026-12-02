@@ -30,7 +30,7 @@
     FROM TB_SY_MENU ORDER BY SORT_ORD,MENU_ID
   </select>
   <sql id="historyProjection">
-    SELECT h.HIST_ID AS "histId", h.REG_DTTM AT TIME ZONE 'Asia/Seoul' AS "occurredAt",
+    SELECT h.HIST_ID AS "histId", h.REG_DTTM AS "occurredAt",
       CASE h.TRGT_TBL_NM WHEN 'TB_SY_CODE_GRP' THEN 'GROUP'
         WHEN 'TB_SY_CODE' THEN CASE WHEN g.VAL_CODE_YN='Y' THEN 'VALUE_CODE' ELSE 'CODE' END
         WHEN 'TB_SY_OPER_STD' THEN 'OPER_STD' WHEN 'TB_SY_CODE_MAP' THEN 'CODE_MAP' END AS "target",

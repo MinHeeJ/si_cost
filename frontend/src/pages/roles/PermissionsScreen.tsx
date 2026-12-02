@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../shared/format";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { SegmentedTabList } from "../../shared/SegmentedTabs";
@@ -703,7 +704,7 @@ export function PermissionsScreen({
                         data-testid={`role-history-${item.historyId}`}
                         key={item.historyId}
                       >
-                        <td>{item.createdAt}</td>
+                        <td>{formatDateTime(item.createdAt)}</td>
                         <td>{item.targetKey}</td>
                         <td>{item.itemName}</td>
                         <td>

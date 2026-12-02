@@ -35,20 +35,20 @@ class AuthenticationCommitBoundaryTest extends AuthenticationIntegrationTest {
         } finally {executor.shutdownNow();}
         assertThat(sql.queryForObject("SELECT pwd_err_cnt FROM tb_sy_user WHERE user_id=?",Integer.class,id)).isEqualTo(5);
         assertThat(sql.queryForObject("SELECT user_stat_cd FROM tb_sy_user WHERE user_id=?",String.class,id)).isEqualTo("LOCK");
-        assertThat(sql.queryForObject("SELECT last_login_dttm FROM tb_sy_user WHERE user_id=?",LocalDateTime.class,id)).isNull();
-        assertThat(sql.queryForObject("SELECT mod_dttm FROM tb_sy_user WHERE user_id=?",LocalDateTime.class,id)).isEqualTo(LocalDateTime.ofInstant(clock.instant(),ZoneId.of("Asia/Seoul")));
+        assertThat(sql.queryForObject("SELECT last_login_dttm FROM tb_sy_user WHERE user_id=?",OffsetDateTime.class,id)).isNull();
+        assertThat(sql.queryForObject("SELECT mod_dttm FROM tb_sy_user WHERE user_id=?",OffsetDateTime.class,id)).isEqualTo(clock.instant().atOffset(java.time.ZoneOffset.UTC));
     }
     @Test void correctPasswordClearsFailuresWithoutFabricatingABusinessModification() throws Exception {
         sql.update("UPDATE tb_sy_user SET pwd_err_cnt=4 WHERE user_id=?",id);
-        var before=sql.queryForObject("SELECT mod_dttm FROM tb_sy_user WHERE user_id=?",LocalDateTime.class,id);
+        var before=sql.queryForObject("SELECT mod_dttm FROM tb_sy_user WHERE user_id=?",OffsetDateTime.class,id);
         assertThat(login(csrf(null),password).getResponse().getStatus()).isEqualTo(200);
         assertThat(sql.queryForObject("SELECT pwd_err_cnt FROM tb_sy_user WHERE user_id=?",Integer.class,id)).isZero();
-        assertThat(sql.queryForObject("SELECT mod_dttm FROM tb_sy_user WHERE user_id=?",LocalDateTime.class,id)).isEqualTo(before);
-        assertThat(sql.queryForObject("SELECT last_login_dttm FROM tb_sy_user WHERE user_id=?",LocalDateTime.class,id)).isNotNull();
+        assertThat(sql.queryForObject("SELECT mod_dttm FROM tb_sy_user WHERE user_id=?",OffsetDateTime.class,id)).isEqualTo(before);
+        assertThat(sql.queryForObject("SELECT last_login_dttm FROM tb_sy_user WHERE user_id=?",OffsetDateTime.class,id)).isNotNull();
     }
     @Test void exactFiveMinuteMfaBoundaryDoesNotIncrementEitherFailureCounter() throws Exception {
-        var token=administratorMfa();var expiry=sql.queryForObject("SELECT mfa_expr_dttm FROM tb_sy_user WHERE user_id=?",LocalDateTime.class,id);
-        clock.set(expiry.atZone(ZoneId.of("Asia/Seoul")).toInstant());
+        var token=administratorMfa();var expiry=sql.queryForObject("SELECT mfa_expr_dttm FROM tb_sy_user WHERE user_id=?",OffsetDateTime.class,id);
+        clock.set(expiry.toInstant());
         verify(token,"000000",401,"MFA_EXPIRED");
         assertThat(sql.queryForObject("SELECT mfa_err_cnt FROM tb_sy_user WHERE user_id=?",Integer.class,id)).isZero();
         assertThat(sql.queryForObject("SELECT pwd_err_cnt FROM tb_sy_user WHERE user_id=?",Integer.class,id)).isZero();

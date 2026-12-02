@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../shared/format";
 import { useEffect, useState } from "react";
 import { DataTable, type Column } from "../../shared/DataTable";
 import { ErrorBanner, StatusBadge, type Tone } from "../../shared/Feedback";
@@ -36,7 +37,7 @@ const types: Record<
   DEL: { label: "삭제", tone: "bad" },
 };
 const columns: Column<MasterHistoryEntry>[] = [
-  { id: "createdAt", label: "일시", render: (row) => row.createdAt },
+  { id: "createdAt", label: "일시", render: (row) => formatDateTime(row.createdAt) },
   { id: "targetKey", label: "대상", render: (row) => row.targetKey },
   {
     id: "changeType",

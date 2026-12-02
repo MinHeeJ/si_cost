@@ -1,5 +1,6 @@
 package com.sicost.bills;
 
+import com.sicost.common.BusinessTimestamp;
 import com.sicost.apiops.BillingCheckService;
 import com.sicost.apiops.BillingReviewDtos;
 import com.sicost.common.TimeConfiguration;
@@ -241,6 +242,6 @@ public class BillService {
     private ApiException conflict(String code,String reason,String id,String month) {Map<String,Object> billing=new LinkedHashMap<>();billing.put("reason",reason);if(id!=null)billing.put("billId",id);if(month!=null)billing.put("month",month);return new ApiException(409,code,reason,null,Map.of("billing",billing));}
     private LocalDate today() {return ProjectInputPolicy.today(clock);}
     private LocalDateTime now() {return LocalDateTime.ofInstant(clock.instant(),TimeConfiguration.SEOUL);}
-    private static String time(LocalDateTime time) {return time==null?null:time.toString();}
+    private static String time(LocalDateTime time) {return BusinessTimestamp.utcText(time);}
     public static String money(BigDecimal amount) {return amount.stripTrailingZeros().toPlainString();}
 }

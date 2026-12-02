@@ -17,7 +17,7 @@
     SELECT r.rcmd_id::text AS "rcmdId",r.rcmd_type_cd AS "recommendationType",
       coalesce(r.proj_id,r.opp_id) AS "targetId",r.job_cd AS "jobCode",
       substring(r.bgn_ym,1,4)||'-'||substring(r.bgn_ym,5,2) AS "startMonth",r.req_grade_cd AS "requestedGradeCode",
-      to_char(r.reg_dttm,'YYYY-MM-DD HH24:MI:SS') AS "executedAt",r.reg_user_id AS "executedBy",
+      to_char(r.reg_dttm AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "executedAt",r.reg_user_id AS "executedBy",
       (SELECT count(*)::int FROM tb_sl_rcmd_log c WHERE c.rcmd_id=r.rcmd_id) AS "candidateCount"
     FROM (SELECT DISTINCT ON (r.rcmd_id) r.* FROM tb_sl_rcmd_log r
       <include refid="historyPredicates"/>

@@ -1,3 +1,4 @@
+import { formatDateTimeSeconds } from "../../shared/format";
 import { useState } from "react";
 import { ApiError } from "../../shared/api";
 import {
@@ -101,7 +102,7 @@ export function CardPaymentUploadDialog({
         checked && (
           <section data-testid="card-upload-receipt">
             <p>
-              반영 완료 · {checked.appliedAt?.replace("T", " ")} ·{" "}
+              반영 완료 · {formatDateTimeSeconds(checked.appliedAt)} ·{" "}
               {checked.changed
                 ? `카드 ${checked.summary.cardCount}장 저장`
                 : "바뀐 내용이 없습니다"}

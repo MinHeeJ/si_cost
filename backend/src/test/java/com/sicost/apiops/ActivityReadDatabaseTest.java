@@ -8,7 +8,6 @@ import java.time.*;
 import java.util.*;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -29,7 +28,7 @@ class ActivityReadDatabaseTest {
     final LocalDateTime at=LocalDateTime.of(2026,7,15,9,0);
     @BeforeEach void setup() throws Exception {
         db=new PostgreSqlDatabase();db.install();
-        var factory=new SqlSessionFactoryBean();factory.setDataSource(db.source);
+        var factory=PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.source);
         var config=new org.apache.ibatis.session.Configuration();config.setArgNameBasedConstructorAutoMapping(true);config.setMapUnderscoreToCamelCase(true);factory.setConfiguration(config);factory.setPlugins(new PersistenceBoundary());
         factory.setMapperLocations(new ClassPathResource("mappers/apiops/ActivityReadMapper.xml"),new ClassPathResource("mappers/apiops/DashboardReadMapper.xml"));
         var session=new SqlSessionTemplate(factory.getObject());mapper=session.getMapper(ActivityReadMapper.class);dashboard=session.getMapper(DashboardReadMapper.class);

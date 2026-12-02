@@ -1,10 +1,10 @@
 package com.sicost.payrollops;
 
+import com.sicost.common.BusinessTimestamp;
 import com.sicost.b9.B9Dtos.Summary;
 import com.sicost.common.context.CurrentUserProvider;
 import com.sicost.common.persistence.DatabaseMonthCodec;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 import static com.sicost.payrollops.PayrollUploadDtos.*;
@@ -26,6 +26,6 @@ public class PayrollUploadService {
         return new Page(items,repository.count(query),query.page(),query.size());
     }
     private String format(LocalDateTime value) {
-        return value==null?null:value.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+        return BusinessTimestamp.utcText(value);
     }
 }

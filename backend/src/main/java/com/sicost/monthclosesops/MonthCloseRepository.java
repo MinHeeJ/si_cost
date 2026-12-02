@@ -1,5 +1,6 @@
 package com.sicost.monthclosesops;
 
+import com.sicost.common.BusinessTimestamp;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sicost.common.concurrent.RevisionService;
@@ -65,7 +66,7 @@ public class MonthCloseRepository {
     private static Table required(String table){Table value=WRITES.get(table);if(value==null)throw new IllegalArgumentException("허용되지 않은 마감 테이블");return value;}
     private static Object typed(String field,Object value) {
         if(value==null)return null;
-        if(field.endsWith("DTTM"))return value instanceof LocalDateTime?value:LocalDateTime.parse(value.toString().replace(' ','T'));
+        if(field.endsWith("DTTM"))return value instanceof LocalDateTime?value:BusinessTimestamp.seoul(BusinessTimestamp.parse(value.toString()));
         if(field.endsWith("_AMT")||field.endsWith("_MM")||field.endsWith("_CNT")||Set.of("HIST_SN","APLY_UPRC").contains(field))return new BigDecimal(value.toString());
         return value.toString();
     }

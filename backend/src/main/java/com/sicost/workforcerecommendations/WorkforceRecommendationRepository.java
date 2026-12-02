@@ -1,11 +1,11 @@
 package com.sicost.workforcerecommendations;
 
+import com.sicost.common.BusinessTimestamp;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.*;
 import com.sicost.common.api.ApiException;
 import com.sicost.common.concurrent.*;
 import com.sicost.common.history.ChangeHistoryWriter;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import org.springframework.stereotype.Repository;
 import static com.sicost.workforcerecommendations.WorkforceRecommendationDtos.*;
@@ -51,5 +51,5 @@ public class WorkforceRecommendationRepository {
         if(e.path("cu").asInt()==1)chips.add("원고객 일치");
         chips.add("수주 확률 "+e.path("pr").decimalValue().toPlainString()+"%");return card;
     }
-    public static String time(java.time.LocalDateTime value){return value==null?null:value.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));}
+    public static String time(java.time.LocalDateTime value){return BusinessTimestamp.utcText(value);}
 }

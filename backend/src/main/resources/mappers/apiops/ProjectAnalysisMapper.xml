@@ -4,7 +4,7 @@
   <select id="evidence" resultType="com.sicost.apiops.ProjectAnalysisDtos$ProjectEvidence" useCache="false">
     SELECT p.PROJ_ID AS "projectId",p.ORGNL_CTRT_AMT AS "originalAmount",
       (SELECT sum(PLAN_MM) FROM TB_PJ_MNPW_PLAN m WHERE m.PROJ_ID=p.PROJ_ID) AS "planMm",
-      p.REG_DTTM::date AS "registeredDate" FROM TB_PJ_PROJ p ORDER BY p.PROJ_ID
+      (p.REG_DTTM AT TIME ZONE 'Asia/Seoul')::date AS "registeredDate" FROM TB_PJ_PROJ p ORDER BY p.PROJ_ID
   </select>
   <select id="expenses" resultType="com.sicost.apiops.ProjectAnalysisDtos$Expense" useCache="false">
     SELECT PROJ_ID AS "projectId",EXPS_YM AS "month",EXPS_AMT AS "amount"

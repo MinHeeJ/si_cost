@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../shared/format";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { HelpTooltip } from "../../shared/HelpTooltip";
 import { FieldHelp } from "../../shared/FieldHelp";
@@ -686,7 +687,7 @@ function MenuHistory({
                     key={row.historyId}
                     data-testid={`menu-history-row-${row.historyId}`}
                   >
-                    <td>{row.createdAt}</td>
+                    <td>{formatDateTime(row.createdAt)}</td>
                     <td>{row.itemName}</td>
                     <td>
                       <details>

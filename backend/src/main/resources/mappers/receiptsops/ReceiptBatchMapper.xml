@@ -15,7 +15,7 @@
       (CASE WHEN b.cncl_yn='Y' THEN 0 ELSE COALESCE(r.amount,0) END)::text AS "receiptAmount",
       (CASE WHEN b.cncl_yn='Y' THEN 0 ELSE b.tot_amt-COALESCE(r.amount,0) END)::text AS "unpaidAmount",
       b.pay_due_dt::text AS "dueDate",b.tax_invc_no AS "taxInvoiceNo",b.cncl_yn='Y' AS "cancelled",
-      b.cncl_rsn AS "cancelReason",b.cncl_user_id AS "cancelUserId",b.cncl_dttm::text AS "cancelledAt",
+      b.cncl_rsn AS "cancelReason",b.cncl_user_id AS "cancelUserId",to_char(b.cncl_dttm AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "cancelledAt",
       b.bill_clnt_id AS "billClientId",b.bill_memo AS "memo",
       p.proj_stat_cd AS "projectStatus",p.ctrt_end_dt::text AS "contractEnd",
       NOT EXISTS(SELECT 1 FROM tb_bl_bill n WHERE n.proj_id=b.proj_id AND n.cncl_yn='N'

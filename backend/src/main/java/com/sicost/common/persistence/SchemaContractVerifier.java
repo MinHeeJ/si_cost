@@ -56,7 +56,7 @@ public class SchemaContractVerifier implements ApplicationRunner {
                 var actual = actualColumns.stream().filter(row -> name.equals(row.get("table_name"))
                     && field.equals(row.get("column_name"))).findFirst();
                 String type = column.path("type").asText().replace("varchar(", "character varying(")
-                    .replace("char(", "character(").replace("timestamp", "timestamp without time zone")
+                    .replace("char(", "character(").replace("timestamptz", "timestamp with time zone")
                     .replaceAll("numeric\\((\\d+)\\)", "numeric($1,0)");
                 if (actual.isEmpty() || !type.equals(actual.get().get("column_type"))
                     || !Boolean.valueOf(column.path("nullable").asBoolean()).equals(actual.get().get("nullable"))) {

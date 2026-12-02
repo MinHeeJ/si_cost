@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   compareDecimal,
+  compareTimestamps,
+  formatDateTimeSeconds,
   formatAmount,
   formatIntegerAmount,
   formatShortDate,
@@ -28,6 +30,13 @@ describe("정밀한 공통 표시와 입력", () => {
       expect(formatShortDate(value)).toBe("–");
       expect(formatShortDateTime(value)).toBe("–");
     }
+  });
+  it("UTC 자정 경계의 서울 일시와 날짜 전용 값을 구분하고 초까지 표시한다", () => {
+    expect(formatDateTimeSeconds("2026-12-01T15:15:59.123456Z")).toBe("2026-12-02 00:15:59");
+    expect(formatDate("2026-12-01T15:15:59.123456Z")).toBe("2026-12-02");
+    expect(formatDate("2026-12-01")).toBe("2026-12-01");
+    expect(formatDateTimeSeconds("2026-12-02 00:15:59")).toBe("2026-12-02 00:15:59");
+    expect(compareTimestamps("2026-12-02T00:15:59.123456+09:00", "2026-12-01T15:15:59.123455Z")).toBeGreaterThan(0);
   });
   it.each([
     ["784349997", "천원", "784,350"],

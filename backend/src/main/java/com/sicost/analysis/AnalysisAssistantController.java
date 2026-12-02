@@ -1,5 +1,6 @@
 package com.sicost.analysis;
 
+import com.sicost.common.BusinessTimestamp;
 import com.sicost.common.api.*;
 import com.sicost.common.excel.ExcelExportService;
 import jakarta.servlet.http.*;
@@ -50,7 +51,7 @@ public class AnalysisAssistantController {
                     if(!table.totals().isEmpty())sink.accept(table.columns().stream().map(c->(Object)(c.key().equals(table.columns().get(0).key())?"전체 합계":table.totals().stream().filter(v->v.columnKey().equals(c.key())).findFirst().map(Cell::value).orElse(null))).toList());
                 }));
             }
-            List<ExcelExportService.Information> info=new ArrayList<>();info.add(new ExcelExportService.Information("질문",detail.question()));info.add(new ExcelExportService.Information("결론",detail.result().conclusion()));info.add(new ExcelExportService.Information("기준시점",detail.result().dataAsOf().toString()));info.add(new ExcelExportService.Information("당시 문맥",detail.result().appliedScope().toString()));
+            List<ExcelExportService.Information> info=new ArrayList<>();info.add(new ExcelExportService.Information("질문",detail.question()));info.add(new ExcelExportService.Information("결론",detail.result().conclusion()));info.add(new ExcelExportService.Information("기준시점",BusinessTimestamp.seoulText(detail.result().dataAsOf())));info.add(new ExcelExportService.Information("당시 문맥",detail.result().appliedScope().toString()));
             int tableIndex=0;for(var table:detail.result().tables()){
                 String scenario=Map.of("LOW","낮음","BASE","기본","HIGH","높음").get(table.scenario());
                 info.add(new ExcelExportService.Information("결과"+(++tableIndex),table.title()+" · "+scenario+" · "+table.periodLabel()+" · "+table.sourceState()+" · "+table.totalRows()+"행"));

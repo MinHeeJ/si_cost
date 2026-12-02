@@ -1,5 +1,6 @@
 package com.sicost.authentication;
 
+import com.sicost.common.BusinessTimestamp;
 import com.sicost.common.TimeConfiguration;
 import com.sicost.common.api.ApiException;
 import jakarta.servlet.http.*;
@@ -209,7 +210,7 @@ public class AuthenticationService {
         var account=mapper.find(state.userId);
         if(state.step==Step.AUTHENTICATED) {
             result.put("expiresAt",expires(state).toString());
-            result.put("passwordChangedAt",account.changedAt()==null?null:account.changedAt().toString());
+            result.put("passwordChangedAt",BusinessTimestamp.utcText(account.changedAt()));
             result.put("passwordChangeRecommended",!state.recommendationDismissed && (account.changedAt()==null || ChronoUnit.DAYS.between(account.changedAt().toLocalDate(),now().toLocalDate())>=90));
         } else if(state.step==Step.MFA) {
             result.put("maskedEmail",maskedEmail(account.email()));

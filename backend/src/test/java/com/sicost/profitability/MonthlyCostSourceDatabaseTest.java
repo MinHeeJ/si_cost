@@ -87,9 +87,10 @@ class MonthlyCostSourceDatabaseTest {
                 assertThat(row.projectSalesPartId()).isEqualTo(r.getString("part_id"));
                 assertThat(row.fixed()).isEqualTo(r.getString("fix_yn"));
                 assertThat(row.regUserId()).isEqualTo(r.getString("reg_user_id"));
-                assertThat(row.regDttm()).isEqualTo(r.getObject("reg_dttm", LocalDateTime.class));
+                assertThat(row.regDttm()).isEqualTo(r.getObject("reg_dttm", OffsetDateTime.class).atZoneSameInstant(ZoneId.of("Asia/Seoul")).toLocalDateTime());
                 assertThat(row.modUserId()).isEqualTo(r.getString("mod_user_id"));
-                assertThat(row.modDttm()).isEqualTo(r.getObject("mod_dttm", LocalDateTime.class));
+                assertThat(row.modDttm()).isEqualTo(java.util.Optional.ofNullable(r.getObject("mod_dttm", OffsetDateTime.class))
+                        .map(value -> value.atZoneSameInstant(ZoneId.of("Asia/Seoul")).toLocalDateTime()).orElse(null));
             }, row.month(), row.personId(), row.projectId(), row.assignmentId());
             var projected = row.toRow();
             assertThat(projected.key()).isEqualTo(row.key());

@@ -65,7 +65,7 @@
   <!-- 2026-11-27 회의 2번: 재무(FIN) 알림. 적용일 = NOTI_TYPE 코드 등록일, 코드 미사용이면 대상 없음. 같은 이벤트 키는 다시 보내지 않는다. -->
   <sql id="invoiceMissingWhere">
     b.cncl_yn='N' AND COALESCE(trim(b.tax_invc_no),'')='' AND b.bill_dt &lt; #{today}
-    AND b.bill_dt &gt;= (SELECT c.reg_dttm::date FROM tb_sy_code c WHERE c.code_grp_id='NOTI_TYPE' AND c.code='INVC_MISS' AND c.use_yn='Y' AND c.del_yn='N')
+    AND b.bill_dt &gt;= (SELECT (c.reg_dttm AT TIME ZONE 'Asia/Seoul')::date FROM tb_sy_code c WHERE c.code_grp_id='NOTI_TYPE' AND c.code='INVC_MISS' AND c.use_yn='Y' AND c.del_yn='N')
     AND NOT EXISTS (SELECT 1 FROM tb_sy_delivery_task t WHERE t.event_key='INVC:'||b.bill_id||':'||to_char(b.bill_dt,'YYYY-MM-DD'))
   </sql>
   <select id="invoiceMissingIds" resultType="string">
@@ -78,7 +78,7 @@
   <sql id="receiptMissingWhere">
     b.cncl_yn='N' AND COALESCE(trim(b.tax_invc_no),'')&lt;&gt;'' AND b.pay_due_dt &lt; #{today}
     AND b.tot_amt-COALESCE((SELECT sum(r.rcpt_amt) FROM tb_bl_rcpt r WHERE r.bill_id=b.bill_id AND r.cncl_yn='N'),0) &gt; 0
-    AND b.pay_due_dt &gt;= (SELECT c.reg_dttm::date FROM tb_sy_code c WHERE c.code_grp_id='NOTI_TYPE' AND c.code='RCPT_MISS' AND c.use_yn='Y' AND c.del_yn='N')
+    AND b.pay_due_dt &gt;= (SELECT (c.reg_dttm AT TIME ZONE 'Asia/Seoul')::date FROM tb_sy_code c WHERE c.code_grp_id='NOTI_TYPE' AND c.code='RCPT_MISS' AND c.use_yn='Y' AND c.del_yn='N')
     AND NOT EXISTS (SELECT 1 FROM tb_sy_delivery_task t WHERE t.event_key='RCPT:'||b.bill_id||':'||to_char(b.pay_due_dt,'YYYY-MM-DD'))
   </sql>
   <select id="receiptMissingIds" resultType="string">

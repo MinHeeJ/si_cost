@@ -7,7 +7,6 @@ import java.util.*;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import static org.assertj.core.api.Assertions.*;
@@ -21,7 +20,7 @@ class ProjectAnalysisDatabaseTest {
         for(String key:List.of("SICOST_COST_TEST_DB_SCHEMA","SICOST_COST_TEST_DB_USER","SICOST_COST_TEST_DB_PASSWORD"))
             Assumptions.assumeTrue(System.getenv(key)!=null&&!System.getenv(key).isBlank(),"기존자료 DB 연결 설정 필요");
         db=new CostDatabaseSupport();before=db.snapshot();
-        var factory=new SqlSessionFactoryBean();factory.setDataSource(db.context.getBean(DataSource.class));
+        var factory=com.sicost.common.installation.PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.context.getBean(DataSource.class));
         var config=new org.apache.ibatis.session.Configuration();config.setArgNameBasedConstructorAutoMapping(true);config.setMapUnderscoreToCamelCase(true);
         config.setLocalCacheScope(org.apache.ibatis.session.LocalCacheScope.STATEMENT);factory.setConfiguration(config);
         factory.setMapperLocations(new PathMatchingResourcePatternResolver().getResources("classpath*:mappers/**/*.xml"));

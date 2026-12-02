@@ -41,7 +41,7 @@ class AssignmentCandidateDatabaseTest {
     static class Transactions {@Bean PlatformTransactionManager transactionManager(DataSource source){return new DataSourceTransactionManager(source);}}
     @BeforeEach void install() throws Exception {
         PostgreSqlDatabase db=new PostgreSqlDatabase();db.install();sql=db.sql;
-        SqlSessionFactoryBean factory=new SqlSessionFactoryBean();factory.setDataSource(db.source);
+        SqlSessionFactoryBean factory=PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.source);
         var configuration=new org.apache.ibatis.session.Configuration();configuration.addMapper(AggregateLockMapper.class);configuration.setArgNameBasedConstructorAutoMapping(true);configuration.setMapUnderscoreToCamelCase(true);configuration.addInterceptor(new PersistenceBoundary());factory.setConfiguration(configuration);
         factory.setMapperLocations(new PathMatchingResourcePatternResolver().getResources("classpath*:mappers/**/*.xml"));var session=new SqlSessionTemplate(factory.getObject());
         context=new AnnotationConfigApplicationContext();context.registerBean(DataSource.class,()->db.source);json=JsonMapper.builder().findAndAddModules().build();context.registerBean(ObjectMapper.class,()->json);
@@ -77,7 +77,7 @@ class AssignmentCandidateDatabaseTest {
         assertThat(state()).isEqualTo("DONE");assertThat(count("tb_pj_asgn")).isEqualTo(1);assertThat(count("tb_pj_asgn_hist")).isEqualTo(1);assertThat(count("tb_pj_asgn_mon")).isEqualTo(2);
         assertThat(sql.queryForObject("SELECT bill_uprc FROM tb_pj_asgn WHERE asgn_id=?",String.class,id)).isEqualTo("101");
         assertThat(sql.queryForObject("SELECT new_ctrt_mm FROM tb_pj_asgn_hist WHERE asgn_id=?",String.class,id)).isEqualTo("0.50");
-        assertThat(sql.queryForObject("SELECT proc_dttm FROM tb_sl_tent_asgn WHERE tent_id=CAST(? AS numeric)",LocalDateTime.class,tentative)).isNotNull();
+        assertThat(sql.queryForObject("SELECT proc_dttm FROM tb_sl_tent_asgn WHERE tent_id=CAST(? AS numeric)",OffsetDateTime.class,tentative)).isNotNull();
         var audits=sql.queryForList("SELECT * FROM tb_sy_chg_hist ORDER BY hist_id");var opportunityBefore=sql.queryForMap("SELECT * FROM tb_sl_opp WHERE opp_id=?",opportunity);
         assertThat(context.getBean(AssignmentCandidateMapper.class).confirmedAssignment(tentative)).isEqualTo(id);
         mvc.perform(post(path("confirm")).contentType("application/json").content(request.toString())).andExpect(status().isOk()).andExpect(jsonPath("$.data.changed").value(false)).andExpect(jsonPath("$.data.assignmentId").value(id));
