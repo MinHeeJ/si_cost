@@ -22,10 +22,7 @@ final class TemplateChoices {
             List<String> values = choices.getOrDefault(cell.getStringCellValue().replaceFirst("\\*$", ""), List.of());
             if (values.isEmpty()) continue;
             int column = cell.getColumnIndex();
-            int choiceWidth = values.stream()
-                .mapToInt(value -> value.codePoints().map(cp -> cp <= 127 ? 1 : 2).sum())
-                .max().orElse(0);
-            int width = Math.min(48, choiceWidth + 6) * 256;
+            int width = values.stream().mapToInt(WorkbookTableLayout::textWidth).max().orElse(0) * 256;
             if (width > sheet.getColumnWidth(column)) sheet.setColumnWidth(column, width);
             for (int i = 0; i < values.size(); i++) {
                 var row = lists.getRow(i);

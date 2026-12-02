@@ -102,12 +102,12 @@ public class ExcelExportService {
 
     /** The callback, including all source/preference reads, runs once in the export snapshot. */
     public Download generateWorkbook(Specification specification, WorkbookSource source, HttpServletRequest request) {
-        if (!Set.of("UI-01", "UI-26", "UI-03", "UI-04", "UI-31", "UI-07", "UI-08", "UI-09", "UI-19", "UI-32", "UI-29", "UI-11", "UI-17", "UI-28", "UI-05", "UI-21", "UI-16").contains(specification.screenId())) throw InputValidator.invalid("screenId");
+        if (!Set.of("UI-01", "UI-26", "UI-03", "UI-04", "UI-31", "UI-07", "UI-08", "UI-09", "UI-19", "UI-32", "UI-29", "UI-11", "UI-17", "UI-28", "UI-05", "UI-21").contains(specification.screenId())) throw InputValidator.invalid("screenId");
         return generateFile(specification, request, workbook -> {
             WorkbookData data = source.read();
             String qualifierPattern = switch (specification.screenId()) {
                 case "UI-07" -> "(?!0000)[0-9]{4}(0[1-9]|1[0-2])_(MONTH|QUARTER|YTD)";
-                case "UI-26", "UI-04", "UI-08", "UI-09", "UI-19", "UI-16" -> "(?!0000)[0-9]{4}(0[1-9]|1[0-2])";
+                case "UI-26", "UI-04", "UI-08", "UI-09", "UI-19" -> "(?!0000)[0-9]{4}(0[1-9]|1[0-2])";
                 case "UI-31", "UI-32" -> "[0-9]{8}";
                 default -> "[0-9]{4}";
             };
@@ -138,10 +138,6 @@ public class ExcelExportService {
         if (year == null || !year.matches("[0-9]{4}")) throw InputValidator.invalid("year");
         return generate(specification, rows, request, workbook -> {}, year);
     }
-    public Download generatePrefilledTemplate(Specification specification, Rows rows, HttpServletRequest request) {
-        return generate(specification, rows, request, workbook -> TemplateLayout.apply(workbook, workbook.getSheetAt(0)), null);
-    }
-
     public Download generateTemplate(List<Column> columns, List<String> instructions, HttpServletRequest request) {
         return generateTemplate(new Specification("거래처_등록양식", null, columns, "거래처 신규 등록", "원"), instructions, request);
     }
@@ -157,7 +153,6 @@ public class ExcelExportService {
                 "재무_등록양식".equals(specification.kind()) && columns.get(i).type() == CellType.NUMBER ? number : text);
             var guide = workbook.createSheet("입력안내");
             int line=0;for(String instruction:instructions)if(projection==null || !projection.privateText(instruction))guide.createRow(line++).createCell(0).setCellValue(instruction);
-            TemplateLayout.apply(workbook, workbook.getSheetAt(0));
             customize.accept(workbook);
         }, null);
     }
@@ -270,7 +265,6 @@ public class ExcelExportService {
     private void validate(Specification specification) {
         Set<String> kinds = switch (specification.screenId()) {
             case "UI-26" -> Set.of("AI분석");
-            case "UI-16" -> Set.of("대시보드");
             case "UI-21" -> Set.of("자금수지표");
             case "UI-05" -> Set.of("철수리스트");
             case "UI-28" -> Set.of("인력운영달력", "인력운영수요공급");
@@ -321,15 +315,20 @@ public class ExcelExportService {
         int row;
         final String name;
         final boolean numericOnly;
+        final WorkbookTableLayout layout;
+        int[] widths;
         org.apache.poi.ss.usermodel.CellStyle dateStyle;
         SheetRows(SXSSFWorkbook workbook, List<Column> columns) { this(workbook, columns, "데이터", false); }
         SheetRows(SXSSFWorkbook workbook, List<Column> columns, String name, boolean numericOnly) {
-            this.workbook = workbook; this.columns = List.copyOf(columns); this.name = name; this.numericOnly = numericOnly; nextSheet();
+            this.workbook = workbook; this.columns = List.copyOf(columns); this.name = name; this.numericOnly = numericOnly;
+            this.layout = new WorkbookTableLayout(workbook);
+            nextSheet();
         }
         void nextSheet() {
             sheet = workbook.createSheet(++sheets == 1 ? name : name + "_" + sheets);
             Row header = sheet.createRow(0);
             for (int i = 0; i < columns.size(); i++) header.createCell(i).setCellValue(columns.get(i).title());
+            widths = layout.apply(header);
             row = 1;
         }
         void append(List<Object> values) {
@@ -360,6 +359,13 @@ public class ExcelExportService {
                     String text = value.toString();
                     if (column.type() == CellType.MASKED_ACCOUNT && !text.matches("[^*\\r\\n]*\\*{4}[0-9]{1,4}")) throw InputValidator.invalid("account");
                     cell.setCellValue(text);
+                    if (widths[i] < 48 && text.length() * 2L + 6 > widths[i]) {
+                        int width = WorkbookTableLayout.textWidth(text);
+                        if (width > widths[i]) {
+                            widths[i] = width;
+                            sheet.setColumnWidth(i, width * 256);
+                        }
+                    }
                 }
             }
             total++;

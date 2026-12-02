@@ -28,7 +28,6 @@ vi.mock("../shared/FollowUpScreen", () => ({
 }));
 vi.mock("./dashboardApi", () => ({
   getDashboard: vi.fn(),
-  getDashboardExport: vi.fn(),
 }));
 let data: ReturnType<typeof dashboardFixture>;
 beforeEach(() => {
@@ -36,7 +35,6 @@ beforeEach(() => {
   window.innerWidth = 1280;
   data = dashboardFixture();
   vi.mocked(api.getDashboard).mockImplementation(async () => data);
-  vi.mocked(api.getDashboardExport).mockResolvedValue();
 });
 afterEach(() => vi.unstubAllGlobals());
 function Destination() {
@@ -175,7 +173,7 @@ it("renders the five summaries and all twelve, six and three rows without comput
     screen.queryByRole("button", { name: "저장" }),
   ).not.toBeInTheDocument();
 });
-it("keeps source Q separate from current D/M and downloads the displayed Q", async () => {
+it("keeps the selected month separate from the current month", async () => {
   data.selectedMonth = "2026-06";
   data.selectedMonthCloseStatus = "CLOSE";
   data.closeProgress.snapshot = true;
@@ -185,14 +183,8 @@ it("keeps source Q separate from current D/M and downloads the displayed Q", asy
   expect(screen.getByTestId("dashboard-close")).toHaveTextContent(
     "마감 당시 결과",
   );
-  await userEvent.click(screen.getByTestId("dashboard-export"));
-  await waitFor(() =>
-    expect(api.getDashboardExport).toHaveBeenCalledWith("2026-06"),
-  );
-  expect(api.getDashboardExport).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole("status")).toHaveTextContent("다운로드가 완료");
 });
-it("shows loading and prevents export until the read completes", async () => {
+it("shows loading until the read completes", async () => {
   let done!: (value: api.DashboardData) => void;
   vi.mocked(api.getDashboard).mockReturnValue(
     new Promise((resolve) => {
@@ -201,7 +193,6 @@ it("shows loading and prevents export until the read completes", async () => {
   );
   ready();
   expect(screen.getByRole("status")).toHaveTextContent("불러오는 중");
-  expect(screen.getByTestId("dashboard-export")).toBeDisabled();
   await act(async () => done(data));
   expect(
     await screen.findByTestId("dashboard-metric-sales"),
@@ -257,7 +248,7 @@ it("renders urgency and all alert severity tones from server state without chang
   expect(screen.getByText("저마진")).toHaveClass("sicost-tone-warn");
   expect(screen.getByText("예산 주의")).toHaveClass("sicost-tone-warn");
 });
-it("reloads failed reads only on request and leaves export errors visible without a success notice", async () => {
+it("reloads failed dashboard reads only on request", async () => {
   vi.mocked(api.getDashboard).mockRejectedValueOnce(
     new Error("조회에 실패했습니다."),
   );
@@ -265,36 +256,12 @@ it("reloads failed reads only on request and leaves export errors visible withou
   expect(await screen.findByRole("alert")).toHaveTextContent("조회에 실패");
   await userEvent.click(screen.getByTestId("dashboard-retry"));
   await screen.findByTestId("dashboard-metric-sales");
-  vi.mocked(api.getDashboardExport).mockRejectedValue(
-    new Error("접근기록 저장 실패"),
-  );
-  await userEvent.click(screen.getByTestId("dashboard-export"));
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "접근기록 저장 실패",
-  );
-  expect(
-    screen.queryByText("엑셀 다운로드가 완료됐습니다."),
-  ).not.toBeInTheDocument();
 });
-it("deduplicates concurrent downloads", async () => {
-  let finish!: () => void;
-  vi.mocked(api.getDashboardExport).mockReturnValue(
-    new Promise((resolve) => {
-      finish = resolve;
-    }),
-  );
+it.each([600, 1440])("keeps the dashboard available without export at %ipx", async (width) => {
+  window.innerWidth = width;
   ready();
   await screen.findByTestId("dashboard-metric-sales");
-  fireEvent.click(screen.getByTestId("dashboard-export"));
-  fireEvent.click(screen.getByTestId("dashboard-export"));
-  expect(api.getDashboardExport).toHaveBeenCalledTimes(1);
-  await act(async () => finish());
-});
-it("keeps mobile downloads hidden without introducing role-based 403 controls", async () => {
-  window.innerWidth = 600;
-  ready();
-  await screen.findByTestId("dashboard-metric-sales");
-  expect(screen.queryByTestId("dashboard-export")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "엑셀 다운로드" })).not.toBeInTheDocument();
   expect(screen.getByTestId("dashboard-metric-receivable")).toBeEnabled();
 });
 it("uses the existing period event, ignores other screens and refreshes after business commits", async () => {
@@ -971,8 +938,7 @@ it.each(["success", "failure"])(
     expect(
       screen.queryByTestId("dashboard-metric-sales"),
     ).not.toBeInTheDocument();
-    expect(screen.getByTestId("dashboard-export")).toBeDisabled();
-    expect(screen.queryByText(/선택월 2026-07/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/선택월 2026-07/)).not.toBeInTheDocument();
     if (outcome === "success") {
       await act(async () => resolve({ ...data, selectedMonth: "2026-06" }));
       expect(screen.getByTestId("dashboard-metric-sales")).toBeInTheDocument();
@@ -983,8 +949,7 @@ it.each(["success", "failure"])(
       expect(
         screen.queryByTestId("dashboard-metric-sales"),
       ).not.toBeInTheDocument();
-      expect(screen.getByTestId("dashboard-export")).toBeDisabled();
-      await userEvent.click(screen.getByTestId("dashboard-retry"));
+          await userEvent.click(screen.getByTestId("dashboard-retry"));
       await waitFor(() => expect(api.getDashboard).toHaveBeenCalledTimes(3));
       expect(api.getDashboard).toHaveBeenLastCalledWith(
         "2026-06",

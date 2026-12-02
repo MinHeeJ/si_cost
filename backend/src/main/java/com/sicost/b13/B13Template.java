@@ -1,6 +1,7 @@
 package com.sicost.b13;
 
 import com.sicost.b13.B13Dtos.Card;
+import com.sicost.common.excel.WorkbookTableLayout;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +47,7 @@ final class B13Template {
         var header = list.createRow(0);
         String[] titles = {"카드 이름", "카드 관리자", "끝 4자리", "상태"};
         for (int i = 0; i < titles.length; i++) header.createCell(i).setCellValue(titles[i]);
+        new WorkbookTableLayout(workbook).apply(header);
         int index = 1;
         for (Card card : cards) {
             var row = list.createRow(index++);

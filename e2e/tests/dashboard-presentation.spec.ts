@@ -343,7 +343,7 @@ test("BASIC-156 배치·공통 헤더·반응형·배지와 실데이터 확인�
   }
 });
 
-test("BASIC-156 조회월·추이 기간·자금 차트·테마·실제 다운로드", async ({
+test("BASIC-156 조회월·추이 기간·자금 차트·테마", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -475,13 +475,11 @@ test("BASIC-156 조회월·추이 기간·자금 차트·테마·실제 다운�
       }
     }
     await page.emulateMedia({ colorScheme: "light" });
-    const download = page.waitForEvent("download");
-    await page.getByTestId("dashboard-export").click();
-    const file = await download;
-    expect(await file.failure()).toBeNull();
-    expect(file.suggestedFilename()).toMatch(/\.xlsx$/);
+    await expect(
+      page.getByRole("button", { name: "엑셀 다운로드", exact: true }),
+    ).toHaveCount(0);
     console.log(
-      `BASIC-156 / 1440px / ${data.selectedMonth}: 최근3개월·전체기간 원본 값/단위·자금 월별 값·양쪽 테마 마감 구간·엑셀 다운로드 통과`,
+      `BASIC-156 / 1440px / ${data.selectedMonth}: 최근3개월·전체기간 원본 값/단위·자금 월별 값·양쪽 테마 마감 구간 통과`,
     );
   }
 });
@@ -593,8 +591,6 @@ test("BASIC-156 최초·다른 월 스켈레톤·같은 월 갱신·실패/재�
         .getByRole("status")
         .filter({ hasText: "대시보드를 불러오는 중입니다." }),
     ).toBeVisible();
-    if (width >= 768)
-      await expect(page.getByTestId("dashboard-export")).toBeDisabled();
     await expect(skeleton).toHaveAttribute("aria-hidden", "true");
     await expect(
       skeleton.locator("button,input,a,select,textarea,[tabindex]"),
@@ -688,7 +684,6 @@ test("BASIC-156 최초·다른 월 스켈레톤·같은 월 갱신·실패/재�
     "aria-busy",
     "false",
   );
-  await expect(page.getByTestId("dashboard-export")).toBeDisabled();
   await page.unroute("**/api/dashboard?*", fail);
   await page.unroute("**/api/dashboard", fail);
   await page.getByTestId("dashboard-retry").click();
@@ -748,7 +743,6 @@ test("UI-16: 두 조회월의 현재 카드·기준·단위·상태를 그대로
       ).toBe("avoid");
       await expect(card.locator(".dashboard-basis-period")).toBeVisible();
     }
-    await expect(page.getByTestId("dashboard-export")).toBeHidden();
     await expect(page.getByTestId("dashboard-close-open")).toBeHidden();
     await expect(period).toBeHidden();
     await expect(page.locator(".sicost-sidebar")).toBeHidden();

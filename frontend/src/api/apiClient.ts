@@ -38,7 +38,6 @@ export const getHealth = () => request<void>("/api/health");
 
 export {
   getDashboard,
-  getDashboardExport,
 } from "../pages/dashboardops/dashboardApi";
 export {
   getNotifications,
