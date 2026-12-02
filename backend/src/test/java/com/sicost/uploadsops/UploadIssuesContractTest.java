@@ -77,7 +77,7 @@ class UploadIssuesContractTest {
             assertThat(data.getRow(2).getCell(3).getStringCellValue()).isEqualTo("[비공개]");
             assertThat(data.getRow(3).getCell(3).getStringCellValue()).isEqualTo("저장된 발췌…");
             assertThat(book.getSheetName(book.getNumberOfSheets()-1)).isEqualTo("다운로드정보");
-            assertThat(book.getSheetAt(1).getRow(0).getCell(1).getStringCellValue()).isEqualTo("admin");
+            assertThat(book.getSheetAt(1).getRow(0).getCell(1).getStringCellValue()).isEqualTo("거래처 업로드검사");
             assertThat(book.getSheetAt(1).getRow(5).getCell(1).getNumericCellValue()).isEqualTo(3);
         }
         verify(logs).insert(argThat(e->e.action().equals("DNLD") && e.userId().equals("admin") && e.screenId().equals("UI-15") && e.description().equals("17 거래처_업로드검사 3")));
@@ -97,7 +97,7 @@ class UploadIssuesContractTest {
         try(var book=new XSSFWorkbook(new ByteArrayInputStream(response.getContentAsByteArray()))) {
             assertThat(book.getSheetAt(0).getLastRowNum()).isEqualTo(1201);
             for(var row:book.getSheetAt(0)) if(row.getRowNum()>0) {
-                assertThat(row.getCell(0).getStringCellValue()).isEqualTo("ERR");
+                assertThat(row.getCell(0).getStringCellValue()).isEqualTo("오류");
                 assertThat(row.getCell(3).getCellType()).isEqualTo(org.apache.poi.ss.usermodel.CellType.STRING);
             }
         }

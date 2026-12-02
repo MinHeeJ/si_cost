@@ -69,7 +69,7 @@ public class NetProfitExportService {
                 ));
         });
         Map<String,String> displayNames=informationNames(data);
-        List<Information> info=new ArrayList<>();info.add(new Information("조회 기준월",data.context().month()));info.add(new Information("기여도 기준월",data.contributionMonth()));info.add(new Information("기간단위","연 누계"));info.add(new Information("단위",unit));info.add(new Information("조회시각",data.context().snapshotAt().toString()));
+        List<Information> info=new ArrayList<>();info.add(new Information("조회 기준월",data.context().month()));info.add(new Information("기여도 기준월",data.contributionMonth()));info.add(new Information("기간단위","연 누계"));info.add(new Information("단위",unit));info.add(new Information("조회시각",com.sicost.common.excel.ExportLabels.timestamp(data.context().snapshotAt())));
         data.notices().forEach(n->info.add(new Information("미확인·이관 범위",readable(n,displayNames))));
         if(data.contributions().reason()!=null)info.add(new Information("기여도 원천",readable(data.contributions().reason(),displayNames)));
         data.months().stream().filter(m->m.month().compareTo(data.context().month())<=0).forEach(m->{

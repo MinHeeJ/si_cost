@@ -89,7 +89,7 @@ export function UserProjectsPanel({
       setError(e);
       if (e instanceof ApiError)
         throw new Error(
-          `${e.message}${e.body.field ? ` (${e.body.field})` : ""} · 문의 번호: ${e.body.requestId}`,
+          `${e.message} · 문의 번호: ${e.body.requestId}`,
         );
       throw e;
     }

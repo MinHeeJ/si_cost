@@ -27,7 +27,7 @@ public class DashboardExportService {
     }
     public Download create(String requestedMonth, HttpServletRequest request, HttpServletResponse response) {
         var columns = List.of(new Column("field","항목",CellType.TEXT));
-        return excel.generateWorkbook(new Specification("대시보드",null,columns,"선택월="+(requestedMonth==null?"서버 현재월":requestedMonth),"천원","UI-16"),() -> {
+        return excel.generateWorkbook(new Specification("대시보드",null,columns,"선택월="+(requestedMonth==null?"현재월":requestedMonth),"천원","UI-16"),() -> {
             YearMonth current=YearMonth.now(clock.withZone(TimeConfiguration.SEOUL));
             YearMonth selected=requestedMonth==null?current:YearMonth.parse(requestedMonth);
             String rawBase=shared.cashBaseMonth();

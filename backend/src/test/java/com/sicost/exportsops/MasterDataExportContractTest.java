@@ -92,9 +92,9 @@ class MasterDataExportContractTest {
             assertThat(data.getRow(51).getCell(1).getStringCellValue()).isEqualTo("검증은행 ****1234");
             assertThat(data.getRow(1).getCell(2).getStringCellValue()).isEqualTo("0012345678");
             var info=workbook.getSheetAt(workbook.getNumberOfSheets()-1); assertThat(info.getSheetName()).isEqualTo("다운로드정보");
-            assertThat(info.getRow(0).getCell(1).getStringCellValue()).isEqualTo("admin");
+            assertThat(info.getRow(0).getCell(1).getStringCellValue()).isEqualTo("거래처");
             assertThat(info.getRow(1).getCell(1).getStringCellValue()).isEqualTo("임시 관리자");
-            assertThat(info.getRow(3).getCell(1).getStringCellValue()).contains("VNDR", "검증", "name ASC");
+            assertThat(info.getRow(3).getCell(1).getStringCellValue()).contains("거래처 구분=", "검증", "상호 오름차순").doesNotContain("VNDR", "name ASC");
             assertThat(info.getRow(5).getCell(1).getNumericCellValue()).isEqualTo(51);
         }
         verify(mapper).clients(argThat(q -> q.filters().type().equals("VNDR") && q.filters().useYn().equals("Y") && q.filters().q().equals("검증")));

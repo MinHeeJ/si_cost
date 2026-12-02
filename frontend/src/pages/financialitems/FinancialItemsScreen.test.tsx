@@ -1094,7 +1094,7 @@ it("card panel header opens the B13 card upload dialog for the selected month", 
     within(panel).getByTestId("financial-card-upload-button"),
   );
   expect(
-    await screen.findByText("엑셀 업로드 · 법인카드 대금 B13"),
+    await screen.findByText("법인카드 대금 엑셀 업로드"),
   ).toBeInTheDocument();
   expect(screen.getByTestId("card-upload-month")).toHaveTextContent(
     `대상월 ${data.month}`,

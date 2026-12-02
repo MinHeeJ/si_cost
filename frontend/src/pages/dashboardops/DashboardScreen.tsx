@@ -364,7 +364,7 @@ export function DashboardScreen({
       <span className="dashboard-row-target">
         {flattenMenus(menus).find(
           (menu) => menu.screenId === action.link.screenId,
-        )?.name ?? "원천 보기"}{" "}
+        )?.name ?? "자세히 보기"}{" "}
         ›
       </span>
     </button>
@@ -703,7 +703,7 @@ export function DashboardScreen({
                             : `점검 항목 ${closeProgress.totalCheckCount}개 중 ${closeProgress.passedCheckCount}개 통과`}
                       </strong>
                       <StatusBadge tone="neutral">
-                        {closeProgress.snapshot ? "당시 마감 사본" : "현재 점검"}
+                        {closeProgress.snapshot ? "마감 당시 결과" : "현재 점검"}
                       </StatusBadge>
                     </div>
                     {closeProgress.passedCheckCount !== null &&

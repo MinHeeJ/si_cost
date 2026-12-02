@@ -40,11 +40,19 @@ public class ProfitStructureExportService {
             new Column("sources","참고",CellType.TEXT)),
             sink->data.calculationMethods().forEach(method->sink.accept(
                 List.of(method.metric(),method.formula(),String.join(" ",method.sources()))))));
-        List<Information> information=new ArrayList<>();information.add(new Information("조회 기준월",data.context().month()));information.add(new Information("기간단위",data.context().aggregation()));information.add(new Information("단위",unit));information.add(new Information("조회시각",data.context().snapshotAt().toString()));
+        List<Information> information=new ArrayList<>();information.add(new Information("조회 기준월",data.context().month()));information.add(new Information("기간단위",periodLabel(data.context().aggregation())));information.add(new Information("단위",unit));information.add(new Information("조회시각",com.sicost.common.excel.ExportLabels.timestamp(data.context().snapshotAt())));
         data.notices().forEach(n->information.add(new Information("미확인·이관 범위",n)));
         information.add(new Information("안내","영업 파트 이익금은 사람 소속 파트 기준이라 이 숫자와 다를 수 있습니다"));
         information.add(new Information("금액 기준","금액은 모두 부가세 제외입니다."));
         return new WorkbookData(sheets,information,data.numericRows().size(),data.context().month().replace("-","")+"_"+data.context().aggregation());
+    }
+    private static String periodLabel(String code) {
+        return switch (code) {
+            case "MONTH" -> "월";
+            case "QUARTER" -> "분기";
+            case "YTD" -> "연 누계";
+            default -> "기간 확인 필요";
+        };
     }
     private String identity(Group group) {return Objects.toString(group.groupId(),"UNASSIGNED");}
     private List<Group> groups(Composition c,String kind) {return !c.visible()?List.of():kind.equals("CONTRACT_TYPE")?c.contractTypes():kind.equals("CUSTOMER")?c.customers():c.salesParts();}

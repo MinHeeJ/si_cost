@@ -209,9 +209,9 @@ public class ProjectCostCalculation {
             over=over.add(number(row.laborAllocated()).multiply(HUNDRED).subtract(number(row.personalRevenue()).multiply(standard)).max(BigDecimal.ZERO).divide(HUNDRED,0,RoundingMode.DOWN));
         }
         BigDecimal free=sum(v.rows().stream().filter(r->positive(number(r.freeMm()))).toList(),MonthlyCostRow::laborAllocated);
-        List<Cause> items=new ArrayList<>(List.of(new Cause("EXCESS_MM",money(excessMm),"DOWN(max(0,실제MM-계획MM×경과/전체월)×C/실제MM)",mmIssues,"UI-01",p.id()),
-            new Cause("OVER_UNIT_COST",overIssues.isEmpty()?money(over):null,"Σ DOWN(max(0,인건비-행개인단가×월기준율/100)); FREE 제외",List.copyOf(overIssues),"UI-32",p.id()),
-            new Cause("FREE_SUPPORT",money(free),"기간 FREE_MM>0 행 인건비 합계",List.copyOf(Collections.emptyList()),"UI-04",p.id())));
+        List<Cause> items=new ArrayList<>(List.of(new Cause("EXCESS_MM",money(excessMm),"현재까지의 계획을 초과한 투입량만큼 인건비를 나눠 계산합니다.",mmIssues,"UI-01",p.id()),
+            new Cause("OVER_UNIT_COST",overIssues.isEmpty()?money(over):null,"유상 투입 중 인건비가 월 기준을 넘은 금액을 합산합니다.",List.copyOf(overIssues),"UI-32",p.id()),
+            new Cause("FREE_SUPPORT",money(free),"조회 기간에 무상지원으로 투입된 인건비를 합산합니다.",List.copyOf(Collections.emptyList()),"UI-04",p.id())));
         items.sort(Comparator.comparing((Cause c)->number(c.amount()),Comparator.nullsLast(Comparator.reverseOrder())));
         BigDecimal budget=number(p.budgetAmount());
         BigDecimal excess="TK".equals(p.contractType())&&cost!=null&&budget!=null?cost.multiply(HUNDRED).subtract(budget.multiply(progress)).divide(HUNDRED,0,RoundingMode.DOWN):null;

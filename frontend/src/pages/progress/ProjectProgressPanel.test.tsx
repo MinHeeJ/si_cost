@@ -240,19 +240,19 @@ it("서버 계획/실적/단계/PM/메모/업데이트와 위험 종류별 공�
   expect(screen.getByText("원가 자료 확인 필요")).toBeInTheDocument();
   expect(api.createProjectProgressSteps).not.toHaveBeenCalled();
 });
-it("계산 방법은 기준일과 원문 1차 경보 및 수식을 설명한다", async () => {
+it("계산 방법은 기준일과 계산 근거를 업무 용어로 설명한다", async () => {
   draw();
   await userEvent.click(
     await screen.findByRole("button", { name: "계산 방법" }),
   );
   expect(screen.getByTestId("progress-calculation-panel")).toHaveTextContent(
-    "1차 경보",
+    "확인이 필요한 항목",
   );
   expect(screen.getByTestId("progress-calculation-panel")).toHaveTextContent(
     "2026-07-01",
   );
   expect(screen.getByTestId("progress-calculation-panel")).toHaveTextContent(
-    "P − A",
+    "계획 진척률과 실제 진척률의 차이",
   );
 });
 it("빈 단계와 메모에서 GET 자동 생성 없이 초기화를 확인한다", async () => {
@@ -655,7 +655,7 @@ it("관련 이력은 별도 API로 실제 전후값과 서버처리자를 보인
     await screen.findByRole("button", { name: "관련 변경 이력" }),
   );
   expect(await screen.findByTestId("progress-history-1")).toHaveTextContent(
-    "CMPL_DT",
+    "완료일",
   );
   expect(screen.getByTestId("progress-history-1")).toHaveTextContent("관리자");
   expect(screen.getByRole("button", { name: "다음" })).toBeDisabled();

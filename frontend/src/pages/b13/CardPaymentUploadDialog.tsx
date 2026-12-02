@@ -73,7 +73,7 @@ export function CardPaymentUploadDialog({
       onClose={onClose}
       onApplied={onApplied}
       workflow={workflow}
-      title="엑셀 업로드 · 법인카드 대금 B13"
+      title="법인카드 대금 엑셀 업로드"
       screenId="UI-10"
       applyLabel="반영"
       description="양식에는 사용 중인 카드가 미리 채워져 있습니다. 카드 이름과 끝 4자리는 그대로 두고 실제 결제 금액을 넣으세요. 카드 관리자·기준액·추가금액은 비우면 지금 값을 그대로 둡니다. 등록되지 않은 카드는 오류이니 화면에서 [카드 추가]로 먼저 등록해 주세요. 반영하면 바로 저장됩니다. XLSX만 · 1~5,000행 · 원본 파일은 서버에 보관하지 않습니다."

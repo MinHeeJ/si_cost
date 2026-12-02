@@ -41,7 +41,7 @@ public class WorkforceOperationsExportService {
     public Download export(WorkforceOperationsExportInput.Query query, HttpServletRequest request) {
         boolean supply = query.tab().equals("SUPPLY_DEMAND");
         String kind = supply ? "인력운영수요공급" : "인력운영달력";
-        String conditions = supply ? "수요·공급 · 서버 현재월 M+1~M+6 · 전체 인력 · 달력 연도/필터 미적용"
+        String conditions = supply ? "수요·공급 · 다음 달부터 6개월 · 전체 인력 · 달력 연도/필터 미적용"
             : calendarConditions(query);
         var spec = new Specification(kind, null, List.of(text("metric", "항목")), conditions, unit(query.amountUnit()), "UI-28");
         // The source and every sheet are consumed inside ExcelExportService's single repeatable-read snapshot.
@@ -61,7 +61,7 @@ public class WorkforceOperationsExportService {
         var employeeTypes = labels.labels("EMP_TYPE"); var extensions = labels.labels("EXT_PSBL");
         var tentativeStatuses = labels.labels("TENT_STAT");
         var columns = new ArrayList<Column>();
-        columns.add(text("developerId", "개발자ID")); columns.add(text("name", "이름"));
+        columns.add(text("developerId", "인력 번호")); columns.add(text("name", "이름"));
         columns.add(text("jobCode", "직무")); columns.add(text("gradeCode", "등급"));
         columns.add(text("employeeType", "직원구분")); columns.add(text("lastWithdrawalDate", "마지막 철수일"));
         for (int month = 1; month <= 12; month++) {
@@ -79,24 +79,24 @@ public class WorkforceOperationsExportService {
             sink -> data.monthTotals().forEach(m -> sink.accept(Arrays.asList(m.month(), m.availablePeople(), decimal(m.remainingMm()))))));
         sheets.add(new Sheet("요약", List.of(number("available", "현재 비는인원"), number("remaining", "현재 남는 MM"),
             number("leaving", "3개월 안 철수 예정"), number("extension", "연장 가능성 높음"), number("concurrent", "동시 투입"),
-            number("over", "1.0 초과"), number("third", "M+3 남는 MM")), sink -> {
+            number("over", "1.0 초과"), number("third", "3개월 뒤 남는 MM")), sink -> {
                 var s = data.summary();
                 sink.accept(Arrays.asList(s.availablePeople(), decimal(s.remainingMm()), s.leavingSoonPeople(), s.highExtensionPeople(),
                     s.concurrentPeople(), s.overAssignedPeople(), decimal(s.thirdMonthRemainingMm())));
             }));
-        sheets.add(new Sheet("월별 상세", List.of(text("developerId", "개발자ID"), text("month", "월"), text("status", "상태"),
+        sheets.add(new Sheet("월별 상세", List.of(text("developerId", "인력 번호"), text("month", "월"), text("status", "상태"),
             number("count", "배정 건수"), text("over", "1.0 초과"), text("leaving", "철수 예정"), number("probability", "가배정 확률(%)")),
             sink -> data.items().forEach(p -> p.cells().forEach(c -> sink.accept(Arrays.asList(p.developerId(), c.month(), status(c.status()),
                 c.assignmentCount(), c.overAssigned() ? "예" : "아니오", c.leavingSoon() ? "예" : "아니오", decimal(c.tentativeProbability())))))));
-        sheets.add(new Sheet("프로젝트 근거", List.of(text("developerId", "개발자ID"), text("month", "월"), text("projectId", "프로젝트ID"),
+        sheets.add(new Sheet("프로젝트 근거", List.of(text("developerId", "인력 번호"), text("month", "월"), text("projectId", "프로젝트 번호"),
             number("mm", "실제 MM"), text("end", "종료일"), text("extension", "연장 가능성"), text("pre", "미계약")),
             sink -> data.items().forEach(p -> p.cells().forEach(c -> c.projects().forEach(a -> sink.accept(Arrays.asList(p.developerId(), c.month(),
                 a.projectId(), decimal(a.actualMm()), a.endDate(), com.sicost.common.excel.ExportLabels.name(extensions,a.extensionPossibility()), a.preContract() ? "예" : "아니오")))))));
-        sheets.add(new Sheet("가배정 근거", List.of(text("developerId", "개발자ID"), text("month", "월"), text("tentativeId", "가배정ID"),
-            text("opportunityId", "기회ID"), number("needSn", "필요순번"), text("start", "시작월"), text("status", "상태"),
-            text("source", "원천 화면"), text("processed", "처리시각")),
+        sheets.add(new Sheet("가배정 근거", List.of(text("developerId", "인력 번호"), text("month", "월"), text("tentativeId", "가배정 번호"),
+            text("opportunityId", "영업 기회 번호"), number("needSn", "필요순번"), text("start", "시작월"), text("status", "상태"),
+            text("source", "등록 화면"), text("processed", "처리시각")),
             sink -> data.items().forEach(p -> p.cells().forEach(c -> c.tentativeAssignments().forEach(t -> sink.accept(Arrays.asList(
-                p.developerId(), c.month(), t.id(), t.opportunityId(), t.needSn(), t.startMonth(), com.sicost.common.excel.ExportLabels.name(tentativeStatuses,t.status()), t.sourceScreenId(), t.processedAt())))))));
+                p.developerId(), c.month(), t.id(), t.opportunityId(), t.needSn(), t.startMonth(), com.sicost.common.excel.ExportLabels.name(tentativeStatuses,t.status()), "영업 파이프라인", t.processedAt())))))));
         var information = List.of(new Information("기간", data.year() + "-01 ~ " + data.year() + "-12"),
             new Information("기준일", day.toString()), new Information("기준월", YearMonth.from(day).toString()),
             new Information("단위", unit(query.amountUnit())), new Information("인력 단위", "명 / MM, 숫자셀은 화면 전체값"),

@@ -24,7 +24,7 @@ function classification(row: MonthlyCostRow) {
   const labels = [];
   if (row.inputType === "FREE") labels.push("무상지원");
   if (row.costClass === "RND") labels.push("내부");
-  if (row.costClass === "PRE") labels.push("선투입(PRE)");
+  if (row.costClass === "PRE") labels.push("선투입");
   if (row.costClass === "IDLE")
     labels.push(
       row.projectId === "IDLE" && row.assignmentId === "IDLE"
@@ -32,7 +32,7 @@ function classification(row: MonthlyCostRow) {
         : "실주 대기",
     );
   if (row.costClass === "INDRCT") labels.push("간접");
-  return labels.length ? labels.join(" · ") : row.costClass;
+  return labels.length ? labels.join(" · ") : row.costClass === "ALLOC" ? "프로젝트 투입" : "구분 확인 필요";
 }
 export function ProfitabilityMonthlyLedger({
   personId,
@@ -84,7 +84,7 @@ export function ProfitabilityMonthlyLedger({
           ? `└ ${monthLabel(row.month)} 남는 몫(대기 원가)`
           : `└ ${monthLabel(row.month)} ${row.projectName ?? row.projectId} · ${jobLabels[row.assignmentJobCode ?? ""] ?? row.assignmentJobCode ?? "–"}`,
     },
-    { id: "assignment", label: "투입 ID", render: (row) => row.assignmentId },
+    { id: "assignment", label: "배정 번호", render: (row) => row.assignmentId },
     {
       id: "job",
       label: "투입 직무",
@@ -141,7 +141,7 @@ export function ProfitabilityMonthlyLedger({
       data-testid={`profitability-monthly-ledger-${marker(personId)}`}
       onClick={(event) => event.stopPropagation()}
     >
-      <h3>월별 원본 원장 · 월평균 전 금액</h3>
+      <h3>월별 배분 내역</h3>
 
       {error != null && (
         <ErrorBanner
@@ -224,8 +224,7 @@ export function ProfitabilityMonthlyLedger({
                   key={`${issue.personId}:${issue.month}:${index}`}
                   data-testid={`profitability-ledger-issue-${marker(personId)}-${index}`}
                 >
-                  {monthLabel(issue.month)} {issue.message} · {issue.source} ·
-                  관련 화면 {issue.relatedScreen}
+                  {monthLabel(issue.month)} {issue.message}
                 </li>
               ))}
             </ul>

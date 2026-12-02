@@ -384,12 +384,12 @@ it("평균과 누계 상세는 같은 월별 원본이며 IDLE 남는몫/실주/
       .textContent,
   ).toBe(before);
   expect(
-    screen.getByText("월별 원본 원장 · 월평균 전 금액"),
+    screen.getByText("월별 배분 내역"),
   ).toBeInTheDocument();
   expect(screen.getByText(/대기 · 남는 몫/)).toBeInTheDocument();
   expect(screen.getByText("└ 2026-01 남는 몫(대기 원가)")).toBeInTheDocument();
   expect(screen.getByText(/실주 대기/)).toBeInTheDocument();
-  expect(screen.getByText(/선투입\(PRE\)/)).toBeInTheDocument();
+  expect(screen.getByText(/선투입/)).toBeInTheDocument();
   expect(screen.getByText("내부")).toBeInTheDocument();
   expect(screen.getByText("무상지원")).toBeInTheDocument();
   expect(screen.getByText("−500")).toBeInTheDocument();

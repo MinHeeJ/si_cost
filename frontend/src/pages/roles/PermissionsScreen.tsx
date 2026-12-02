@@ -794,7 +794,7 @@ export function PermissionsScreen({
           ) : (
             <>
               <label className="sicost-field">
-                원본 역할
+                복사할 역할
                 <select
                   data-testid="role-copy-source"
                   value={sourceId}
@@ -827,8 +827,8 @@ export function PermissionsScreen({
                 </p>
               )}
               <p>
-                미저장 초안은 복사하지 않습니다. 복사본은 기본
-                ADMIN/PM/SALES_LDR 업무 자격을 상속하지 않습니다.
+                저장하지 않은 변경사항은 복사하지 않습니다. 복사본은 기본
+                관리자·프로젝트 관리자·영업 파트장 업무 자격을 상속하지 않습니다.
               </p>
             </>
           )}

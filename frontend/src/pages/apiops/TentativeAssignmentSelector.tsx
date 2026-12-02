@@ -110,7 +110,7 @@ export function TentativeAssignmentSelector({
               {Object.entries(error.fieldMessages)
                 .map(([field, value]) => `${field}: ${value}`)
                 .join(" / ")}{" "}
-              · 요청 ID {error.body.requestId}
+              · 문의 번호 {error.body.requestId}
             </span>
           )}
         </div>

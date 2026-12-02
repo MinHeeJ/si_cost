@@ -51,7 +51,7 @@ public class B1ImportDefinition {
                 if(occurrences.get(d.id())>1)add(own,row,"관리번호","ERR","파일 내 개발자가 중복되었습니다.");
                 String name=row.cells().get("이름").text();
                 if(!name.isEmpty()&&!name.equals(d.name()))add(own,row,"이름","ERR","현재 개발자 이름과 일치하지 않습니다.");
-                if(d.employeeType()==null||!Set.of("FT","CT","FL","OS").contains(d.employeeType()))add(own,row,"관리번호","ERR","직원구분은 FT/CT/FL/OS여야 합니다.");
+                if(d.employeeType()==null||!Set.of("FT","CT","FL","OS").contains(d.employeeType()))add(own,row,"관리번호","ERR","직원구분은 정규직, 계약직, 프리랜서, 외주 중 하나여야 합니다.");
                 else try { accepted.add(new CheckedRow(row.number(),d,calculate(row,d,rates,own))); }
                 catch(ApiException e) { add(own,row,HEADERS.contains(e.field())?e.field():"급여","ERR",e.getMessage()); }
             }

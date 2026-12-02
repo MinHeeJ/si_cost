@@ -64,7 +64,7 @@ class ProjectCostExportTest {
             assertThat(row.getCell(ProjectCostExportInput.COLUMNS.indexOf("targetMargin")).getNumericCellValue()).isEqualTo(20.0);
             assertThat(row.getCell(ProjectCostExportInput.COLUMNS.indexOf("budgetAmount")).getNumericCellValue()).isEqualTo(800.0);
             for(var sheet:book)for(var line:sheet)for(var cell:line)assertThat(cell.getCellType()).isNotEqualTo(CellType.FORMULA);
-            assertThat(info(book,"처리자ID").getStringCellValue()).isEqualTo("admin");assertThat(info(book,"기준월").getStringCellValue()).isEqualTo("2026-06");assertThat(info(book,"총건수").getNumericCellValue()).isEqualTo(57);assertThat(info(book,"미확인수").getNumericCellValue()).isEqualTo(57);assertThat(info(book,"단위").getStringCellValue()).isEqualTo("천원");
+            assertThat(info(book,"내려받은 사람").getStringCellValue()).isEqualTo("임시 관리자");assertThat(info(book,"기준월").getStringCellValue()).isEqualTo("2026-06");assertThat(info(book,"총건수").getNumericCellValue()).isEqualTo(57);assertThat(info(book,"미확인수").getNumericCellValue()).isEqualTo(57);assertThat(info(book,"단위").getStringCellValue()).isEqualTo("천원");
         }
         verify(costs).getProjectCosts(argThat(q->"TK".equals(q.value("contractType"))&&"projectName".equals(q.sort())&&"DESC".equals(q.direction())));
     }

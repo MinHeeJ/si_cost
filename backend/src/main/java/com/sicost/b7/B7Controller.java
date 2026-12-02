@@ -23,12 +23,13 @@ public class B7Controller {
         allow(request.getParameterMap().keySet(),Set.of());
         var columns=new ArrayList<ExcelExportService.Column>();
         for(int i=0;i<ExcelImportService.HEADERS.size();i++) columns.add(new ExcelExportService.Column("b7Field"+i,ExcelImportService.HEADERS.get(i),ExcelExportService.CellType.TEXT));
-        try(var download=exports.generateTemplate(columns,List.of(
+        try(var download=exports.generateTemplateWithChoices(new ExcelExportService.Specification("거래처_등록양식", null, columns, "거래처 신규 등록", "원"), List.of(
             "첫 시트에 1~5,000행을 입력해 주세요. 구분·상호·사업자등록번호는 필수입니다.",
-            "구분은 CLNT_TYPE, 업종은 INDUTY, 은행은 BANK의 활성 코드명을 입력하세요. 코드ID가 아닙니다.",
+            "구분, 업종, 은행은 각 칸의 목록에서 선택해 주세요.",
             "고객사는 세금계산서 이메일 필수, 협력사는 은행·계좌번호·예금주 필수, 고객·협력은 모두 필수입니다.",
             "사업자등록번호·연락처·계좌번호는 텍스트 형식으로 입력하세요. 앞자리 0과 하이픈을 보존하세요.",
-            "기존 사업자등록번호는 등록할 수 없습니다. 검사 후 같은 파일로 전량 반영해 주세요."),request)) {
+            "기존 사업자등록번호는 등록할 수 없습니다. 검사 후 같은 파일로 반영해 주세요."),request, () -> Map.of("구분", exports.activeCodeNames("CLNT_TYPE", Set.of()),
+                "업종", exports.activeCodeNames("INDUTY", Set.of()), "은행", exports.activeCodeNames("BANK", Set.of())))) {
             response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
             response.setHeader("Content-Disposition",ContentDisposition.attachment().filename(download.filename(),StandardCharsets.UTF_8).build().toString());
             response.setContentLengthLong(download.size());download.transferTo(response.getOutputStream());

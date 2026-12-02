@@ -1,3 +1,4 @@
+import { forecastIssueLabel } from "../../shared/displayLabels";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { CalculationMethods } from "../../shared/CalculationMethods";
 import { FieldHelp } from "../../shared/FieldHelp";
@@ -20,7 +21,7 @@ import {
   type SharedPreference,
 } from "../shared/sharedApi";
 import * as api from "./workforceForecastApi";
-import { CodeName } from "../../shared/codeNames";
+import { useCodeNames, CodeName } from "../../shared/codeNames";
 import "./workforceForecast.css";
 
 const sourceEvents = [
@@ -48,7 +49,7 @@ function forecastRange(from: string, months: number) {
 }
 
 function failure(error: unknown) {
-  return `${error instanceof Error ? error.message : "조회하지 못했습니다."}${error instanceof ApiError ? ` · 요청 ID ${error.body.requestId}` : ""}`;
+  return `${error instanceof Error ? error.message : "조회하지 못했습니다."}${error instanceof ApiError ? ` · 문의 번호 ${error.body.requestId}` : ""}`;
 }
 
 const workforceForecastGuide = (
@@ -408,10 +409,10 @@ export function WorkforceForecastPanel({
         <>
           {data.issues.length > 0 && (
             <div role="note" className="workforce-forecast-warning">
-              <strong>원천·기준 미확인 — 0과 구분합니다.</strong>
+              <strong>예측에 필요한 자료나 운영 기준을 확인해 주세요.</strong>
               {data.issues.map((i, n) => (
                 <p data-testid={`workforce-issue-${n}`} key={`${i.field}:${n}`}>
-                  {i.field}: {i.reason}
+                  {forecastIssueLabel(i.field)} · {i.reason}
                 </p>
               ))}
             </div>
@@ -543,6 +544,7 @@ function WorkforceForecastCalculation({ data, includeOpportunities }: {
   data: api.WorkforceForecast;
   includeOpportunities?: boolean;
 }) {
+  const name = useCodeNames("JOB");
   const methods = workforceCalculationMethods.map((entry) =>
     includeOpportunities != null && entry.metric === "필요 인력"
       ? {
@@ -593,7 +595,7 @@ function WorkforceForecastCalculation({ data, includeOpportunities }: {
                       key={`${jobCode}:${month.month}`}
                       data-testid={`workforce-basis-${index}`}
                     >
-                      <th scope="row">{jobCode}</th>
+                      <th scope="row">{name("JOB", jobCode)}</th>
                       <td>{month.month}</td>
                       <td>{month.rawSupply ?? "–"}</td>
                       <td>{month.rawOpportunityDemand ?? "–"}</td>
@@ -635,7 +637,7 @@ function WorkforceForecastCalculation({ data, includeOpportunities }: {
                       key={hiring.jobCode}
                       data-testid={`workforce-hiring-${hiring.jobCode}`}
                     >
-                      <th scope="row">{hiring.jobCode}</th>
+                      <th scope="row">{name("JOB", hiring.jobCode)}</th>
                       <td>{hiring.firstShortageMonth}</td>
                       <td>{people(hiring.maximumShortage)}</td>
                       <td>{hiring.startNow ? "지금" : hiring.recommendedStartMonth}</td>

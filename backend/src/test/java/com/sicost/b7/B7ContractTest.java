@@ -74,7 +74,7 @@ class B7ContractTest {
             for(int i=0;i<11;i++)assertThat(book.getSheetAt(0).getRow(0).getCell(i).getStringCellValue()).isEqualTo(ExcelImportService.HEADERS.get(i));
             for(int i:new int[]{2,6,9})assertThat(book.getSheetAt(0).getColumnStyle(i).getDataFormatString()).isEqualTo("@");
             assertThat(book.getSheet("입력안내")).isNotNull();assertThat(book.getSheetName(book.getNumberOfSheets()-1)).isEqualTo("다운로드정보");
-            assertThat(book.getSheet("다운로드정보").getRow(0).getCell(1).getStringCellValue()).isEqualTo("admin");
+            assertThat(book.getSheet("다운로드정보").getRow(1).getCell(1).getStringCellValue()).isEqualTo("관리자");
         }
         verify(logs).append(argThat(e->e.action().equals("DNLD")&&e.count()==0),any());verifyNoInteractions(history,ids,cipher,mapper);
     }

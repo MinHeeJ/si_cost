@@ -47,14 +47,15 @@ public class BillingReviewExportService {
         Set<String> money=Set.of("estimatedAmount","billedAmount","differenceAmount","unpaidAmount"),numbers=Set.of("personCount","mm","elapsedDays","step");
         List<Column> columns=new ArrayList<>();
         for(int i=0;i<ids.size();i++)columns.add(new Column(ids.get(i),titles.get(i)+(money.contains(ids.get(i))?" ("+unit+")":""),money.contains(ids.get(i))||numbers.contains(ids.get(i))?CellType.NUMBER:CellType.TEXT));
-        return excel.generate(new Specification(checking?"청구누락점검":"미수알림",null,columns,"month="+Objects.toString(month,"")+"; sort="+Objects.toString(sort,"기본")+" "+direction,unit,"UI-13"),sink->{
+        return excel.generate(new Specification(checking?"청구누락점검":"미수알림",null,columns,"기준월="+Objects.toString(month,"현재")+"; 정렬 방향="+com.sicost.common.excel.ExportLabels.sortDirection(direction),unit,"UI-13"),sink->{
             if(checking) {
+                var contractTypes=excel.codeLabels("CTRT_TYPE");
                 var rows=new ArrayList<>(checks.allChecks(month));
                 if(sort!=null) {
                     Comparator<CheckRow> comparator=switch(sort){case "verdict"->Comparator.comparingInt(r->BillingCheckService.rank(r.verdict()));case "projectName"->Comparator.comparing(CheckRow::projectName);default->Comparator.comparing(CheckRow::projectId);};
                     if("DESC".equals(direction))comparator=comparator.reversed();rows.sort(comparator.thenComparing(CheckRow::projectName).thenComparing(CheckRow::projectId));
                 }
-                for(CheckRow row:rows)sink.accept(List.of(row.verdict(),row.projectName(),row.contractType(),row.personCount(),new BigDecimal(row.mm()).setScale(2),amount(row.estimatedAmount(),unit),amount(row.billedAmount(),unit),amount(row.differenceAmount(),unit),row.explanation()));
+                for(CheckRow row:rows)sink.accept(List.of(row.verdict(),row.projectName(),com.sicost.common.excel.ExportLabels.name(contractTypes,row.contractType()),row.personCount(),new BigDecimal(row.mm()).setScale(2),amount(row.estimatedAmount(),unit),amount(row.billedAmount(),unit),amount(row.differenceAmount(),unit),row.explanation()));
             } else {
                 var rows=new ArrayList<>(receivables.allReceivables().items());
                 if(sort!=null) {
@@ -62,7 +63,7 @@ public class BillingReviewExportService {
                     if("DESC".equals(direction))comparator=comparator.reversed();rows.sort(comparator.thenComparing(Receivable::dueDate).thenComparing(Receivable::billId));
                 }
                 for(Receivable row:rows)sink.accept(List.of(row.projectName(),row.billId(),amount(row.unpaidAmount(),unit),row.dueDate().toString(),row.dunning().elapsedDays(),row.dunning().step(),
-                    row.sentHistory().isEmpty()?"발송 이력 없음":String.join("\n",row.sentHistory().stream().map(h->h.sendDate()+" #"+h.sn()+" "+h.receiverDescription()+" "+h.sendMethodCode()+(h.resend()?" (다시)":"")).toList()),
+                    row.sentHistory().isEmpty()?"발송 이력 없음":String.join("\n",row.sentHistory().stream().map(h->h.sendDate()+" · "+h.sn()+"차 · "+h.receiverDescription()+" · "+deliveryMethod(h.sendMethodCode())+(h.resend()?" (다시)":"")).toList()),
                     row.dunning().finalStep()?"최종 단계":row.dunning().nextStep()+"단계 "+row.dunning().nextDate()));
             }
         },request);
@@ -85,13 +86,22 @@ public class BillingReviewExportService {
         Set<String> money=Set.of("supplyAmount","vatAmount","totalAmount","receiptAmount","unpaidAmount");
         List<Column> columns=new ArrayList<>();
         for(int i=0;i<BILL_COLUMNS.size();i++){String id=BILL_COLUMNS.get(i);columns.add(new Column(id,titles.get(i)+(money.contains(id)?" ("+unit+")":""),money.contains(id)||"order".equals(id)?CellType.NUMBER:CellType.TEXT));}
-        String conditions="year="+list.year()+"; status="+Objects.toString(list.status(),"전체")+"; month="+Objects.toString(list.month(),"")+"; projectId="+Objects.toString(list.projectId(),"")
-            +(list.projectName()==null?"":"; projectName="+list.projectName())+(list.missingInvoiceNo()?"; missingInvoiceNo=true":"")+"; includeCarryover="+list.includeCarryover()+"; sort="+Objects.toString(list.sort(),"기본")+" "+list.direction();
+        String conditions="연도="+list.year()+"; 상태="+(list.status()==null?"전체":BILL_STATUS.getOrDefault(list.status(),"확인 필요"))
+            +"; 기준월="+Objects.toString(list.month(),"전체")+"; 프로젝트 번호="+Objects.toString(list.projectId(),"전체")
+            +(list.projectName()==null?"":"; 프로젝트명="+list.projectName())+(list.missingInvoiceNo()?"; 세금계산서 번호 누락만 보기":"")+"; 전기 이월 포함="+com.sicost.common.excel.ExportLabels.yesNo(list.includeCarryover())+"; 정렬 방향="+com.sicost.common.excel.ExportLabels.sortDirection(list.direction());
         return excel.generate(new Specification("청구",null,columns,conditions,unit,"UI-13"),sink->{
             for(BillDtos.Bill row:rows)sink.accept(List.of(row.id(),row.projectName(),row.customerName(),row.order(),row.billingDate(),amount(row.supplyAmount(),unit),amount(row.vatAmount(),unit),amount(row.totalAmount(),unit),
                 amount(row.receiptAmount(),unit),amount(row.unpaidAmount(),unit),row.dueDate(),BILL_STATUS.getOrDefault(row.status(),row.status()),
                 row.dunning()==null?"":row.dunning().step()==0?(row.dunning().elapsedDays()>0?"알림 전 ("+row.dunning().elapsedDays()+"일)":"알림 전"):row.dunning().step()+"단계 ("+row.dunning().elapsedDays()+"일)",row.memo()==null?"":row.memo()));
         },request);
+    }
+    private static String deliveryMethod(String value) {
+        return switch (Objects.toString(value,"")) {
+            case "SYS" -> "시스템 알림";
+            case "EMAIL", "MAIL" -> "이메일";
+            case "BOTH" -> "시스템 알림·이메일";
+            default -> "전달 방법 확인 필요";
+        };
     }
     private static BigDecimal amount(String value,String unit) {return MasterDataValidator.amountInUnit(new BigDecimal(value),unit);}
     private static String text(JsonNode body,String field) {if(body==null||!body.has(field)||!body.get(field).isTextual())throw invalid(field);return body.get(field).textValue();}

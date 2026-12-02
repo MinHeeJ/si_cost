@@ -48,7 +48,7 @@ it("원래 행과 예상·미예약 번호를 표시하고 같은 File/id로 반
   expect(screen.getByRole("button", { name: "검사" })).toBeDisabled();
   await check();
   expect(
-    screen.getByText("새로 붙을 관리번호 · 예상·미예약"),
+    screen.getByText("예상 관리번호"),
   ).toBeInTheDocument();
   expect(screen.getByText("검사 문제가 없습니다.")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "전량 반영" }));

@@ -1,3 +1,4 @@
+import { historyTargetLabel, historyFieldLabel } from "../../shared/displayLabels";
 import { formatDateTime } from "../../shared/format";
 import { useEffect, useState } from "react";
 import { DataTable, type Column } from "../../shared/DataTable";
@@ -48,7 +49,7 @@ const columns: Column<MasterHistoryEntry>[] = [
       </StatusBadge>
     ),
   },
-  { id: "itemName", label: "항목", render: (row) => row.itemName },
+  { id: "itemName", label: "항목", render: (row) => historyFieldLabel(row.itemName) },
   ...(["beforeValue", "afterValue", "reason"] as const).map(
     (id): Column<MasterHistoryEntry> => ({
       id,
@@ -178,7 +179,7 @@ function MasterHistoryContent<Target extends string>({
                     ? {
                         ...column,
                         render: (row: MasterHistoryEntry) =>
-                          `${row.targetTable} / ${row.targetKey}`,
+                          `${historyTargetLabel(row.targetTable)} / ${row.targetKey}`,
                       }
                     : column,
                 )

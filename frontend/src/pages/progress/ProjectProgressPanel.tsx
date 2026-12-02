@@ -1,3 +1,5 @@
+import { historyTargetLabel, historyFieldLabel } from "../../shared/displayLabels";
+import { useCodeNames } from "../../shared/codeNames";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { KpiStrip } from "../../shared/Surface";
@@ -45,6 +47,7 @@ export function ProjectProgressPanel({
   onOpenIssues,
   onDirtyChange,
 }: ProjectProgressPanelProps) {
+  const displayName = useCodeNames("PROJ_STEP");
   const canSteps = usePermission("UI-01", "UPD"),
     canMemo = usePermission(permissionScreen, "UPD");
   const [data, setData] = useState<api.ProjectProgress>();
@@ -232,16 +235,15 @@ export function ProjectProgressPanel({
               className="sicost-banner sicost-tone-info"
             >
               <p>
-                {data.calculationNotice} 기준일 {status.baseDate} · 원가 기준월{" "}
-                {status.costMonth}. 일정 늦음 = P − A, 진척대비원가 = U − A, U =
-                C/B × 100. 메모 경과 = 기준일 − MAX(WRT_DT), 메모 없음은
-                max(등록일, 계약시작일), 미래는 0일.
+                일정과 원가 신호는 확인이 필요한 항목을 알려줍니다. 자세한 금액은 프로젝트 원가 분석에서 확인하세요.
+                기준일 {status.baseDate} · 원가 기준월 {status.costMonth}
               </p>
-              {status.reasons.map((r, i) => (
-                <p key={i}>
-                  {r.kind}: {r.formula}
-                </p>
-              ))}
+              <ul>
+                <li>일정 지연은 계획 진척률과 실제 진척률의 차이입니다.</li>
+                <li>진척 대비 원가는 예산 사용률과 실제 진척률의 차이입니다.</li>
+                <li>기한을 넘긴 이슈 중 완료하지 않은 건을 표시합니다.</li>
+                <li>메모가 없으면 등록일과 계약 시작일 중 늦은 날부터 경과 일수를 셉니다.</li>
+              </ul>
             </aside>
           )}
           <div className="project-progress-metric-container">
@@ -502,7 +504,6 @@ export function ProjectProgressPanel({
                         <tr>
                           {[
                             "대상",
-                            "키",
                             "항목",
                             "변경 전",
                             "변경 후",
@@ -519,11 +520,10 @@ export function ProjectProgressPanel({
                             data-testid={`progress-history-${h.historyId}`}
                             key={h.historyId}
                           >
-                            <td>{h.targetTable}</td>
-                            <td>{h.targetKey}</td>
-                            <td>{h.itemName}</td>
-                            <td>{h.before ?? "–"}</td>
-                            <td>{h.after ?? "–"}</td>
+                            <td>{historyTargetLabel(h.targetTable)}</td>
+                            <td>{historyFieldLabel(h.itemName)}</td>
+                            <td>{h.itemName === "PROJ_STEP_CD" ? displayName("PROJ_STEP", h.before) : (h.before ?? "–")}</td>
+                            <td>{h.itemName === "PROJ_STEP_CD" ? displayName("PROJ_STEP", h.after) : (h.after ?? "–")}</td>
                             <td>{h.registeredBy.userName}</td>
                             <td>{formatDateTime(h.registeredAt)}</td>
                           </tr>

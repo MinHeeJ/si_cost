@@ -1,3 +1,4 @@
+import { deliveryMethodLabel } from "../../shared/displayLabels";
 import { KpiStrip } from "../../shared/Surface";
 import { useEffect, useState } from "react";
 import { ApiError } from "../../shared/api";
@@ -141,7 +142,7 @@ function ReceivablesContent({
                   data-testid={`receivable-history-${r.billId.toLowerCase()}-${h.sn}`}
                 >
                   {h.sendDate} · #{h.sn} · {h.step}단계 · 당시 수신자:{" "}
-                  {h.receiverDescription} · {h.sendMethodCode}
+                  {h.receiverDescription} · {deliveryMethodLabel(h.sendMethodCode)}
                   {h.resend ? " (다시)" : ""}
                 </p>
               ))

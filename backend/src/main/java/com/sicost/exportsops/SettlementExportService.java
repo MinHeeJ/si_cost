@@ -50,12 +50,13 @@ public class SettlementExportService {
         }});
         for(String key:List.of("sort","direction"))if(body.has(key))query.add(key,text(body,key,null));
         String kind=rate?"단가재협상":"영업파트이익금",screen=rate?"UI-32":"UI-19";
-        JsonNode conditions=body;
-        if(rate && projection!=null && !projection.sensitive()) {
-            var safe=(com.fasterxml.jackson.databind.node.ObjectNode)body.deepCopy();var selected=safe.putArray("columns");
-            for(var column:body.path("columns"))if(!column.asText().equals("monthlyLaborCost"))selected.add(column.asText());conditions=safe;
-        }
-        var spec=new Specification(kind,null,List.of(new Column("name","이름",CellType.TEXT)),conditions.toString(),unit,screen);
+        String filterSummary = java.util.stream.StreamSupport.stream(java.util.Spliterators.spliteratorUnknownSize(filters.fields(),0),false).map(entry -> switch (entry.getKey()) {
+            case "month" -> "기준월=" + entry.getValue().asText();
+            case "partId" -> "영업 파트 필터 적용";
+            case "mode" -> "보기=" + ("TREND".equals(entry.getValue().asText()) ? "월별 추이" : "월별 상세");
+            default -> "추가 조회 조건 적용";
+        }).distinct().collect(java.util.stream.Collectors.joining("; "));
+        var spec=new Specification(kind,null,List.of(new Column("name","이름",CellType.TEXT)),filterSummary,unit,screen);
         if(rate) {
             var parsed=RateRenegotiationInput.query(query);List<String> columns=columns(body.get("columns"));
             return excel.generateWorkbook(spec,()->rateWorkbook(rates.export(parsed),columns,unit),request);
@@ -77,7 +78,7 @@ public class SettlementExportService {
         var summary=data.summary();
         var info=new ArrayList<Information>(List.of(new Information("기준월",data.baseMonth()),new Information("단위",unit),new Information("적용 인상률",data.appliedIncreaseRate()),new Information("대상 인원",summary.personCount()),new Information("배정 건수",summary.assignmentCount()),new Information("대상 평균 이익률",number(summary.weightedMarginRate())),new Information("가정 연 증가 합",amount(summary.annualGain(),unit)),new Information("목표 연 증가 합",amount(summary.targetAnnualGain(),unit)),new Information("미평가 건수",data.unevaluatedCount())));
         if(projection==null || projection.sensitive()) {
-            for(var r:data.items())info.add(new Information("배정 "+r.assignmentId()+" 계산 근거","기준월 MM "+r.monthlyMm()+" / 계약 MM "+r.contractMm()+(r.planned()?" / 예정 투입":"")));
+            for(var r:data.items())info.add(new Information(r.name()+" · "+r.projectName()+" 배정 계산 근거","기준월 MM "+r.monthlyMm()+" / 계약 MM "+r.contractMm()+(r.planned()?" / 예정 투입":"")));
             data.unevaluatedAssignments().forEach(i->info.add(new Information("미평가 "+i.assignmentId(),i.message())));
             data.issues().forEach(i->info.add(new Information("계산 근거",i.message())));
         }
@@ -89,7 +90,7 @@ public class SettlementExportService {
         if(projection!=null && !projection.sensitive())return restrictedSettlement(data,part,query,mode,unit);
         List<Sheet> sheets=new ArrayList<>();List<Information> info=new ArrayList<>();
         info.add(new Information("파트",part));info.add(new Information("기준월",data.month()));info.add(new Information("단위",unit));
-        info.add(new Information("상태",data.status()));info.add(new Information("배분율",number(data.standard().distributionRate())));
+        info.add(new Information("상태",settlementStatus(data.status())));info.add(new Information("배분율",number(data.standard().distributionRate())));
         info.add(new Information("공통관리비",amount(data.standard().salesExpenseAmount(),unit)));
         info.add(new Information("법인카드",amount(data.cardAmount(),unit)));info.add(new Information("파트 이익금",amount(data.summary().partProfitAmount(),unit)));
         long people;
@@ -98,11 +99,11 @@ public class SettlementExportService {
             for(String id:List.of("name","managementNo","employeeType","projects","mm","unitPrice","payAmount","salesExpenseAmount","retirementAmount","costAmount","profitAmount","profitShareAmount","remark"))columns.add(new Column(id,settlementTitle(id),Set.of("name","managementNo","employeeType","projects","remark").contains(id)?CellType.TEXT:CellType.NUMBER));
             List<List<Object>> rows=new ArrayList<>();
             for(var r:data.items()) {
-                rows.add(Arrays.asList(r.name(),r.managementNo(),r.employeeType(),r.legacyProjectText()==null?String.join(" · ",r.projectNames()):r.legacyProjectText(),number(r.mm()),amount(r.unitPrice(),unit),amount(r.payAmount(),unit),amount(r.salesExpenseAmount(),unit),amount(r.retirementAmount(),unit),amount(r.costAmount(),unit),amount(r.profitAmount(),unit),amount(r.profitShareAmount(),unit),r.remark()));
-                info.add(new Information(r.developerId()+" 급여 근거",payBasis(r.basis().paySource())));
-                info.add(new Information(r.developerId()+" 시작일/일수",Objects.toString(r.basis().firstInputDate(),"–")+" / "+Objects.toString(r.basis().payableDays(),"–")+"/"+Objects.toString(r.basis().calendarDays(),"–")));
-                info.add(new Information(r.developerId()+" 유효 기본급여",amount(r.basis().basePayAmount(),unit)));
-                info.add(new Information(r.developerId()+" TK 근거",String.join(" · ",r.basis().tkSources())));
+                rows.add(Arrays.asList(r.name(),r.managementNo(),employeeType(r.employeeType()),r.legacyProjectText()==null?String.join(" · ",r.projectNames()):r.legacyProjectText(),number(r.mm()),amount(r.unitPrice(),unit),amount(r.payAmount(),unit),amount(r.salesExpenseAmount(),unit),amount(r.retirementAmount(),unit),amount(r.costAmount(),unit),amount(r.profitAmount(),unit),amount(r.profitShareAmount(),unit),r.remark()));
+                info.add(new Information(r.name()+" 급여 근거",payBasis(r.basis().paySource())));
+                info.add(new Information(r.name()+" 시작일·반영 일수",Objects.toString(r.basis().firstInputDate(),"–")+" / "+Objects.toString(r.basis().payableDays(),"–")+"/"+Objects.toString(r.basis().calendarDays(),"–")));
+                info.add(new Information(r.name()+" 적용 기본급여",amount(r.basis().basePayAmount(),unit)));
+                info.add(new Information(r.name()+" 턴키 계산 근거",String.join(" · ",r.basis().tkSources())));
             }
             var t=data.totals();rows.add(Arrays.asList("합계",null,null,null,number(t.mm()),amount(t.unitPrice(),unit),amount(t.payAmount(),unit),amount(t.salesExpenseAmount(),unit),amount(t.retirementAmount(),unit),amount(t.costAmount(),unit),amount(t.profitAmount(),unit),amount(t.personProfitShareAmount(),unit),null));
             sheets.add(sheet("이번 달",columns,rows));people=data.pagination().total();
@@ -124,9 +125,9 @@ public class SettlementExportService {
             }
             for(var m:trend.monthlyTotals())if(m.month().compareTo(baseMonth)>=0) {
                 var monthly=settlements.previewSettlement(part,m.month());
-                info.add(new Information(m.month()+" 상태",monthly.status()));
+                info.add(new Information(m.month()+" 상태",settlementStatus(monthly.status())));
                 monthly.issues().forEach(i->info.add(new Information(m.month()+" 근거",i.message())));
-                for(var r:monthly.items())info.add(new Information(m.month()+" "+r.developerId()+" 구분/급여 근거",r.employeeType()+" / "+payBasis(r.basis().paySource())+" / "+r.remark()));
+                for(var r:monthly.items())info.add(new Information(m.month()+" "+r.name()+" 직원구분·급여 근거",employeeType(r.employeeType())+" / "+payBasis(r.basis().paySource())+" / "+r.remark()));
             }
             sheets.add(sheet("기간 추이",columns,rows));people=trend.pagination().total();
         }
@@ -137,7 +138,7 @@ public class SettlementExportService {
     private WorkbookData restrictedSettlement(SalesPartSettlementDtos.Result data,String part,SalesPartSettlementInput.Query query,String mode,String unit) {
         Object original=mode.equals("MONTH")?data:trends.get(part,new SalesPartSettlementInput.Query(data.month(),1,Integer.MAX_VALUE,"name","ASC"));
         com.fasterxml.jackson.databind.node.ObjectNode view=json.valueToTree(original);com.sicost.permission.PermissionViews.settlement(view,original,json);
-        List<Information> info=new ArrayList<>(List.of(new Information("파트",part),new Information("기준월",data.month()),new Information("상태",data.status())));
+        List<Information> info=new ArrayList<>(List.of(new Information("파트",part),new Information("기준월",data.month()),new Information("상태",settlementStatus(data.status()))));
         List<Column> columns;List<List<Object>> rows=new ArrayList<>();
         if(mode.equals("MONTH")) {
             columns=List.of(new Column("name","이름",CellType.TEXT),new Column("projectNames","프로젝트",CellType.TEXT),new Column("mm","MM",CellType.NUMBER),new Column("unitPrice","단가",CellType.NUMBER),new Column("profitStatus","흑자·적자",CellType.TEXT));
@@ -155,9 +156,26 @@ public class SettlementExportService {
     }
     private static Sheet sheet(String name,List<Column> columns,List<List<Object>> rows) {return new Sheet(name,columns,sink->rows.forEach(sink));}
     private static Sheet methods(boolean rate) {
-        List<List<Object>> rows=rate?List.of(List.of("현재 이익률","(기준월 매출R−인건비C)/R×100, 소수1자리 HALF_UP"),List.of("목표 단가","C/기준월MM m/(1−목표율/100), 만원 CEILING"),List.of("필요 인상률","max(0,(목표단가−현재단가U)/U×100)"),List.of("가정 연 증가","DOWN(U×가정율/100×계약MM k×12), 동일 계약MM 1년 가정"),List.of("목표 연 증가","DOWN(max(0,목표단가−U)×계약MM k×12)")):
-            List.of(List.of("급여","첫 투입월 DOWN(유효 기본액×남은 달력일수/월일수), 나머지 월 업로드/유효 예정급여"),List.of("퇴직금","FT만 DOWN(파트 급여/12)"),List.of("비용 계","급여+월 공통관리비(OS는0)+퇴직금"),List.of("이익금","인력별 DOWN((단가−비용 계)×배분율/100), 음수도 0쪽 절사"),List.of("파트 이익금","인력 이익금 합−파트월 카드액 (월1회 차감)"));
-        return sheet("계산 방법",List.of(new Column("metric","항목",CellType.TEXT),new Column("formula","산식·근거",CellType.TEXT)),rows);
+        List<List<Object>> rows=rate?List.of(List.of("현재 이익률","(기준월 매출 − 인건비) ÷ 기준월 매출 × 100, 소수 첫째 자리까지 반올림"),List.of("목표 단가","인건비 ÷ 기준월 MM ÷ (1 − 목표 이익률 ÷ 100), 만원 단위 올림"),List.of("필요 인상률","(목표 단가 − 현재 단가) ÷ 현재 단가 × 100, 0% 미만이면 0%"),List.of("가정 연 증가","현재 단가 × 가정 인상률 ÷ 100 × 계약 MM × 12개월, 원 미만 버림"),List.of("목표 연 증가","목표 단가와 현재 단가의 차이가 양수일 때 차액 × 계약 MM × 12개월, 원 미만 버림")):
+            List.of(List.of("급여","첫 달은 적용 기본급여에 남은 달력일의 비율을 곱하고 원 미만을 버립니다. 이후는 등록 급여 또는 예정 급여를 적용합니다."),List.of("퇴직금","정규직의 파트 급여를 12로 나누고 원 미만을 버립니다."),List.of("비용 계","급여 + 월 공통관리비(외주는 0원) + 퇴직금"),List.of("이익금","인력별 (단가 − 비용 합계) × 배분율 ÷ 100, 원 미만 버림"),List.of("파트 이익금","인력 이익금 합−파트월 카드액 (월1회 차감)"));
+        return sheet("계산 방법",List.of(new Column("metric","항목",CellType.TEXT),new Column("formula","계산 방법",CellType.TEXT)),rows);
+    }
+    private static String settlementStatus(String status) {
+        return switch (Objects.toString(status, "")) {
+            case "WORK" -> "작업 중";
+            case "CNFM" -> "확정";
+            case "AUTO" -> "자동 확정";
+            default -> "확인 필요";
+        };
+    }
+    private static String employeeType(String code) {
+        return switch (Objects.toString(code, "")) {
+            case "FT" -> "정규직";
+            case "CT" -> "계약직";
+            case "FL" -> "프리랜서";
+            case "OS" -> "외주";
+            default -> "확인 필요";
+        };
     }
     private static String payBasis(String value) {return switch(Objects.toString(value,"UNKNOWN")) {
         case "START_MONTH_BASE"->"첫 투입월 유효 기본급여";case "ESTIMATED_BASE"->"급여 업로드 전·기본액";
@@ -175,7 +193,7 @@ public class SettlementExportService {
     private static BigDecimal number(String v) {return v==null?null:new BigDecimal(v);}
     private static BigDecimal amount(String v,String unit) {return v==null?null:MasterDataValidator.amountInUnit(new BigDecimal(v),unit);}
     private static Object rateValue(RateRenegotiationDtos.Row r,String id,String unit) {return switch(id) {
-        case "name"->r.name()+" / "+r.managementNo();case "employeeType"->r.employeeType();case "projectName"->r.projectName();case "renewalDate"->r.renewalDate();case "contractMm"->number(r.contractMm());
+        case "name"->r.name()+" / "+r.managementNo();case "employeeType"->employeeType(r.employeeType());case "projectName"->r.projectName();case "renewalDate"->r.renewalDate();case "contractMm"->number(r.contractMm());
         case "unitPrice"->amount(r.unitPrice(),unit);case "monthlyLaborCost"->amount(r.monthlyLaborCost(),unit);case "marginRate"->number(r.marginRate());case "targetUnitPrice"->amount(r.targetUnitPrice(),unit);case "requiredIncreaseRate"->number(r.requiredIncreaseRate());default->amount(r.annualGain(),unit);
     };}
     private static String rateTitle(String id) {return switch(id) {case "name"->"이름/관리번호";case "employeeType"->"구분";case "projectName"->"프로젝트";case "renewalDate"->"갱신일";case "contractMm"->"계약 MM";case "unitPrice"->"현재 단가";case "monthlyLaborCost"->"월 인건비";case "marginRate"->"이익률";case "targetUnitPrice"->"목표 단가";case "requiredIncreaseRate"->"필요 인상률";default->"가정 연 증가";};}

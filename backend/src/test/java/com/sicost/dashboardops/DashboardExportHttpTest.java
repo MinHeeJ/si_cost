@@ -84,8 +84,8 @@ class DashboardExportHttpTest {
         try(var book=new XSSFWorkbook(new ByteArrayInputStream(response.body()))) {
             assertThat(book.getSheet("확인할 일").getLastRowNum()).isZero();
             var close=book.getSheet("마감 진행");
-            assertThat(close.getRow(1).getCell(DashboardExportContractTest.col(close,"remainingChecks.0.count")).getCellType()).isEqualTo(org.apache.poi.ss.usermodel.CellType.BLANK);
-            assertThat(close.getRow(1).getCell(DashboardExportContractTest.col(close,"passedCheckCount")).getNumericCellValue()).isEqualTo(5);
+            assertThat(close.getRow(1).getCell(DashboardExportContractTest.col(close,"남은 점검 1 · 건수")).getCellType()).isEqualTo(org.apache.poi.ss.usermodel.CellType.BLANK);
+            assertThat(close.getRow(1).getCell(DashboardExportContractTest.col(close,"통과 항목 수")).getNumericCellValue()).isEqualTo(5);
         }
     }
     @Test void invalidScopeAndInjectedActorNeverReadOrAudit() throws Exception {

@@ -82,7 +82,7 @@ export function ExcelUploadDialog<Id extends string | number = number>({
   requireRecheckOnConflict = false,
   applyLabel = "전량 반영",
   title = "엑셀 업로드 결과 · 거래처",
-  description = "B7 거래처 등록 · XLSX 10MiB 이하 · 첫 시트 최대 5,000행. 검사 후 같은 파일로 전량 반영합니다.",
+  description = "신규 거래처를 첫 시트에 최대 5,000건 입력해 주세요. 10MB 이하의 .xlsx 파일을 검사한 뒤 같은 파일로 반영할 수 있습니다.",
   screenId = "UI-15",
   onTemplate,
   inlineIssues = false,
@@ -118,7 +118,7 @@ export function ExcelUploadDialog<Id extends string | number = number>({
     } catch (e) {
       setError(
         e instanceof ApiError
-          ? `${e.message} (요청 ID: ${e.body.requestId})`
+          ? `${e.message} (문의 번호: ${e.body.requestId})`
           : e instanceof Error
             ? e.message
             : "요청을 처리하지 못했습니다.",
@@ -401,15 +401,15 @@ export function ExcelUploadDialog<Id extends string | number = number>({
             >
               <p>
                 {applied
-                  ? "반영된 최종번호 · APPLIED"
-                  : "새로 붙을 관리번호 · 예상·미예약"}
+                  ? "반영된 관리번호"
+                  : "예상 관리번호"}
               </p>
               <table className="sicost-table">
                 <thead>
                   <tr>
                     <th>원래 행</th>
                     <th>관리번호<FieldHelp label="관리번호" kind="B" /></th>
-                    {applied && <th>개발자 ID</th>}
+                    {applied && <th>인력 번호</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -434,12 +434,12 @@ export function ExcelUploadDialog<Id extends string | number = number>({
               data-testid="import-project-results"
               aria-label="반영된 프로젝트"
             >
-              <p>APPLIED 반영 완료 · 최초 반영 결과</p>
+              <p>반영 완료 · 최초 반영 결과</p>
               <table className="sicost-table">
                 <thead>
                   <tr>
                     <th>원래 행</th>
-                    <th>최종 프로젝트ID</th>
+                    <th>등록된 프로젝트 번호</th>
                     <th>이름</th>
                   </tr>
                 </thead>
@@ -475,7 +475,7 @@ export function ExcelUploadDialog<Id extends string | number = number>({
                     }
                   } else
                     setError(
-                      "검사 완료(CHECKED) 상태입니다. 같은 파일과 업로드 번호로 반영 여부를 확인해 주세요.",
+                      "검사가 완료되었습니다. 같은 파일을 반영해 주세요.",
                     );
                 })
               }

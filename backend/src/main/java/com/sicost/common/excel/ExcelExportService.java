@@ -58,6 +58,22 @@ public class ExcelExportService {
             .orElseThrow(() -> new IllegalStateException("다운로드 화면명을 찾지 못했습니다."));
         return name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_");
     }
+    public List<String> activeCodeNames(String group, Set<String> allowed) {
+        if (menuQueries == null) return List.of();
+        return menuQueries.codes(group, false).stream()
+            .filter(code -> allowed.isEmpty() || allowed.contains(code.code()))
+            .map(code -> code.name()).distinct().toList();
+    }
+
+    public java.util.Map<String, String> codeLabels(String group) {
+        return menuQueries == null ? java.util.Map.of() : new ExportLabels(menuQueries).labels(group);
+    }
+
+    public Download generateTemplateWithChoices(Specification specification, List<String> instructions,
+            HttpServletRequest request, java.util.function.Supplier<java.util.Map<String, List<String>>> choices) {
+        return generateTemplate(specification, instructions, request, workbook -> TemplateChoices.add(workbook, choices.get()));
+    }
+
     public record Column(String id, String title, CellType type) {}
     public record Specification(String kind, String uploadId, List<Column> columns, String conditions, String amountUnit, String screenId) {
         public Specification(String kind, String uploadId, List<Column> columns, String conditions, String amountUnit) {
@@ -113,7 +129,7 @@ public class ExcelExportService {
         return generate(specification, rows, request, workbook -> {}, year);
     }
     public Download generateTemplate(List<Column> columns, List<String> instructions, HttpServletRequest request) {
-        return generateTemplate(new Specification("거래처_등록양식", null, columns, "B7", "원"), instructions, request);
+        return generateTemplate(new Specification("거래처_등록양식", null, columns, "거래처 신규 등록", "원"), instructions, request);
     }
     public Download generateTemplate(Specification specification, List<String> instructions, HttpServletRequest request) {
         return generateTemplate(specification, instructions, request, workbook -> {});
@@ -152,8 +168,8 @@ public class ExcelExportService {
                     rows.read(values->writer.append(plan==null?values:plan.values(values)));
                     customize.accept(workbook);
                     var info = workbook.createSheet("다운로드정보");
-                    information(info.createRow(0), "처리자ID", actor.userId());
-                    information(info.createRow(1), "처리자명", actor.name());
+                    information(info.createRow(0), "파일 종류", specification.kind().replace('_', ' '));
+                    information(info.createRow(1), "내려받은 사람", Objects.toString(actor.name(), actor.userId()));
                     information(info.createRow(2), "생성시각", now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
                     information(info.createRow(3), "조건", safeConditions(specification));
                     information(info.createRow(4), "단위", specification.amountUnit());
@@ -170,12 +186,6 @@ public class ExcelExportService {
             audit.executeWithoutResult(status -> logs.append(new AccessLogWriter.Event("DNLD", specification.screenId(), specification.uploadId(), specification.kind(), total), request));
             String prefix = switch (specification.kind()) {
                 case "개발자" -> "개발자목록";
-                case "개발자_등록양식" -> "B8_개발자양식";
-                case "개발자_업로드검사" -> "B8_검사";
-                case "재무_등록양식" -> "B2_재무양식";
-                case "재무_업로드검사" -> "B2_검사";
-                case "법인카드_등록양식" -> "B13_법인카드양식";
-                case "법인카드_업로드검사" -> "B13_검사";
                 default -> specification.kind();
             };
             String kind = (displayName.equals(specification.kind()) ? prefix : displayName) + (specification.uploadId() == null ? "" : "_" + specification.uploadId())
@@ -205,8 +215,8 @@ public class ExcelExportService {
                 try (workbook; OutputStream output = Files.newOutputStream(destination)) {
                     Generated result = writer.write(workbook);
                     var info = workbook.createSheet("다운로드정보");
-                    information(info.createRow(0), "처리자ID", actor.userId());
-                    information(info.createRow(1), "처리자명", actor.name());
+                    information(info.createRow(0), "파일 종류", specification.kind().replace('_', ' '));
+                    information(info.createRow(1), "내려받은 사람", Objects.toString(actor.name(), actor.userId()));
                     information(info.createRow(2), "생성시각", now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
                     information(info.createRow(3), "조건", safeConditions(specification));
                     information(info.createRow(4), "단위", result.information().stream().filter(i -> "단위".equals(i.label()))
@@ -231,12 +241,6 @@ public class ExcelExportService {
             audit.executeWithoutResult(status -> logs.append(new AccessLogWriter.Event("DNLD", specification.screenId(), specification.uploadId(), specification.kind(), generated.count(), generated.filename()), request));
             String prefix = switch (specification.kind()) {
                 case "개발자" -> "개발자목록";
-                case "개발자_등록양식" -> "B8_개발자양식";
-                case "개발자_업로드검사" -> "B8_검사";
-                case "재무_등록양식" -> "B2_재무양식";
-                case "재무_업로드검사" -> "B2_검사";
-                case "법인카드_등록양식" -> "B13_법인카드양식";
-                case "법인카드_업로드검사" -> "B13_검사";
                 default -> specification.kind();
             };
             String kind = (displayName.equals(specification.kind()) ? prefix : displayName) + (specification.uploadId() == null ? "" : "_" + specification.uploadId()) + generated.qualifier();

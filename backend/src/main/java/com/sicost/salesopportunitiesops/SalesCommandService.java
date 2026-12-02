@@ -83,7 +83,7 @@ public class SalesCommandService {
         },c->{
             appendApproval(c,input.action(),input.reason());
             if(input.action().equals("REJ")){
-                String suffix=" · 상세 /UI-29 기회 "+id;String prefix=c.before().name()+" 견적 반려: ";String reason=Objects.toString(input.reason(),"");
+                String suffix=" · 상세 · 영업 파이프라인에서 확인 · 기회 번호 "+id;String prefix=c.before().name()+" 견적 반려: ";String reason=Objects.toString(input.reason(),"");
                 int limit=300-prefix.codePointCount(0,prefix.length())-suffix.codePointCount(0,suffix.length());
                 String summary=reason.codePointCount(0,reason.length())>limit?reason.substring(0,reason.offsetByCodePoints(0,Math.max(0,limit-1)))+"…":reason;
                 repository.notify(new Notification(id,c.before().registeredBy(),prefix+summary+suffix,c.actor(),c.now()));

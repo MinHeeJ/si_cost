@@ -92,12 +92,10 @@ export function SharedScreenFrame({
                   fill={favorites.includes(screenId) ? "currentColor" : "none"}
                 />
               </button>
-              {screenGuide ? (
+              {screenGuide && (
                 <ScreenGuide screenId={screenId} screenName={menu.name}>
                   {screenGuide}
                 </ScreenGuide>
-              ) : (
-                <small>{screenId}</small>
               )}
             </div>
           </div>

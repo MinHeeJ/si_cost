@@ -13,8 +13,15 @@ import { isTurnkeyWarning, summarizeTurnkeyWarnings, turnkeyWarningTitles } from
 import * as api from "./projectCostApi";
 import "./projectCost.css";
 
-export function CostSourceIssues({ issues }: { issues: api.MissingReason[] }) {
+export function CostSourceIssues({
+  issues,
+  people = [],
+}: {
+  issues: api.MissingReason[];
+  people?: readonly { personId: string; personName: string }[];
+}) {
   if (!issues.length) return null;
+  const names = new Map(people.map((person) => [person.personId, person.personName]));
   return (
     <ul className="cost-source-issues">
       {issues.map((issue, i) => (
@@ -22,10 +29,9 @@ export function CostSourceIssues({ issues }: { issues: api.MissingReason[] }) {
           key={`${issue.code}-${issue.month}-${issue.personId}-${i}`}
           data-testid={`cost-source-issue-${i}`}
         >
-          {issue.month} {issue.personId} {issue.message}{" "}
-          <small>
-            {issue.code} · {issue.metric}
-          </small>
+          {[issue.month, issue.personId && names.get(issue.personId), issue.message]
+            .filter(Boolean)
+            .join(" · ")}
         </li>
       ))}
     </ul>
@@ -118,7 +124,7 @@ export function CostMetrics({
           action: onOpenDistribution ? { label: "배분표에서 확인", run: onOpenDistribution } : undefined,
         }))}
       />
-      <CostSourceIssues issues={otherIssues} />
+      <CostSourceIssues issues={otherIssues} people={detail.forecast?.people} />
     </section>
   );
 }

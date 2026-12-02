@@ -1,3 +1,4 @@
+import { deliveryMethodLabel } from "../../shared/displayLabels";
 import { formatDateTimeSeconds } from "../../shared/format";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { FieldHelp } from "../../shared/FieldHelp";
@@ -127,7 +128,7 @@ export function DeliveryStatusPanel({
                 </summary>
                 {round.history ? (
                   <p>
-                    {round.history.sendDate} · {round.history.sendMethodCode} ·{" "}
+                    {round.history.sendDate} · {deliveryMethodLabel(round.history.sendMethodCode)} ·{" "}
                     {round.history.receiverDescription}
                   </p>
                 ) : (
@@ -173,7 +174,7 @@ export function DeliveryStatusPanel({
                             </td>
                             <td>{formatDateTimeSeconds(task.sentAt)}</td>
                             <td>
-                              {task.errorCode} {task.errorMessage}
+                              {task.errorMessage || "발송 상태를 확인해 주세요."}
                             </td>
                           </tr>
                         ))}

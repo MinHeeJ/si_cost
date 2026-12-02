@@ -230,7 +230,7 @@ it("unknown metrics render dashes and reasons, not zero or a shortage-free claim
   value.workforce.totals[0].status = "UNKNOWN";
   value.workforce.issues = [
     {
-      field: "EXT_PRBL_H",
+      field: "EXT_PRBL_HIGH",
       needSn: null,
       reason: "연장 확률 기준 미확인",
       status: "UNKNOWN",
@@ -242,10 +242,10 @@ it("unknown metrics render dashes and reasons, not zero or a shortage-free claim
     "1.1 / –",
   );
   expect(
-    screen.getByText("원천·기준 미확인 — 0과 구분합니다."),
+    screen.getByText("예측에 필요한 자료나 운영 기준을 확인해 주세요."),
   ).toBeInTheDocument();
   expect(
-    screen.getByText("EXT_PRBL_H: 연장 확률 기준 미확인"),
+    screen.getByText("연장 가능성별 예상 비율 · 연장 확률 기준 미확인"),
   ).toBeInTheDocument();
   expect(
     screen.queryByText("채용 검토가 필요한 직무가 없습니다."),

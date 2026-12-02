@@ -38,12 +38,26 @@ public class B5ImportDefinition {
         catch(ApiException e){throw translated(e);}
     }
     private ApiException translated(ApiException e) {return new ApiException(e.status(),e.status()==413?"PAYLOAD_TOO_LARGE":e.status()==415?"UNSUPPORTED_MEDIA_TYPE":"INVALID_INPUT",e.getMessage(),e.field(),e.details());}
+    private static final java.util.regex.Pattern PROJECT_CHOICE =
+        java.util.regex.Pattern.compile("^.+ \\(([A-Za-z0-9-]{1,20})\\)$", java.util.regex.Pattern.DOTALL);
+
+    static String projectNumber(String value) {
+        var choice = PROJECT_CHOICE.matcher(value);
+        return choice.matches() ? choice.group(1) : value;
+    }
+
+    private String projectNumber(SourceRow row) {
+        String value = projectNumber(text(row,"프로젝트ID",150,true));
+        if (value.length() > 20) throw invalid("프로젝트ID");
+        return value;
+    }
+
     public Checked check(Parsed file,Request request) {
         List<Issue> issues=new ArrayList<>(file.fileIssues());List<B5Dtos.Row> rows=new ArrayList<>();List<Substitution> previews=new ArrayList<>();
         Map<String,String> developers=new HashMap<>();mapper.developers().forEach(d->developers.put(d.managementNo(),d.id()));List<Code> codes=mapper.codes();
         for(SourceRow row:file.rows()) {
             try {
-                String projectId=text(row,"프로젝트ID",20,true),number=text(row,"관리번호",20,true),job=code(row,"직무","JOB",codes,issues);
+                String projectId=projectNumber(row),number=text(row,"관리번호",20,true),job=code(row,"직무","JOB",codes,issues);
                 String developerId=developers.get(number);if(developerId==null)throw new ApiException(400,"INVALID_INPUT",com.sicost.common.validation.InputValidator.MANAGEMENT_NUMBER_MESSAGE,"관리번호",null);
                 String type=code(row,"투입 구분","INPUT_TYPE",codes,issues);if(!Set.of("NEW","ADD","SUB","FREE").contains(type))throw invalid("투입 구분");
                 LocalDate start=date(row,"투입일"),end=date(row,"철수일");BigDecimal mm=AssignmentInputPolicy.contractMm(text(row,"월 MM",4,false),true);
@@ -74,7 +88,7 @@ public class B5ImportDefinition {
         }
         Map<List<Object>,List<B5Dtos.Row>> duplicates=new HashMap<>();
         for(var row:rows){Source s=row.source();duplicates.computeIfAbsent(List.of(s.projectId(),s.developerId(),s.jobCode(),s.startDate(),s.endDate(),s.inputType()),k->new ArrayList<>()).add(row);}
-        duplicates.values().stream().filter(v->v.size()>1).forEach(v->v.forEach(r->add(issues,r.rowNumber(),"[행]","ERR","","파일 안의 동일 6키 배정이 중복되었습니다.")));
+        duplicates.values().stream().filter(v->v.size()>1).forEach(v->v.forEach(r->add(issues,r.rowNumber(),"[행]","ERR","","같은 프로젝트·인력·직무·투입일·철수일·투입 구분이 파일에 여러 번 입력되었습니다.")));
         List<Withdrawal> withdrawals=withdrawals(request,rows,previews,issues);
         totals(rows,withdrawals,issues);
         Set<Integer> errors=new HashSet<>(),warnings=new HashSet<>();Set<Integer> dataRows=new HashSet<>();file.rows().forEach(r->dataRows.add(r.number()));

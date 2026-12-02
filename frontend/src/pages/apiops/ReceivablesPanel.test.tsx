@@ -164,7 +164,7 @@ it("실제 과거 수신자·방법·다시 표식을 표시하고 현재 대상
   });
   draw();
   expect(await screen.findByText(/당시 수신자: 당시 담당/)).toHaveTextContent(
-    "EMAIL (다시)",
+    "이메일 (다시)",
   );
   expect(screen.getByText(/현재 담당/)).toBeInTheDocument();
 });

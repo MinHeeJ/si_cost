@@ -66,7 +66,7 @@ public class B5Service implements UploadResultProvider {
     private void writable(int year) {ProjectInputPolicy.requireWritableYear(year,months.cashBase(),clock);}
     private void lockSources(Parsed parsed,Request request) {
         Set<String> keys=new TreeSet<>(List.of("operating-standards:CASH_BASE_YM","operating-standards:MM_OVER","code-group:JOB","code-group:INPUT_TYPE","code-group:EXT_PSBL","code-group:ASGN_CHG_RSN"));
-        Set<String> numbers=new HashSet<>();parsed.rows().forEach(r->{keys.add("PROJECT:"+r.cells().get("프로젝트ID").text());numbers.add(r.cells().get("관리번호").text());numbers.add(r.cells().get("계약상 인력 관리번호").text());});
+        Set<String> numbers=new HashSet<>();parsed.rows().forEach(r->{keys.add("PROJECT:"+B5ImportDefinition.projectNumber(r.cells().get("프로젝트ID").text()));numbers.add(r.cells().get("관리번호").text());numbers.add(r.cells().get("계약상 인력 관리번호").text());});
         mapper.developers().stream().filter(d->numbers.contains(d.managementNo())).forEach(d->keys.add("DEV:"+d.id()));
         request.withdrawalSelections().forEach(s->s.withdrawals().forEach(w->{keys.add("ASGN:"+w.assignmentId());var a=assignments.required(w.assignmentId());keys.add("DEV:"+a.developerId());keys.add("PROJECT:"+a.projectId());}));
         keys.forEach(locks::lock);months.mapper().lockClose();

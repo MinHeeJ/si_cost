@@ -1,3 +1,5 @@
+import { forecastIssueLabel } from "../../shared/displayLabels";
+import { useCodeNames } from "../../shared/codeNames";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { KpiStrip } from "../../shared/Surface";
@@ -63,6 +65,7 @@ export function SalesForecastScreen() {
   );
 }
 export function SalesForecastPanel() {
+  const name = useCodeNames("JOB");
   const [data, setData] = useState<api.SalesForecast>();
   const [error, setError] = useState<unknown>();
   const [loading, setLoading] = useState(true);
@@ -179,7 +182,7 @@ export function SalesForecastPanel() {
           {error instanceof Error
             ? error.message
             : "예측을 불러오지 못했습니다."}
-          {error instanceof ApiError && <p>요청 ID {error.body.requestId}</p>}
+          {error instanceof ApiError && <p>문의 번호 {error.body.requestId}</p>}
           <p>기존 결과는 이전 조회입니다. 재조회해 주세요.</p>
         </div>
       )}
@@ -187,13 +190,13 @@ export function SalesForecastPanel() {
         <>
           {data.workforce.issues.length > 0 && (
             <div className="sales-forecast-warning" role="note">
-              <strong>원천·기준 미확인 — 0과 구분합니다.</strong>
+              <strong>예측에 필요한 자료나 운영 기준을 확인해 주세요.</strong>
               {data.workforce.issues.map((issue, i) => (
                 <p
                   key={`${issue.field}:${i}`}
                   data-testid={`forecast-issue-${i}`}
                 >
-                  {issue.field}: {issue.reason}
+                  {forecastIssueLabel(issue.field)} · {issue.reason}
                 </p>
               ))}
             </div>
@@ -388,7 +391,7 @@ export function SalesForecastPanel() {
                         key={h.jobCode}
                         data-testid={`forecast-hiring-${h.jobCode}`}
                       >
-                        <th scope="row">{h.jobCode}</th>
+                        <th scope="row">{name("JOB", h.jobCode)}</th>
                         <td>{h.firstShortageMonth}</td>
                         <td className="sales-forecast-short">
                           {people(h.maximumShortage)}명

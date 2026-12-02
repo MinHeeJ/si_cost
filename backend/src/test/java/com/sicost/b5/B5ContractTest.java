@@ -40,6 +40,8 @@ class B5ContractTest {
     @Autowired MockMvc mvc;
     @Autowired RevisionService revisions;
     @MockBean B5Mapper mapper;
+    @MockBean com.sicost.projectsops.ProjectStatusService projectStatus;
+    @Autowired com.sicost.permission.PermissionService permissions;
     @MockBean B5Repository repository;
     @MockBean B5ImportDefinition definition;
     @MockBean AssignmentActionsRepository assignments;
@@ -91,11 +93,20 @@ class B5ContractTest {
     Upload upload(String status,String actor,String form,String screen) {return new Upload(7,form,screen,"assignments.xlsx",file.getSize(),actor,status,1,1,0,0);}
     org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder apply() {return multipart("/api/excel/B5/apply").file(file).file(new MockMultipartFile("withdrawalSelections","","application/json","[]".getBytes())).param("year","2026").param("uploadId","7").param("previewToken",token);}
     @Test void templateTenColumnsEmptyDataGuideAndUi12Audit() throws Exception {
+        var allowed = new com.sicost.projectsops.ProjectStatusDtos.Option("P-0001","금융 구축","TK",null,null,null,"ING",null,0,null,null,null);
+        var restricted = new com.sicost.projectsops.ProjectStatusDtos.Option("P-0002","다른 프로젝트","TK",null,null,null,"ING",null,0,null,null,null);
+        when(projectStatus.options("ASSIGNMENT", null)).thenReturn(new com.sicost.projectsops.ProjectStatusDtos.Options(List.of(allowed,restricted)));
+        when(permissions.currentProjectAllowed("P-0002")).thenReturn(false);
         var response=mvc.perform(get("/api/excel/B5/template")).andExpect(status().isOk()).andExpect(content().contentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).andReturn().getResponse();
         try(var book=new XSSFWorkbook(new ByteArrayInputStream(response.getContentAsByteArray()))) {
             assertThat(book.getSheetAt(0).getPhysicalNumberOfRows()).isEqualTo(1);assertThat(book.getSheetAt(0).getRow(0).getLastCellNum()).isEqualTo((short)10);
             for(int i=0;i<10;i++){String h=B5ImportDefinition.HEADERS.get(i);assertThat(book.getSheetAt(0).getRow(0).getCell(i).getStringCellValue()).isEqualTo(h+(B5ImportDefinition.REQUIRED.contains(h)?"*":""));}
-            assertThat(book.getSheet("입력안내")).isNotNull();assertThat(book.getSheet("다운로드정보").getRow(0).getCell(1).getStringCellValue()).isEqualTo("admin");
+            assertThat(book.getSheet("입력안내")).isNotNull();
+            assertThat(book.getSheetAt(0).getDataValidations()).hasSize(1);
+            assertThat(book.getSheet("입력 목록").getRow(0).getCell(0).getStringCellValue()).isEqualTo("금융 구축 (P-0001)");
+            assertThat(book.getSheet("입력 목록").getLastRowNum()).isZero();
+            assertThat(B5ImportDefinition.projectNumber("금융 구축 (P-0001)")).isEqualTo("P-0001");
+            assertThat(B5ImportDefinition.projectNumber("P-0001")).isEqualTo("P-0001");assertThat(book.getSheet("다운로드정보").getRow(1).getCell(1).getStringCellValue()).isEqualTo("관리자");
         }
         verify(logs).append(argThat(e->e.action().equals("DNLD")&&e.screenId().equals("UI-12")&&e.count()==0),any());verify(transactions,times(2)).commit(any());verifyNoInteractions(repository,assignments);
     }

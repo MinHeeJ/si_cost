@@ -46,9 +46,9 @@ beforeEach(() => {
 it("renders both scope sets, stored flags and seven independent read-only permissions", async () => {
   render(<PermissionSettingsPanel />);
   expect(await screen.findByText("db-administrator")).toBeInTheDocument();
-  expect(screen.getByText("담당파트 (PART): stored-part")).toBeInTheDocument();
+  expect(screen.getByText("담당 영업 파트 stored-part")).toBeInTheDocument();
   expect(
-    screen.getByText("담당프로젝트 (PROJ): stored-project"),
+    screen.getByText("담당 프로젝트 stored-project"),
   ).toBeInTheDocument();
   const row = screen.getByTestId("permission-menu-stored-menu");
   expect(
@@ -77,7 +77,7 @@ it("does not collapse ALL to zero when no assignments exist", async () => {
     assignedProjects: [],
   });
   render(<PermissionSettingsPanel />);
-  expect(await screen.findByText("전체 (ALL)")).toHaveClass("sicost-tone-info");
+  expect(await screen.findByText("전체")).toHaveClass("sicost-tone-info");
   expect(screen.getByText("담당파트가 없습니다.")).toBeInTheDocument();
   expect(screen.getByText("담당프로젝트가 없습니다.")).toBeInTheDocument();
 });
@@ -94,10 +94,10 @@ it("shows absent scope targets and empty menu source without synthesizing permis
     await screen.findByText("저장된 메뉴 권한이 없습니다."),
   ).toBeInTheDocument();
   expect(
-    screen.getByText("담당파트 (PART): 대상 없음 (0건)"),
+    screen.getByText("담당 영업 파트 대상 없음 (0건)"),
   ).toBeInTheDocument();
   expect(
-    screen.getByText("담당프로젝트 (PROJ): 대상 없음 (0건)"),
+    screen.getByText("담당 프로젝트 대상 없음 (0건)"),
   ).toBeInTheDocument();
   expect(screen.getByText("활성 역할이 없습니다.")).toBeInTheDocument();
   expect(screen.getByText("허용 안 함")).toHaveClass("sicost-tone-neutral");

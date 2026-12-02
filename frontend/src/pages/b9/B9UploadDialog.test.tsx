@@ -90,7 +90,7 @@ it("선택연도·신규전용 안내와 검사 순서를 표시하고 같은 Fi
   await userEvent.click(screen.getByRole("button", { name: "전량 반영" }));
   await screen.findByText("P-0290");
   expect(screen.getByText("최초 프로젝트명")).toBeInTheDocument();
-  expect(screen.getByText("최종 프로젝트ID")).toBeInTheDocument();
+  expect(screen.getByText("등록된 프로젝트 번호")).toBeInTheDocument();
   expect(screen.queryByText("관리번호")).not.toBeInTheDocument();
   expect(api.saveB9Apply).toHaveBeenCalledWith(file, 27, 2026);
   expect(onApplied).toHaveBeenCalledTimes(1);

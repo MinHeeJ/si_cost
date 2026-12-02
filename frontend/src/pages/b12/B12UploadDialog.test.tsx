@@ -96,5 +96,5 @@ it("엑셀 등록 버튼은 지난 연도에 비활성이고 올해에는 업로
   unmount();
   render(<B12UploadAction year={2026} onApplied={vi.fn()} />);
   await userEvent.click(screen.getByTestId("b12-upload-button"));
-  expect(screen.getByText("청구·입금 엑셀 등록 B12")).toBeInTheDocument();
+  expect(screen.getByText("청구·입금 엑셀 등록")).toBeInTheDocument();
 });

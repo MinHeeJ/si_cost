@@ -35,16 +35,23 @@ public class UploadIssuesService {
         Specification specification = new Specification(kind, Long.toString(id), List.of(
             new Column("severity", "유형", CellType.TEXT), new Column("rowNumber", "행", CellType.NUMBER),
             new Column("columnName", "열", CellType.TEXT), new Column("inputValue", "입력값", CellType.TEXT),
-            new Column("reason", "이유", CellType.TEXT)), "severity=" + (severity == null ? "전체" : severity), "원", sourceScreen);
+            new Column("reason", "이유", CellType.TEXT)), "보기=" + (severity == null ? "전체" : severityLabel(severity) + "만"), "원", sourceScreen);
         return exports.generate(specification, sink -> {
             repository.requireUpload(id);
             long offset = 0;
             while (true) {
                 List<Issue> chunk = repository.issues(new Query(id, severity, offset, 1000));
-                for (Issue issue : chunk) sink.accept(List.of(issue.severity(), issue.rowNumber(), issue.columnName(), issue.inputValue(), issue.reason()));
+                for (Issue issue : chunk) sink.accept(List.of(severityLabel(issue.severity()), issue.rowNumber(), issue.columnName(), issue.inputValue(), issue.reason()));
                 if (chunk.size() < 1000) break;
                 offset += chunk.size();
             }
         }, request);
+    }
+    private static String severityLabel(String severity) {
+        return switch (severity) {
+            case "ERR" -> "오류";
+            case "WARN" -> "경고";
+            default -> "확인 필요";
+        };
     }
 }

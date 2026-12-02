@@ -1,5 +1,6 @@
 package com.sicost.exportsops;
 
+import com.sicost.common.excel.ExportLabels;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sicost.assignments.AssignmentInput;
 import com.sicost.assignments.AssignmentRepository;
@@ -73,8 +74,19 @@ public class AssignmentExportService {
         Map<String, String> inputTypes = labels("INPUT_TYPE"), possibilities = labels("EXT_PSBL");
         String year = String.valueOf(list.filters().year()), amountUnit = unit;
         List<Column> specColumns = columns.stream().map(id -> new Column(id, title(id, amountUnit), numeric(id) ? CellType.NUMBER : CellType.TEXT)).toList();
-        String conditions = "year=" + year + query.entrySet().stream().filter(e -> !e.getKey().equals("year")).sorted(Map.Entry.comparingByKey())
-            .map(e -> "; " + e.getKey() + "=" + e.getValue()).collect(Collectors.joining());
+        Map<String, String> jobs = labels("JOB");
+        String conditions = "연도=" + year + query.entrySet().stream().filter(e -> !"year".equals(e.getKey()))
+            .sorted(Map.Entry.comparingByKey()).map(e -> "; " + switch (e.getKey()) {
+                case "month" -> "기준월=" + e.getValue();
+                case "projectId" -> "프로젝트 번호=" + e.getValue();
+                case "jobCode" -> "직무=" + ExportLabels.name(jobs, e.getValue());
+                case "warning" -> "경보 필터 적용";
+                case "q" -> "검색어=" + e.getValue();
+                case "includeCancelled" -> "취소 포함=" + ExportLabels.yesNo(Boolean.parseBoolean(e.getValue()));
+                case "sort" -> "정렬 항목=" + (COLUMNS.contains(e.getValue()) ? title(e.getValue(), amountUnit) : "기본");
+                case "direction" -> "정렬 방향=" + ExportLabels.sortDirection(e.getValue());
+                default -> "추가 조회 조건 적용";
+            }).collect(Collectors.joining());
         Specification specification = new Specification("투입배정", null, specColumns, conditions, unit, "UI-12");
         return excel.generateForPeriod(specification, sink -> {
             for (Assignment row : rows) {

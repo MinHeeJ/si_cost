@@ -24,11 +24,11 @@ public class NextPositionRepository {
         keys.addAll(List.of("ASGN:"+id,"PROJECT:"+before.projectId(),"DEV:"+before.developerId(),"RCMD_SOURCE:"+id,
             "code-group:JOB","code-group:GRADE","operating-standards:CASH_BASE_YM","operating-standards:SHORT_PERSON"));
         locks.lock(keys);mapper.lockOpportunities();mapper.lockNeeds();mapper.lockDeveloper(before.developerId());mapper.lockAssignment(id);
-        Source row=required(id);if(!before.equals(row))throw new ApiException(409,"STALE_WRITE","철수 원천이 변경되었습니다. 다시 조회해 주세요.");return row;
+        Source row=required(id);if(!before.equals(row))throw new ApiException(409,"STALE_WRITE","그사이 철수 배정 정보가 바뀌었습니다. 다시 조회해 주세요.");return row;
     }
     public Source required(String id){Source row=mapper.source(id);if(row==null)throw new ApiException(404,"NOT_FOUND","철수 배정을 찾을 수 없습니다.");return row;}
     public void requireRevision(String id,String expected){
-        if(!Objects.equals(expected,assignments.revision(id)))throw new ApiException(409,"STALE_WRITE","철수 원천이 변경되었습니다. 다시 조회하거나 다시 추천해 주세요.","expectedRevision",null);
+        if(!Objects.equals(expected,assignments.revision(id)))throw new ApiException(409,"STALE_WRITE","그사이 철수 배정 정보가 바뀌었습니다. 다시 조회하거나 다시 추천해 주세요.","expectedRevision",null);
     }
     public void requireActive(Source source){if(!"ACT".equals(assignments.required(source.assignmentId()).status()))throw new ApiException(409,"INVALID_STATE","취소 배정은 추천할 수 없습니다.");}
     public List<NextAssignment> next(Source source){return withdrawals.next(source);}

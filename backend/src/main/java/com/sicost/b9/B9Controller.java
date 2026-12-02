@@ -27,8 +27,10 @@ public class B9Controller {
             if(Set.of("프로젝트명","고객사","계약유형","시작일","종료일","영업 파트").contains(title))title+="*";
             columns.add(new ExcelExportService.Column("b9Field"+i,title,ExcelExportService.CellType.TEXT));
         }
-        var specification=new ExcelExportService.Specification("프로젝트_등록양식",null,columns,"B9 신규 등록","원","UI-01");
-        try(var download=exports.generateTemplate(specification,B9ImportDefinition.GUIDE,request)) {
+        var specification=new ExcelExportService.Specification("프로젝트_등록양식",null,columns,"프로젝트 신규 등록","원","UI-01");
+        try(var download=exports.generateTemplateWithChoices(specification,B9ImportDefinition.GUIDE,request, () -> Map.of(
+            "계약유형", exports.activeCodeNames("CTRT_TYPE", Set.of()),
+            "상태", exports.activeCodeNames("PROJ_STAT", Set.of("ING", "PRE"))))) {
             response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
             response.setHeader("Content-Disposition",ContentDisposition.attachment().filename(download.filename(),StandardCharsets.UTF_8).build().toString());
             response.setContentLengthLong(download.size());download.transferTo(response.getOutputStream());
