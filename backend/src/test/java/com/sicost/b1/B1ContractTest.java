@@ -14,7 +14,6 @@ import java.security.MessageDigest;
 import java.time.*;
 import java.util.*;
 import org.apache.poi.ss.usermodel.FillPatternType;
-import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -107,10 +106,11 @@ class B1ContractTest {
             for (int i = 0; i < 7; i++) {
                 var cell = sheet.getRow(0).getCell(i);
                 assertThat(cell.getStringCellValue()).isEqualTo(B1ImportDefinition.HEADERS.get(i) + (i == 0 ? "*" : ""));
-                assertThat(sheet.getColumnWidth(i)).isEqualTo(sheet.getDefaultColumnWidth() * 2 * 256);
-                assertThat(cell.getCellStyle().getFillForegroundColor()).isEqualTo(IndexedColors.LIGHT_CORNFLOWER_BLUE.getIndex());
+                assertThat(cell.getCellStyle().getFillForegroundXSSFColor().getARGBHex()).isEqualTo("FFEFF6FF");
                 assertThat(cell.getCellStyle().getFillPattern()).isEqualTo(FillPatternType.SOLID_FOREGROUND);
             }
+            assertThat(sheet.getColumnWidth(1)).isGreaterThan(sheet.getColumnWidth(0));
+            assertThat(sheet.getColumnWidth(2)).isGreaterThan(sheet.getColumnWidth(0));
             assertThat(book.getSheet("입력안내")).isNotNull();assertThat(book.getSheet("다운로드정보").getRow(1).getCell(1).getStringCellValue()).isEqualTo("관리자");
         }
         verify(logs).append(argThat(e->e.action().equals("DNLD")&&e.screenId().equals("UI-02")&&e.count()==0),any());verifyNoInteractions(mapper,repository,payroll);

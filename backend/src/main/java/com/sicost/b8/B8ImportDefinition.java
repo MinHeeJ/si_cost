@@ -24,7 +24,7 @@ public class B8ImportDefinition {
         "이름(50자 이하), 직원구분, 소속, 주 직무, 직접/간접, 영업 파트는 필수입니다.",
         "직원구분, 등급, 주·보조 직무, 직위, 직접/간접은 각 칸의 목록에서 선택해 주세요.",
         "직위를 비우면 기본 직위가 적용됩니다. 보조 직무가 주 직무와 같다면 비워 주세요.",
-        "소속은 자사 또는 사용 중인 협력사의 상호나 사업자등록번호를 입력해 주세요. 이름이 중복되면 사업자등록번호를 입력해 주세요. 외주 인력은 협력사 소속을 선택해야 합니다.",
+        "소속은 자사 또는 사용 중인 협력사의 상호나 사업자등록번호를 입력해 주세요. 이름이 중복되면 사업자등록번호를 입력해 주세요. 외주 인력은 협력사 소속을 선택해야 합니다. 목록이 있으면 이름을 선택할 수 있습니다.",
         "영업 파트는 사용 중인 파트명을 입력해 주세요. 본사에서 직접 담당하는 경우 본사를 입력해 주세요.",
         "관리번호는 영문·숫자·하이픈 1~20자입니다. 빈칸이면 반영할 때 발급하며, 검사 화면의 번호는 최종 발급 번호와 다를 수 있습니다.",
         "관리번호, 소속, 입사일, 거주지는 앞자리 0이 유지되도록 텍스트로 입력해 주세요. 입사일 예: 2026-12-02 또는 2026.12.02.",
@@ -34,6 +34,21 @@ public class B8ImportDefinition {
         "이미 있는 관리번호는 등록할 수 없습니다. 이름과 입사일이 같으면 경고가 표시됩니다. 검사 결과를 확인한 뒤 같은 파일로 반영해 주세요.");
     private final B8Mapper mapper;
     public B8ImportDefinition(B8Mapper mapper) { this.mapper=mapper; }
+
+    List<String> templateCompanyNames() {
+        var names = new ArrayList<String>();
+        names.add("자사");
+        mapper.companies().stream().map(Company::name)
+            .filter(name -> name != null && !name.equals("자사") && name.equals(name.strip()))
+            .filter(name -> name.codePointCount(0,name.length()) <= 50).forEach(names::add);
+        return names;
+    }
+
+    List<String> templatePartNames() {
+        return mapper.parts().stream().map(part -> part.headquarters() ? "본사" : part.name())
+            .filter(name -> name != null && name.equals(name.strip()))
+            .filter(name -> name.codePointCount(0,name.length()) <= 30).toList();
+    }
 
     public Checked validate(Parsed file) {
         var codes=mapper.codes(); var existing=mapper.developers(); var companies=mapper.companies(); var parts=mapper.parts();

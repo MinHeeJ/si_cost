@@ -24,7 +24,7 @@ public class B9ImportDefinition {
     public static final List<String> GUIDE = List.of(
         "신규 등록용 양식입니다. 기존 프로젝트 수정은 화면에서 해 주세요. 10MB 이하의 .xlsx 파일에 1~5,000행을 입력하고 첫 행 제목은 유지해 주세요.",
         "프로젝트 번호는 영문·숫자·하이픈 1~20자입니다. 빈칸이면 반영할 때 자동 발급하며, 등록된 번호나 같은 파일 내 중복 번호는 사용할 수 없습니다.",
-        "프로젝트명은 100자 이내로 입력해 주세요. 사용 중인 고객사의 상호나 10자리 사업자등록번호를 입력해 주세요. 고객사 상호가 중복되면 사업자등록번호를 입력해 주세요.",
+        "프로젝트명은 100자 이내로 입력해 주세요. 사용 중인 고객사의 상호나 10자리 사업자등록번호를 입력해 주세요. 고객사 상호가 중복되면 사업자등록번호를 입력해 주세요. 목록이 있으면 이름을 선택할 수 있습니다.",
         "계약유형과 상태는 각 칸의 목록에서 선택해 주세요. 상태를 비우면 진행으로 처리합니다.",
         "날짜는 2026-12-02처럼 입력해 주세요. 종료일은 시작일 이후여야 하며 종료일이 지난 프로젝트는 종료로 등록됩니다.",
         "내부 프로젝트 외에는 영업 파트가 필수입니다. 사용 중인 파트명 또는 본사를 입력해 주세요. 근무지는 200자, 특징은 500자 이내입니다.",
@@ -35,6 +35,17 @@ public class B9ImportDefinition {
     private final B9Mapper mapper;
     private final Clock clock;
     public B9ImportDefinition(B9Mapper mapper, Clock clock) { this.mapper = mapper; this.clock = clock; }
+
+    List<String> templateCustomerNames() {
+        return mapper.customers().stream().map(Candidate::name).filter(Objects::nonNull).map(String::strip)
+            .filter(name -> name.codePointCount(0,name.length()) <= 50).toList();
+    }
+
+    List<String> templatePartNames() {
+        return mapper.parts().stream().map(part -> part.headquarters() ? "본사" : part.name())
+            .filter(Objects::nonNull).map(String::strip)
+            .filter(name -> name.codePointCount(0,name.length()) <= 30).toList();
+    }
 
     public Defaults requireYear(int year) {
         Defaults defaults = mapper.defaults(YearMonth.from(ProjectInputPolicy.today(clock)).format(DateTimeFormatter.ofPattern("uuuuMM")));

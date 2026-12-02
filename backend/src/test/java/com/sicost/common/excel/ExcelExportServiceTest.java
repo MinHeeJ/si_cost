@@ -23,6 +23,17 @@ import static org.mockito.Mockito.*;
 import static com.sicost.common.excel.ExcelExportService.*;
 
 class ExcelExportServiceTest {
+    @Test void referenceListsRequirePermissionAndStayShortWithoutAmbiguousNames() {
+        var permission = mock(com.sicost.permission.PermissionExportProjection.class);
+        service.setProjection(permission);
+        assertThat(service.referenceNames(() -> { throw new AssertionError("unauthorized lookup"); })).isEmpty();
+
+        when(permission.canIncludeReferenceNames()).thenReturn(true);
+        assertThat(service.referenceNames(() -> List.of("정확한 상호", "동일 이름", "동일 이름"))).containsExactly("정확한 상호");
+        var longList = java.util.stream.IntStream.rangeClosed(1, 51).mapToObj(i -> "거래처 " + i).toList();
+        assertThat(service.referenceNames(() -> longList)).isEmpty();
+    }
+
     @Test void analysisWorkbookPreservesUnrepresentableDecimalStringsAndKeepsNormalNegativeAmountsNumeric()throws Exception {
         var columns=List.of(new Column("name","대상",CellType.TEXT),new Column("amount","금액 (원)",CellType.NUMBER));var output=new ByteArrayOutputStream();
         try(var file=service.generateWorkbook(new Specification("AI분석",null,columns,"저장된 질문","원","UI-26"),()->new WorkbookData(List.of(new Sheet("결과1",columns,sink->{sink.accept(List.of("=SUM(1,1)","-12"));sink.accept(List.of("큰 합계","9007199254740993"));})),List.of(),2,"202611"),request)){file.transferTo(output);}

@@ -28,7 +28,7 @@ public class BusinessPlanImportController {
             new ExcelExportService.Column("salesTarget", "매출 목표(원)*", ExcelExportService.CellType.NUMBER),
             new ExcelExportService.Column("profitTarget", "영업이익 목표(원)*", ExcelExportService.CellType.NUMBER));
         var specification = new ExcelExportService.Specification("사업계획_등록양식", null, columns, "B10 · 대상연도 " + year, "원", "UI-18");
-        try (var download = exports.generate(specification, sink -> {
+        try (var download = exports.generatePrefilledTemplate(specification, sink -> {
             for (int month = 1; month <= 12; month++) sink.accept(Arrays.asList(YearMonth.of(year, month).toString(), null, null));
         }, request)) {
             response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");

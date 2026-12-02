@@ -32,6 +32,10 @@ public class PermissionExportProjection {
         if(screen.equals("UI-03") && title.matches("(?s).*(인건비|노무비|팀비|프로젝트경비).*"))return false;
         return !fields.forbidden(screen,id) && !privateText(title) && (!id.equals("remark") || !Set.of("UI-03","UI-04").contains(screen));
     }
+    public boolean canIncludeReferenceNames() {
+        return permissions.allows("UI-15", "INQ") && permissions.capabilities().scope().all();
+    }
+
     public boolean privateMetadata(String screen,String text) {
         if(privateText(text))return true;
         if(text==null)return false;
@@ -48,11 +52,14 @@ public class PermissionExportProjection {
         permissions.require(specification.screenId(),"DNLD");
         if(Set.of("UI-07","UI-08","UI-09","UI-10","UI-18","UI-21").contains(specification.screenId()))permissions.requireAll();
         var proof=authentication.capture(request);var scope=permissions.capabilities().scope();boolean sensitive=fields.sensitive(),rate=fields.billingRate();
+        boolean referenceNames = Set.of("개발자_등록양식", "프로젝트_등록양식").contains(specification.kind())
+            && scope.all() && permissions.allows("UI-15", "INQ");
         if(request.getAttribute(PermissionBusinessPolicy.BODY) instanceof com.fasterxml.jackson.databind.JsonNode body && body.path("sort").isTextual()) {
             String sort=body.path("sort").asText();boolean forbidden=specification.screenId().equals("UI-32")?!permissions.capabilities().fields().get("UI-32").contains(sort):fields.forbidden(specification.screenId(),sort);
             if(forbidden)throw new ApiException(400,"FIELD_NOT_EDITABLE","조회할 수 없는 항목으로 정렬할 수 없습니다.","sort",null);
         }
         return ()->{authentication.checkpoint(proof);permissions.require(specification.screenId(),"DNLD");
-            if(!scope.equals(permissions.capabilities().scope()) || sensitive && !fields.sensitive() || rate && !fields.billingRate())throw PermissionService.denied();};
+            if(!scope.equals(permissions.capabilities().scope()) || sensitive && !fields.sensitive() || rate && !fields.billingRate()
+                || referenceNames && !permissions.allows("UI-15", "INQ"))throw PermissionService.denied();};
     }
 }

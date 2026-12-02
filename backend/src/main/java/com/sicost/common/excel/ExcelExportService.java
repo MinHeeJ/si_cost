@@ -69,6 +69,16 @@ public class ExcelExportService {
         return menuQueries == null ? java.util.Map.of() : new ExportLabels(menuQueries).labels(group);
     }
 
+    public List<String> referenceNames(java.util.function.Supplier<List<String>> names) {
+        if (projection == null || !projection.canIncludeReferenceNames()) return List.of();
+        var counts = new java.util.TreeMap<String, Integer>();
+        for (String name : names.get()) {
+            if (name != null && !name.isBlank()) counts.merge(name, 1, Integer::sum);
+        }
+        if (counts.size() > 50) return List.of();
+        return counts.entrySet().stream().filter(entry -> entry.getValue() == 1).map(java.util.Map.Entry::getKey).toList();
+    }
+
     public Download generateTemplateWithChoices(Specification specification, List<String> instructions,
             HttpServletRequest request, java.util.function.Supplier<java.util.Map<String, List<String>>> choices) {
         return generateTemplate(specification, instructions, request, workbook -> TemplateChoices.add(workbook, choices.get()));
@@ -128,6 +138,10 @@ public class ExcelExportService {
         if (year == null || !year.matches("[0-9]{4}")) throw InputValidator.invalid("year");
         return generate(specification, rows, request, workbook -> {}, year);
     }
+    public Download generatePrefilledTemplate(Specification specification, Rows rows, HttpServletRequest request) {
+        return generate(specification, rows, request, workbook -> TemplateLayout.apply(workbook, workbook.getSheetAt(0)), null);
+    }
+
     public Download generateTemplate(List<Column> columns, List<String> instructions, HttpServletRequest request) {
         return generateTemplate(new Specification("거래처_등록양식", null, columns, "거래처 신규 등록", "원"), instructions, request);
     }
@@ -143,6 +157,7 @@ public class ExcelExportService {
                 "재무_등록양식".equals(specification.kind()) && columns.get(i).type() == CellType.NUMBER ? number : text);
             var guide = workbook.createSheet("입력안내");
             int line=0;for(String instruction:instructions)if(projection==null || !projection.privateText(instruction))guide.createRow(line++).createCell(0).setCellValue(instruction);
+            TemplateLayout.apply(workbook, workbook.getSheetAt(0));
             customize.accept(workbook);
         }, null);
     }

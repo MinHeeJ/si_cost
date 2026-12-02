@@ -42,7 +42,8 @@ public class B5Controller {
                     .filter(project -> permissions.currentProjectAllowed(project.id()))
                     .map(project -> project.name() + " (" + project.id() + ")").toList(),
                 "직무", exports.activeCodeNames("JOB", Set.of()),
-                "투입 구분", exports.activeCodeNames("INPUT_TYPE", Set.of("NEW", "ADD", "SUB", "FREE"))))) {
+                "투입 구분", exports.activeCodeNames("INPUT_TYPE", Set.of("NEW", "ADD", "SUB", "FREE")),
+                "연장 가능성", exports.activeCodeNames("EXT_PSBL", Set.of())))) {
             response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");response.setHeader("Content-Disposition",ContentDisposition.attachment().filename(file.filename(),StandardCharsets.UTF_8).build().toString());response.setContentLengthLong(file.size());file.transferTo(response.getOutputStream());
         }
     }

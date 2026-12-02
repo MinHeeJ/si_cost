@@ -98,7 +98,7 @@ class HistoricalProfitLossImportContractTest {
             var sheet=book.getSheetAt(0);var months=HistoricalProfitLossImportDefinition.months("208007");assertThat(sheet.getPhysicalNumberOfRows()).isEqualTo(months.size()+1);
             for(int i=0;i<17;i++)assertThat(sheet.getRow(0).getCell(i).getStringCellValue()).isEqualTo(HistoricalProfitLossImportDefinition.HEADERS.get(i)+(i<5?"*":""));
             for(int m=0;m<months.size();m++) {assertThat(sheet.getRow(m+1).getCell(0).getStringCellValue()).isEqualTo(months.get(m));for(int i=1;i<17;i++)assertThat(sheet.getRow(m+1).getCell(i).getCellType()).isEqualTo(org.apache.poi.ss.usermodel.CellType.BLANK);}
-            assertThat(book.getSheet("다운로드정보").getRow(3).getCell(1).getStringCellValue()).contains("삭제","빈칸");
+            assertThat(book.getSheet("다운로드정보").getRow(3).getCell(1).getStringCellValue()).contains("삭제","비워도");
         }
         verify(logs).append(argThat(e->e.screenId().equals("UI-08")&&e.action().equals("DNLD")),any());verify(manager,times(2)).commit(any());noBusiness();
     }
