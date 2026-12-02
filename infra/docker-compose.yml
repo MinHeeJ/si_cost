@@ -1,6 +1,6 @@
 services:
   database:
-    image: postgres:16.9-alpine3.21
+    image: postgres:16.10-trixie
     environment:
       POSTGRES_DB: ${DB_NAME:-sicost}
       POSTGRES_USER: ${DB_USER:-sicost}
@@ -9,7 +9,7 @@ services:
       PGTZ: UTC
     command: ["postgres", "-c", "timezone=UTC"]
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres-data-trixie:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
@@ -60,4 +60,4 @@ networks:
     # Only opt into docker-compose.subnet.yml when a managed subnet is required.
     driver: bridge
 volumes:
-  postgres-data:
+  postgres-data-trixie:
