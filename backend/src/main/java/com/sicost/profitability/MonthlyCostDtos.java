@@ -132,7 +132,15 @@ public final class MonthlyCostDtos {
         OffsetDateTime calculatedAt, boolean noData) {}
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record MonthlyCostIssue(String personId, String month, String message, String source,
-        String relatedScreen, String sourceAmount) {}
+        String relatedScreen, String sourceAmount,
+        @com.fasterxml.jackson.annotation.JsonIgnore String projectId,
+        @com.fasterxml.jackson.annotation.JsonIgnore String kind) {
+        public MonthlyCostIssue(String personId, String month, String message, String source, String relatedScreen, String sourceAmount) {
+            this(personId, month, message, source, relatedScreen, sourceAmount, null, null);
+        }
+        public boolean appliesTo(String id) { return projectId == null || projectId.equals(id); }
+        public String displayCode() { return kind == null ? source : kind; }
+    }
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record MonthlyCostCompleteness(boolean costComplete, boolean revenueComplete,
         boolean estimated, boolean allocationComplete, List<MonthlyCostIssue> issues) {}

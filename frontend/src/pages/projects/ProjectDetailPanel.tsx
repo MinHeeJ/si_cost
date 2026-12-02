@@ -33,6 +33,8 @@ export type ProjectDetailContext = {
   currentDate: string;
   amountUnit: "원" | "천원" | "백만원";
   onChanged(): Promise<void>;
+  onOpenDistribution?(): void;
+  onOpenCostSummary?(): void;
   onDirtyChange?(dirty: boolean): void;
 };
 export type ProjectDetailRegistration = {
@@ -173,6 +175,14 @@ export function ProjectDetailPanel({
   }
   const p = detail?.project,
     locked = !detail || detail.readOnly || year < currentYear;
+  const costSummaryRef = useRef<HTMLDivElement>(null);
+  const focusCostSummary = useRef(false);
+  useEffect(() => {
+    if (tab === "basic" && focusCostSummary.current) {
+      focusCostSummary.current = false;
+      costSummaryRef.current?.focus();
+    }
+  }, [tab]);
   const context: ProjectDetailContext | undefined = detail && {
     detail,
     year,
@@ -181,6 +191,12 @@ export function ProjectDetailPanel({
     amountUnit,
     readOnly: locked,
     onChanged: refresh,
+    onOpenDistribution:
+      detail.project.contractType === "TK" && !dirty ? () => onDistribution(detail) : undefined,
+    onOpenCostSummary: !dirty && registration?.costSummary ? () => {
+      focusCostSummary.current = true;
+      setTab("basic");
+    } : undefined,
     onDirtyChange: childDirty,
   };
   const money = (value: string | null) =>
@@ -480,7 +496,11 @@ export function ProjectDetailPanel({
                       <p>직접 경비 합계 {money(detail.directExpenseTotal)}</p>
                     </>
                   )}
-                  {context && registration?.costSummary?.(context)}
+                  {context && registration?.costSummary && (
+                    <div ref={costSummaryRef} tabIndex={-1} aria-label="프로젝트 원가 요약">
+                      {registration.costSummary(context)}
+                    </div>
+                  )}
                   {!registration?.progress && !registration?.issues && (
                     <p className="project-help">
                       진행현황·이슈는 후속 기능에서 제공합니다.

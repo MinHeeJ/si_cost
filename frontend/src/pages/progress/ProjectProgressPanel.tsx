@@ -11,6 +11,7 @@ import {
   type ProgressEditorMode,
 } from "./ProjectProgressEditor";
 import * as api from "./projectProgressApi";
+import { isTurnkeyWarning } from "../distribution/turnkeyWarnings";
 import { noWeeklyMemo, progressReasonText } from "./progressFormat";
 import { usePermission } from "../../shared/permission/PermissionBoundary";
 import "./projectProgress.css";
@@ -20,6 +21,7 @@ export type ProjectProgressPanelProps = {
   projectId: string;
   year: number;
   onChanged?(): Promise<void>;
+  onOpenCostSummary?(): void;
   onDirtyChange?(dirty: boolean): void;
 };
 const tone = (status: string): Tone =>
@@ -37,6 +39,7 @@ export function ProjectProgressPanel({
   projectId,
   year,
   onChanged,
+  onOpenCostSummary,
   onDirtyChange,
 }: ProjectProgressPanelProps) {
   const canSteps = usePermission("UI-01", "UPD"),
@@ -122,6 +125,12 @@ export function ProjectProgressPanel({
     }
   }
   const status = data?.status;
+  const reasons = status?.reasons ?? [];
+  const importantOverdue = reasons.find((reason) => reason.kind === "기한지난HIGH");
+  const overdue = reasons.find((reason) => reason.kind === "기한지난이슈");
+  const visibleReasons = overdue ? reasons.filter((reason) => reason !== importantOverdue) : reasons;
+  const sourceIssues = status?.completeness.issues ?? [];
+  const hasTurnkeyWarnings = sourceIssues.some((issue) => isTurnkeyWarning(issue.code));
   const locked = !data || data.readOnly || loading || reloadOnly;
   return (
     <section
@@ -179,14 +188,21 @@ export function ProjectProgressPanel({
               관련 변경 이력{historyOpen ? " 접기" : ""}
             </button>
           </header>
-          {status.reasons.map((reason, i) => (
+          {visibleReasons.map((reason, i) => (
             <p
               data-testid={`progress-reason-${i}`}
               key={`${reason.kind}-${i}`}
-              className={`sicost-banner sicost-tone-${tone(reason.light)}`}
+              className={`sicost-banner sicost-tone-${tone(reason === overdue && importantOverdue ? importantOverdue.light : reason.light)}`}
             >
-              {progressReasonText(reason.kind, reason.value)} · 기준{" "}
-              {reason.threshold}
+              {reason === overdue ? (
+                <>기한이 지난 이슈 {reason.value}건{importantOverdue && ` (중요 ${importantOverdue.value}건)`}</>
+              ) : reason.kind === "일정 늦음" ? (
+                <>일정 지연 {reason.value}%p</>
+              ) : reason.kind === "메모경과" ? (
+                <>주간 메모 {reason.value}일 미갱신</>
+              ) : (
+                <>{progressReasonText(reason.kind, reason.value)} · 기준 {reason.threshold}</>
+              )}
             </p>
           ))}
           {calculation && (
@@ -263,12 +279,15 @@ export function ProjectProgressPanel({
             마지막 업데이트{" "}
             {status.lastUpdatedDate == null
               ? noWeeklyMemo(status.elapsedDays)
-              : `${status.lastUpdatedDate} · ${status.elapsedDays}일 경과`}{" "}
-            {status.updateWarning && (
-              <StatusBadge tone="warn">미갱신 주의</StatusBadge>
-            )}
+              : status.lastUpdatedDate}
           </p>
-          {status.completeness.issues.map((i, index) => (
+          {hasTurnkeyWarnings && (
+            <p>
+              <StatusBadge tone="warn">턴키 배정·배분 확인 필요</StatusBadge>{" "}
+              {onOpenCostSummary && <button type="button" onClick={onOpenCostSummary}>기본 정보에서 원가 확인</button>}
+            </p>
+          )}
+          {sourceIssues.filter((issue) => !isTurnkeyWarning(issue.code)).map((i, index) => (
             <p
               key={index}
               data-testid={`progress-source-issue-${index}`}

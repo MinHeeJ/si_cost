@@ -59,6 +59,24 @@ class ProjectCostContractTest {
         mvc.perform(get("/api/projects/project/cost-analysis").param("month","2026-01")).andExpect(status().isOk()).andExpect(jsonPath("$.data.row.cumulativeCost").value("230")).andExpect(jsonPath("$.data.row.cumulativeRevenue").value("287")).andExpect(jsonPath("$.data.sourceStatus").value("ING"));
         verify(repository,times(3)).load("project","2026-01");verifyNoMoreInteractions(repository);
     }
+    @Test void turnkeyWarningsAreScopedToTheSelectedProject() throws Exception {
+        var original=snapshot;
+        var people=original.costs().items().stream().map(person -> {
+            var issues=List.of(
+                new MonthlyCostIssue(person.personId(),person.month(),"배분 누락","TB_PJ_TK_DSTRB","UI-01","0","project","NO_DISTRIBUTION"),
+                new MonthlyCostIssue(person.personId(),person.month(),"다른 프로젝트 배분 누락","TB_PJ_TK_DSTRB","UI-01","0","another-project","NO_DISTRIBUTION"));
+            var completeness=new MonthlyCostCompleteness(true,true,false,true,issues);
+            return new MonthlyPersonCost(person.personId(),person.month(),person.rows(),person.laborSource(),completeness,
+                person.knownLaborAllocated(),person.knownPersonalRevenue(),person.assignmentMm(),person.idleRowGenerated(),person.indirectRowGenerated());
+        }).toList();
+        snapshot=new Snapshot(original.project(),original.sources(),new MonthlyCostsData(original.sources().period(),people),
+            original.expenses(),original.planMm(),original.actualProgress(),original.future(),original.jobs(),original.prices());
+        mvc.perform(get("/api/projects/project/cost-analysis"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.completeness.issues.length()").value(2))
+            .andExpect(jsonPath("$.data.completeness.issues[0].code").value("NO_DISTRIBUTION"))
+            .andExpect(jsonPath("$.data.completeness.issues[0].message").value("배분 누락"));
+    }
     @Test void preDetailShowsPreInputCostZeroRevenueAndNoForecast() throws Exception {
         snapshot=fixture("TK","PRE","800",n("1"),false);
         mvc.perform(get("/api/projects/project/cost-analysis")).andExpect(status().isOk()).andExpect(jsonPath("$.data.row.cumulativeCost").value("230")).andExpect(jsonPath("$.data.row.cumulativeRevenue").value("0")).andExpect(jsonPath("$.data.forecast").isEmpty()).andExpect(jsonPath("$.data.simulationDefaults.enabled").value(false));

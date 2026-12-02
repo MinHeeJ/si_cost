@@ -8,6 +8,7 @@ import {
   formatDecimal,
   type AmountUnit,
 } from "../../shared/format";
+import { isTurnkeyWarning, summarizeTurnkeyWarnings, turnkeyWarningTitles } from "../distribution/turnkeyWarnings";
 import * as api from "./projectCostApi";
 import "./projectCost.css";
 
@@ -32,11 +33,17 @@ export function CostSourceIssues({ issues }: { issues: api.MissingReason[] }) {
 export function CostMetrics({
   detail,
   unit = "천원",
+  onOpenDistribution,
 }: {
   detail: api.Detail;
   unit?: AmountUnit;
+  onOpenDistribution?: () => void;
 }) {
   const row = detail.row;
+  const turnkeyWarnings = summarizeTurnkeyWarnings(detail.completeness.issues.flatMap((issue) =>
+    isTurnkeyWarning(issue.code) ? [{ kind: issue.code, personId: issue.personId, month: issue.month }] : [],
+  ));
+  const otherIssues = detail.completeness.issues.filter((issue) => !isTurnkeyWarning(issue.code));
   return (
     <section className="cost-metrics" data-testid="cost-metrics">
       <h3>
@@ -78,7 +85,7 @@ export function CostMetrics({
           title={`${alert.actualNumerator} / ${alert.actualDenominator}; ${alert.comparison}; 기준 ${alert.threshold}`}
           data-testid={`cost-alert-${alert.kind.toLowerCase().replaceAll("_", "-")}`}
         >
-          {alert.message} · {alert.comparison}
+          {alert.message}
         </p>
       ))}
       {row.budgetWarning && (
@@ -99,7 +106,18 @@ export function CostMetrics({
         {detail.completeness.missingBeforeMonth &&
           ` · 운영 시작 전 누락 범위 있음 (${detail.completeness.missingBeforeMonth} 이전)`}
       </p>
-      <CostSourceIssues issues={detail.completeness.issues} />
+      {turnkeyWarnings.length > 0 && (
+        <section className="project-turnkey-warnings" aria-label="턴키 배분 확인" data-testid="project-turnkey-warnings">
+          {turnkeyWarnings.map(({ kind, people, months }) => (
+            <div key={kind}>
+              <StatusBadge tone="warn">{turnkeyWarningTitles[kind]}</StatusBadge>{" "}
+              {people}명 · {months.length}개월 ({months.join(", ")})
+            </div>
+          ))}
+          {onOpenDistribution && <button type="button" onClick={onOpenDistribution}>배분표에서 확인</button>}
+        </section>
+      )}
+      <CostSourceIssues issues={otherIssues} />
     </section>
   );
 }
@@ -107,10 +125,12 @@ export function ProjectCostSummaryPanel({
   projectId,
   month,
   amountUnit = "천원",
+  onOpenDistribution,
 }: {
   projectId: string;
   month?: string;
   amountUnit?: AmountUnit;
+  onOpenDistribution?: () => void;
 }) {
   const [detail, setDetail] = useState<api.Detail>();
   const [error, setError] = useState<unknown>();
@@ -152,7 +172,7 @@ export function ProjectCostSummaryPanel({
       )}
       {detail && (
         <>
-          <CostMetrics detail={detail} unit={amountUnit} />
+          <CostMetrics detail={detail} unit={amountUnit} onOpenDistribution={onOpenDistribution} />
           <ProjectCostEntryLink
             projectId={projectId}
             month={detail.month}

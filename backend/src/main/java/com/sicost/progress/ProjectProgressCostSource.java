@@ -36,7 +36,9 @@ public class ProjectProgressCostSource {
                 if(!related)continue;
                 complete &= person.completeness().costComplete() && person.completeness().allocationComplete();
                 revenue &= person.completeness().revenueComplete();estimated |= person.completeness().estimated();
-                for(var i:person.completeness().issues())issues.add(new MissingReason(i.source(),i.message(),apiMonth(i.month()),i.personId(),null,"cumulativeCost"));
+                for(var issue:person.completeness().issues()) {
+                    if(issue.appliesTo(project.projectId())) issues.add(new MissingReason(issue.displayCode(),issue.message(),apiMonth(issue.month()),issue.personId(),null,"cumulativeCost"));
+                }
                 for(var r:rows) {
                     actual.add(r.month()+":"+r.personId()+":"+r.assignmentId());
                     complete &= r.costComplete() && r.laborAllocated()!=null && r.directExpense()!=null;

@@ -39,7 +39,9 @@ public class ProjectCostCalculation {
             cost &= person.completeness().costComplete();
             revenue &= person.completeness().revenueComplete();
             estimated |= person.completeness().estimated();
-            for(var issue:person.completeness().issues()) issues.add(adapt(issue,!person.completeness().costComplete()?"cumulativeCost":"cumulativeRevenue"));
+            for(var issue:person.completeness().issues()) {
+                if(issue.appliesTo(s.project().id())) issues.add(adapt(issue,!person.completeness().costComplete()?"cumulativeCost":"cumulativeRevenue"));
+            }
         }
         cost &= rows.stream().allMatch(MonthlyCostRow::costComplete);
         revenue &= rows.stream().allMatch(MonthlyCostRow::revenueComplete);
@@ -54,7 +56,7 @@ public class ProjectCostCalculation {
         return new View(s,api(end),start,rows,complete);
     }
     public static MissingReason adapt(MonthlyCostIssue issue,String metric) {
-        return new MissingReason(issue.source(),issue.message(),issue.month()==null?null:api(issue.month()),issue.personId(),null,metric);
+        return new MissingReason(issue.displayCode(),issue.message(),issue.month()==null?null:api(issue.month()),issue.personId(),null,metric);
     }
     public Months months(View v) {
         List<MonthlyRow> result=new ArrayList<>();

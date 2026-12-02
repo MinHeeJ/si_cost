@@ -145,6 +145,7 @@ function draw(
   data = original,
   props: {
     onChanged?: () => Promise<void>;
+    onOpenCostSummary?: () => void;
     onDirtyChange?: (value: boolean) => void;
   } = {},
 ) {
@@ -232,7 +233,7 @@ it("서버 계획/실적/단계/PM/메모/업데이트와 위험 종류별 공�
   expect(screen.getByText("진행중")).toHaveClass("sicost-tone-info");
   expect(screen.getByText(/마지막 업데이트/)).toHaveTextContent("2026-06-01");
   expect(screen.getByTestId("progress-reason-0")).toHaveTextContent(
-    "메모경과 30",
+    "주간 메모 30일 미갱신",
   );
   expect(screen.getByText(/현재 단계/)).toHaveTextContent("관리자");
   expect(screen.getByText("원가 자료 확인 필요")).toBeInTheDocument();
@@ -657,4 +658,27 @@ it("관련 이력은 별도 API로 실제 전후값과 서버처리자를 보인
   );
   expect(screen.getByTestId("progress-history-1")).toHaveTextContent("관리자");
   expect(screen.getByRole("button", { name: "다음" })).toBeDisabled();
+});
+
+it("기한 초과 중요 이슈를 한 줄에 집계하고 턴키 경고를 원가 안내로 연결한다", async () => {
+  const open = vi.fn();
+  draw({
+    ...original,
+    status: {
+      ...original.status,
+      reasons: [
+        { kind: "기한지난HIGH", light: "위험", value: "1", threshold: "1", formula: "" },
+        { kind: "기한지난이슈", light: "주의", value: "1", threshold: "1", formula: "" },
+      ],
+      completeness: {
+        ...original.status.completeness,
+        issues: [{ code: "NO_DISTRIBUTION", message: "중복 경고 원문", month: "2026-07", personId: "D-1", assignmentId: null, metric: "cumulativeCost" }],
+      },
+    },
+  }, { onOpenCostSummary: open });
+  expect(await screen.findByText("기한이 지난 이슈 1건 (중요 1건)")).toHaveClass("sicost-tone-bad");
+  expect(screen.getAllByTestId(/^progress-reason-/)).toHaveLength(1);
+  expect(screen.queryByText("중복 경고 원문")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "기본 정보에서 원가 확인" }));
+  expect(open).toHaveBeenCalledOnce();
 });

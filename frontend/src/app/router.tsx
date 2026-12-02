@@ -839,12 +839,14 @@ const projectRegistration: ProjectsRegistration = {
       projectId={context.detail.project.id}
       month={context.currentDate.slice(0, 7)}
       amountUnit={context.amountUnit}
+      onOpenDistribution={context.onOpenDistribution}
     />
   ),
   progress: (context) => (
     <ProjectProgressPanel
       projectId={context.detail.project.id}
       year={context.year}
+      onOpenCostSummary={context.onOpenCostSummary}
       onChanged={context.onChanged}
       onDirtyChange={context.onDirtyChange}
     />
