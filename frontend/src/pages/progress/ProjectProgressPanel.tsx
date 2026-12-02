@@ -244,51 +244,53 @@ export function ProjectProgressPanel({
               ))}
             </aside>
           )}
-          <KpiStrip className="project-progress-metrics">
-            <div>
-              <span>계획</span>
-              <strong>{status.planProgress}%</strong>
-              <div
-                className="project-progress-meter"
-                aria-label={`계획 ${status.planProgress}%`}
-              >
-                <span style={{ width: `${status.planProgress}%` }} />
-              </div>
-              <span>{status.planBasis}</span>
-            </div>
-            <div>
-              <span>실적</span>
-              <strong>{status.actualProgress}%</strong>
-              <div
-                className="project-progress-meter"
-                aria-label={`실적 ${status.actualProgress}%`}
-              >
-                <span style={{ width: `${status.actualProgress}%` }} />
-              </div>
-            </div>
-            {status.contractType === "TK" && (
+          <div className="project-progress-metric-container">
+            <KpiStrip className="project-progress-metrics" label="진행 지표" data-metric-count={status.contractType === "TK" ? 5 : 3}>
               <div>
-                <span>원가 사용률</span>
-                <strong>
-                  {status.costUsage == null ? "–" : `${status.costUsage}%`}
-                </strong>
+                <span>계획</span>
+                <strong>{status.planProgress}%</strong>
+                <div
+                  className="project-progress-meter"
+                  aria-label={`계획 ${status.planProgress}%`}
+                >
+                  <span style={{ width: `${status.planProgress}%` }} />
+                </div>
+                <span>{status.planBasis}</span>
               </div>
-            )}
-            <div>
-              <span>일정 늦음</span>
-              <strong>{status.scheduleGap}%p</strong>
-            </div>
-            {status.contractType === "TK" && (
               <div>
-                <span>진척대비원가</span>
-                <strong>
-                  {status.costProgressGap == null
-                    ? "–"
-                    : `${status.costProgressGap}%p`}
-                </strong>
+                <span>실적</span>
+                <strong>{status.actualProgress}%</strong>
+                <div
+                  className="project-progress-meter"
+                  aria-label={`실적 ${status.actualProgress}%`}
+                >
+                  <span style={{ width: `${status.actualProgress}%` }} />
+                </div>
               </div>
-            )}
-          </KpiStrip>
+              <div>
+                <span>일정 늦음</span>
+                <strong>{status.scheduleGap}%p</strong>
+              </div>
+              {status.contractType === "TK" && (
+                <div className="project-progress-cost-metric">
+                  <span>원가 사용률</span>
+                  <strong>
+                    {status.costUsage == null ? "–" : `${status.costUsage}%`}
+                  </strong>
+                </div>
+              )}
+              {status.contractType === "TK" && (
+                <div className="project-progress-cost-metric">
+                  <span>진척 대비 원가</span>
+                  <strong>
+                    {status.costProgressGap == null
+                      ? "–"
+                      : `${status.costProgressGap}%p`}
+                  </strong>
+                </div>
+              )}
+            </KpiStrip>
+          </div>
           <p>
             현재 단계{" "}
             {status.allStepsCompleted

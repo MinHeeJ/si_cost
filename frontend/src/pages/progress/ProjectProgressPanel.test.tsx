@@ -688,3 +688,12 @@ it("기한 초과 중요 이슈를 한 줄에 집계하고 턴키 경고를 원�
   await userEvent.click(screen.getByRole("button", { name: "기본 정보에서 원가 확인" }));
   expect(open).toHaveBeenCalledOnce();
 });
+
+it.each([["TK", 5], ["MO", 3]] as const)("%s 진행 지표에서 계약유형에 맞는 %i개 카드를 유지한다", async (contractType, count) => {
+  draw({ ...original, status: { ...original.status, contractType } });
+  const metrics = await screen.findByLabelText("진행 지표");
+  expect(metrics.children).toHaveLength(count);
+  expect([...metrics.children].map((card) => card.firstElementChild?.textContent)).toEqual(
+    contractType === "TK" ? ["계획", "실적", "일정 늦음", "원가 사용률", "진척 대비 원가"] : ["계획", "실적", "일정 늦음"],
+  );
+});
