@@ -111,7 +111,7 @@ class B1ContractTest {
                 assertThat(cell.getCellStyle().getFillForegroundColor()).isEqualTo(IndexedColors.LIGHT_CORNFLOWER_BLUE.getIndex());
                 assertThat(cell.getCellStyle().getFillPattern()).isEqualTo(FillPatternType.SOLID_FOREGROUND);
             }
-            assertThat(book.getSheet("입력안내")).isNotNull();assertThat(book.getSheet("다운로드정보").getRow(0).getCell(1).getStringCellValue()).isEqualTo("admin");
+            assertThat(book.getSheet("입력안내")).isNotNull();assertThat(book.getSheet("다운로드정보").getRow(1).getCell(1).getStringCellValue()).isEqualTo("관리자");
         }
         verify(logs).append(argThat(e->e.action().equals("DNLD")&&e.screenId().equals("UI-02")&&e.count()==0),any());verifyNoInteractions(mapper,repository,payroll);
         verify(transactions,times(2)).commit(any());

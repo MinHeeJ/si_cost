@@ -239,7 +239,7 @@ export function MenuRegistrationDialog({
         </>
       )}
       <p>
-        ID·순서·아이콘·잠금은 서버에서 정합니다. 빈 대메뉴는 탐색에서
+        메뉴 번호와 순서, 아이콘은 자동으로 지정됩니다. 빈 대메뉴는 탐색에서
         제외됩니다.
       </p>
     </Dialog>

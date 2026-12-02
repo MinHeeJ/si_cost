@@ -493,7 +493,7 @@ export function ProjectCostDetailPanel({
                   </li>
                 ))}
               </ul>
-              <CostSourceIssues issues={detail.forecast.issues} />
+              <CostSourceIssues issues={detail.forecast.issues} people={detail.forecast.people} />
             </details>
           )}
         </section>

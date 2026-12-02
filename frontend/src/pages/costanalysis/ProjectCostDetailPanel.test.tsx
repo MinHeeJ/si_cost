@@ -615,6 +615,26 @@ it("project summary uses the exact same response and current-month entry", async
     "/UI-04?projectId=contract&month=2026-01&costTab=months",
   );
 });
+it("같은 프로젝트의 월별 배분 누락을 인력과 월 수로 요약한다", async () => {
+  const open = vi.fn();
+  const original = detail("TK", "ING");
+  vi.mocked(api.getProjectCostAnalysis).mockResolvedValue({
+    ...original,
+    completeness: {
+      ...original.completeness,
+      issues: ["2025-12", "2026-01", "2026-01"].map((month) => ({
+        code: "NO_DISTRIBUTION", message: "내부 경고 문구", personId: "D-1", month,
+        assignmentId: null, metric: "cumulativeRevenue",
+      })),
+    },
+  });
+  render(<MemoryRouter><ProjectCostSummaryPanel projectId="contract" onOpenDistribution={open} /></MemoryRouter>);
+  const warning = await screen.findByTestId("project-turnkey-warnings");
+  expect(warning).toHaveTextContent("1명 · 2개월 (2025-12, 2026-01)");
+  expect(screen.queryByText("내부 경고 문구")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "배분표에서 확인" }));
+  expect(open).toHaveBeenCalledOnce();
+});
 it.each([
   ["IN", "ING", "연구개발비"],
   ["TK", "PRE", "선투입 원가"],

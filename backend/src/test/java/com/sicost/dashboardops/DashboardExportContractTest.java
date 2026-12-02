@@ -76,17 +76,17 @@ class DashboardExportContractTest {
             assertThat(workbook.getSheet("매출·원가 추이").getLastRowNum()).isEqualTo(12);
             assertThat(workbook.getSheet("인력 수급 예측").getLastRowNum()).isEqualTo(6);
             Sheet trend=workbook.getSheet("매출·원가 추이");
-            assertThat(trend.getRow(1).getCell(col(trend,"salesAmount (원)")).getNumericCellValue()).isEqualTo(1234567);
-            assertThat(trend.getRow(8).getCell(col(trend,"salesAmount (원)")).getCellType()).isEqualTo(CellType.BLANK);
-            assertThat(trend.getRow(8).getCell(col(trend,"salesTargetAmount (원)")).getNumericCellValue()).isEqualTo(2000000);
+            assertThat(trend.getRow(1).getCell(col(trend,"매출 (원)")).getNumericCellValue()).isEqualTo(1234567);
+            assertThat(trend.getRow(8).getCell(col(trend,"매출 (원)")).getCellType()).isEqualTo(CellType.BLANK);
+            assertThat(trend.getRow(8).getCell(col(trend,"매출 목표 (원)")).getNumericCellValue()).isEqualTo(2000000);
             Sheet supply=workbook.getSheet("인력 수급 예측");
-            assertThat(supply.getRow(6).getCell(col(supply,"differencePersons")).getNumericCellValue()).isEqualTo(-1.5);
+            assertThat(supply.getRow(6).getCell(col(supply,"수급 차이")).getNumericCellValue()).isEqualTo(-1.5);
             Sheet cash=workbook.getSheet("자금 3개월");
             assertThat(cash.getLastRowNum()).isEqualTo(3);
-            assertThat(cash.getRow(3).getCell(col(cash,"month")).getStringCellValue()).isEqualTo("2027-02");
-            assertThat(cash.getRow(1).getCell(col(cash,"closingBalance (원)")).getCellType()).isEqualTo(CellType.BLANK);
-            assertThat(cash.getRow(1).getCell(col(cash,"minimumCashAmount (원)")).getNumericCellValue()).isZero();
-            assertThat(cash.getRow(1).getCell(col(cash,"unconfirmedReasons.0")).getStringCellValue()).isEqualTo("급여 원천 미확인");
+            assertThat(cash.getRow(3).getCell(col(cash,"월")).getStringCellValue()).isEqualTo("2027-02");
+            assertThat(cash.getRow(1).getCell(col(cash,"월말 잔액 (원)")).getCellType()).isEqualTo(CellType.BLANK);
+            assertThat(cash.getRow(1).getCell(col(cash,"최소 필요 자금 (원)")).getNumericCellValue()).isZero();
+            assertThat(cash.getRow(1).getCell(col(cash,"미확인 사유 1")).getStringCellValue()).isEqualTo("급여 원천 미확인");
         }
         verify(dashboard,times(1)).read(eq("2026-07"),any(),any());
         verify(shared).cashBaseMonth();verifyNoMoreInteractions(shared);
@@ -94,22 +94,22 @@ class DashboardExportContractTest {
     @Test void identifiersAndFormulaTextAreStringCellsWhileZeroNegativeAndRatesRemainNumeric() throws Exception {
         try(var workbook=new XSSFWorkbook(new ByteArrayInputStream(download()))) {
             Sheet alerts=workbook.getSheet("프로젝트 경보");
-            assertThat(alerts.getRow(1).getCell(col(alerts,"projectId")).getStringCellValue()).isEqualTo("000012");
-            assertThat(alerts.getRow(1).getCell(col(alerts,"projectName")).getStringCellValue()).isEqualTo("+계약 검토");
+            assertThat(alerts.getRow(1).getCell(col(alerts,"프로젝트 번호")).getStringCellValue()).isEqualTo("000012");
+            assertThat(alerts.getRow(1).getCell(col(alerts,"프로젝트명")).getStringCellValue()).isEqualTo("+계약 검토");
             Sheet actions=workbook.getSheet("확인할 일");
-            assertThat(actions.getRow(1).getCell(col(actions,"reason")).getStringCellValue()).isEqualTo("=SUM(A1:A2)");
+            assertThat(actions.getRow(1).getCell(col(actions,"사유")).getStringCellValue()).isEqualTo("=SUM(A1:A2)");
             Sheet parts=workbook.getSheet("영업 파트별");
-            assertThat(parts.getRow(1).getCell(col(parts,"salesAmount (원)")).getNumericCellValue()).isZero();
-            assertThat(parts.getRow(1).getCell(col(parts,"projectCostAmount (원)")).getNumericCellValue()).isEqualTo(-1001);
-            assertThat(parts.getRow(1).getCell(col(parts,"projectCostAmount (천원)")).getNumericCellValue()).isEqualTo(-1.001);
-            assertThat(workbook.getSheet("요약").getRow(4).getCell(col(workbook.getSheet("요약"),"value")).getNumericCellValue()).isZero();
+            assertThat(parts.getRow(1).getCell(col(parts,"매출 (원)")).getNumericCellValue()).isZero();
+            assertThat(parts.getRow(1).getCell(col(parts,"프로젝트 원가 (원)")).getNumericCellValue()).isEqualTo(-1001);
+            assertThat(parts.getRow(1).getCell(col(parts,"프로젝트 원가 (천원)")).getNumericCellValue()).isEqualTo(-1.001);
+            assertThat(workbook.getSheet("요약").getRow(4).getCell(col(workbook.getSheet("요약"),"값")).getNumericCellValue()).isZero();
             for(Sheet sheet:workbook)for(Row row:sheet)for(Cell cell:row)assertThat(cell.getCellType()).isNotEqualTo(CellType.FORMULA);
         }
     }
     @Test void realTemporaryActorAndSeoulTimeAreRecordedAndAuditCommitsBeforeResponse() throws Exception {
         try(var workbook=new XSSFWorkbook(new ByteArrayInputStream(download()))) {
             Sheet info=workbook.getSheet("다운로드정보");
-            assertThat(info.getRow(0).getCell(1).getStringCellValue()).isEqualTo("000001");
+            assertThat(info.getRow(1).getCell(1).getStringCellValue()).isEqualTo("임시 관리자");
             assertThat(info.getRow(2).getCell(1).getStringCellValue()).isEqualTo("2026-07-15 00:00:00");
         }
         var order=inOrder(transactions,dashboard,logs);

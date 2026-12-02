@@ -586,7 +586,7 @@ export function MenusScreen({
             setRegister(false);
             setError(undefined);
             setMessage(
-              "등록했습니다. 빈 대메뉴는 자식을 추가하기 전에는 탐색에 나타나지 않습니다.",
+              "등록했습니다. 하위 메뉴를 추가하면 대메뉴가 표시됩니다.",
             );
             window.dispatchEvent(
               new CustomEvent("sicost:configuration-committed"),

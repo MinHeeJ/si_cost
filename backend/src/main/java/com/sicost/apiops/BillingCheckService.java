@@ -142,7 +142,7 @@ public class BillingCheckService {
     private static YearMonth earlier(YearMonth a,YearMonth b) {return a.isBefore(b)?a:b;}
     public static String decimal(BigDecimal value) {return value.stripTrailingZeros().toPlainString();}
     private static String db(String month) {return DatabaseMonthCodec.toDatabase(month);}
-    private static ApiException settings() {return new ApiException(500,"INTERNAL_ERROR","청구 누락 허용오차 설정(BILL_MISS_MIN/BILL_MISS_RT)을 확인해 주세요.");}
+    private static ApiException settings() {return new ApiException(500,"INTERNAL_ERROR","운영 기준에서 청구 누락 허용 금액과 비율을 확인해 주세요.");}
     public static int rank(String verdict) {return switch(verdict){case "청구 없음"->0;case "적게 청구"->1;case "많이 청구"->2;default->3;};}
     private static ChecksSummary summary(List<CheckRow> rows) {
         int matched=(int)rows.stream().filter(r->"맞음".equals(r.verdict())).count(),missing=(int)rows.stream().filter(r->"청구 없음".equals(r.verdict())).count();

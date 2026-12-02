@@ -175,11 +175,12 @@ it("renders real header and only the server calculation stage matrix without tab
   const summary = within(screen.getByTestId("distribution-comparison-banner"));
   expect(summary.getByText("불일치")).toBeVisible();
   expect(summary.getByText("1")).toHaveTextContent("1건");
-  const warnings = within(screen.getByRole("region", { name: "확인할 항목" }));
-  expect(warnings.getAllByRole("listitem").map((item) => item.textContent)).toEqual(comparison.warnings);
-  expect(
-    screen.getByRole("heading", { name: "배정·배분표 불일치 1건" }),
-  ).toBeInTheDocument();
+  expect(summary.getByText("합계 확인 필요")).toBeVisible();
+  expect(summary.getByText("투입 없음 1명 · 1개월")).toBeVisible();
+  expect(screen.queryByRole("region", { name: "확인할 항목" })).not.toBeInTheDocument();
+  expect(screen.getByText("배분액은 있으나 실제 투입 없음")).toBeVisible();
+  fireEvent.click(summary.getByRole("button", { name: "불일치 상세 보기" }));
+  expect(screen.getByRole("heading", { name: "배정·배분표 상세" })).toHaveFocus();
 });
 it.each(["LOSE", "END"] as const)(
   "%s distribution badge is gray",

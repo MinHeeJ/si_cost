@@ -1,7 +1,10 @@
+import { historyTargetLabel, historyFieldLabel } from "../../shared/displayLabels";
+import { useCodeNames } from "../../shared/codeNames";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { FieldHelp } from "../../shared/FieldHelp";
+import { Pagination } from "../../shared/Pagination";
 import { KpiStrip } from "../../shared/Surface";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ErrorBanner, StatusBadge, type Tone } from "../../shared/Feedback";
 import { ApiError } from "../../shared/api";
 import { formatDateTime, formatShortDate } from "../../shared/format";
@@ -11,7 +14,9 @@ import {
   type ProgressEditorMode,
 } from "./ProjectProgressEditor";
 import * as api from "./projectProgressApi";
-import { noWeeklyMemo, progressReasonText } from "./progressFormat";
+import { ProjectWarnings, type ProjectWarning } from "../projects/ProjectWarnings";
+import { isTurnkeyWarning } from "../distribution/turnkeyWarnings";
+import { noWeeklyMemo } from "./progressFormat";
 import { usePermission } from "../../shared/permission/PermissionBoundary";
 import "./projectProgress.css";
 
@@ -20,8 +25,12 @@ export type ProjectProgressPanelProps = {
   projectId: string;
   year: number;
   onChanged?(): Promise<void>;
+  onOpenCostSummary?(): void;
+  onOpenIssues?(): void;
   onDirtyChange?(dirty: boolean): void;
 };
+const HISTORY_PAGE_SIZE = 10;
+
 const tone = (status: string): Tone =>
   status === "완료" || status === "정상"
     ? "ok"
@@ -37,8 +46,11 @@ export function ProjectProgressPanel({
   projectId,
   year,
   onChanged,
+  onOpenCostSummary,
+  onOpenIssues,
   onDirtyChange,
 }: ProjectProgressPanelProps) {
+  const displayName = useCodeNames("PROJ_STEP");
   const canSteps = usePermission("UI-01", "UPD"),
     canMemo = usePermission(permissionScreen, "UPD");
   const [data, setData] = useState<api.ProjectProgress>();
@@ -53,6 +65,14 @@ export function ProjectProgressPanel({
     [historyLoading, setHistoryLoading] = useState(false);
   const [historyTable, setHistoryTable] = useState("");
   const [calculation, setCalculation] = useState(false);
+  const historyId = useId();
+  const historyRequest = useRef(0);
+  const historyHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!historyOpen) return;
+    historyHeading.current?.focus({ preventScroll: true });
+    historyHeading.current?.scrollIntoView?.({ block: "start" });
+  }, [historyOpen]);
   const load = useCallback(async () => {
     setLoading(true);
     setError(undefined);
@@ -73,6 +93,9 @@ export function ProjectProgressPanel({
     setError(undefined);
     setMode(undefined);
     setHistoryOpen(false);
+    setHistory(undefined);
+    setHistoryTable("");
+    setHistoryLoading(false);
     setMessage("");
     setReloadOnly(false);
     void api
@@ -88,23 +111,24 @@ export function ProjectProgressPanel({
       });
     return () => {
       live = false;
+      historyRequest.current += 1;
     };
   }, [projectId, year]);
   async function loadHistory(page = 1, table = historyTable) {
+    const current = ++historyRequest.current;
     setHistoryLoading(true);
     setHistoryError(undefined);
     try {
-      setHistory(
-        await api.getProjectProgressHistory(projectId, {
-          page,
-          size: 20,
-          ...(table ? { targetTable: table } : {}),
-        }),
-      );
+      const result = await api.getProjectProgressHistory(projectId, {
+        page,
+        size: HISTORY_PAGE_SIZE,
+        ...(table ? { targetTable: table } : {}),
+      });
+      if (current === historyRequest.current) setHistory(result);
     } catch (e) {
-      setHistoryError(e);
+      if (current === historyRequest.current) setHistoryError(e);
     } finally {
-      setHistoryLoading(false);
+      if (current === historyRequest.current) setHistoryLoading(false);
     }
   }
   async function saved(result: api.ProgressMutation) {
@@ -121,7 +145,47 @@ export function ProjectProgressPanel({
       setMessage("저장됐지만 다시 불러오지 못했습니다. 다시 조회해 주세요.");
     }
   }
+  const stepsHeading = useRef<HTMLHeadingElement>(null);
+  const memoHeading = useRef<HTMLHeadingElement>(null);
   const status = data?.status;
+  const reasons = status?.reasons ?? [];
+  const importantOverdue = reasons.find((reason) => reason.kind === "기한지난HIGH");
+  const overdue = reasons.find((reason) => reason.kind === "기한지난이슈");
+  const visibleReasons = overdue ? reasons.filter((reason) => reason !== importantOverdue) : reasons;
+  const sourceIssues = status?.completeness.issues ?? [];
+  const warningItems = visibleReasons.map((reason, index): ProjectWarning => {
+    const base = { id: reason.kind, testId: `progress-reason-${index}`, severity: reason.light };
+    switch (reason.kind) {
+      case "기한지난이슈":
+      case "기한지난HIGH":
+        return {
+          ...base,
+          severity: importantOverdue?.light ?? reason.light,
+          label: "기한이 지난 이슈",
+          detail: reason === overdue ? `${reason.value}건${importantOverdue ? ` · 중요 ${importantOverdue.value}건` : ""}` : `중요 ${reason.value}건`,
+          action: onOpenIssues && { label: "이슈 보기", run: onOpenIssues },
+        };
+      case "일정 늦음":
+        return { ...base, label: "일정 지연", detail: `계획 대비 ${reason.value}%p 뒤처짐`,
+          action: { label: "단계 보기", run: () => stepsHeading.current?.focus() } };
+      case "메모경과":
+      case "주간 메모 없음":
+        return { ...base, label: reason.kind === "메모경과" ? "주간 메모 미갱신" : "주간 메모 없음",
+          detail: reason.kind === "메모경과" ? `마지막 작성 후 ${reason.value}일 경과` : `계약 시작 후 ${reason.value}일 경과`,
+          action: { label: "메모 보기", run: () => memoHeading.current?.focus() } };
+      case "진척대비원가":
+        return { ...base, label: "진척 대비 원가", detail: `원가 사용률이 실적보다 ${reason.value}%p 높음`,
+          action: onOpenCostSummary && { label: "원가 요약 보기", run: onOpenCostSummary } };
+      default:
+        return { ...base, label: reason.kind, detail: `${reason.value} · 기준 ${reason.threshold}` };
+    }
+  });
+  if (sourceIssues.some((issue) => isTurnkeyWarning(issue.code))) {
+    warningItems.push({
+      id: "turnkey-distribution", label: "턴키 배정·배분 확인 필요", severity: "주의",
+      action: onOpenCostSummary && { label: "기본 정보에서 원가 확인", run: onOpenCostSummary },
+    });
+  }
   const locked = !data || data.readOnly || loading || reloadOnly;
   return (
     <section
@@ -171,6 +235,8 @@ export function ProjectProgressPanel({
             <button
               type="button"
               data-testid="progress-history"
+              aria-expanded={historyOpen}
+              aria-controls={historyOpen ? historyId : undefined}
               onClick={() => {
                 setHistoryOpen(!historyOpen);
                 if (!historyOpen) void loadHistory();
@@ -179,79 +245,71 @@ export function ProjectProgressPanel({
               관련 변경 이력{historyOpen ? " 접기" : ""}
             </button>
           </header>
-          {status.reasons.map((reason, i) => (
-            <p
-              data-testid={`progress-reason-${i}`}
-              key={`${reason.kind}-${i}`}
-              className={`sicost-banner sicost-tone-${tone(reason.light)}`}
-            >
-              {progressReasonText(reason.kind, reason.value)} · 기준{" "}
-              {reason.threshold}
-            </p>
-          ))}
+          <ProjectWarnings title="진행 점검" items={warningItems} />
           {calculation && (
             <aside
               data-testid="progress-calculation-panel"
               className="sicost-banner sicost-tone-info"
             >
               <p>
-                {data.calculationNotice} 기준일 {status.baseDate} · 원가 기준월{" "}
-                {status.costMonth}. 일정 늦음 = P − A, 진척대비원가 = U − A, U =
-                C/B × 100. 메모 경과 = 기준일 − MAX(WRT_DT), 메모 없음은
-                max(등록일, 계약시작일), 미래는 0일.
+                일정과 원가 신호는 확인이 필요한 항목을 알려줍니다. 자세한 금액은 프로젝트 원가 분석에서 확인하세요.
+                기준일 {status.baseDate} · 원가 기준월 {status.costMonth}
               </p>
-              {status.reasons.map((r, i) => (
-                <p key={i}>
-                  {r.kind}: {r.formula}
-                </p>
-              ))}
+              <ul>
+                <li>일정 지연은 계획 진척률과 실제 진척률의 차이입니다.</li>
+                <li>진척 대비 원가는 예산 사용률과 실제 진척률의 차이입니다.</li>
+                <li>기한을 넘긴 이슈 중 완료하지 않은 건을 표시합니다.</li>
+                <li>메모가 없으면 등록일과 계약 시작일 중 늦은 날부터 경과 일수를 셉니다.</li>
+              </ul>
             </aside>
           )}
-          <KpiStrip className="project-progress-metrics">
-            <div>
-              <span>계획</span>
-              <strong>{status.planProgress}%</strong>
-              <div
-                className="project-progress-meter"
-                aria-label={`계획 ${status.planProgress}%`}
-              >
-                <span style={{ width: `${status.planProgress}%` }} />
-              </div>
-              <span>{status.planBasis}</span>
-            </div>
-            <div>
-              <span>실적</span>
-              <strong>{status.actualProgress}%</strong>
-              <div
-                className="project-progress-meter"
-                aria-label={`실적 ${status.actualProgress}%`}
-              >
-                <span style={{ width: `${status.actualProgress}%` }} />
-              </div>
-            </div>
-            {status.contractType === "TK" && (
+          <div className="project-progress-metric-container">
+            <KpiStrip className="project-progress-metrics" label="진행 지표">
               <div>
-                <span>원가 사용률</span>
-                <strong>
-                  {status.costUsage == null ? "–" : `${status.costUsage}%`}
-                </strong>
+                <span>계획</span>
+                <strong>{status.planProgress}%</strong>
+                <div
+                  className="project-progress-meter"
+                  aria-label={`계획 ${status.planProgress}%`}
+                >
+                  <span style={{ width: `${status.planProgress}%` }} />
+                </div>
+                <span>{status.planBasis}</span>
               </div>
-            )}
-            <div>
-              <span>일정 늦음</span>
-              <strong>{status.scheduleGap}%p</strong>
-            </div>
-            {status.contractType === "TK" && (
               <div>
-                <span>진척대비원가</span>
-                <strong>
-                  {status.costProgressGap == null
-                    ? "–"
-                    : `${status.costProgressGap}%p`}
-                </strong>
+                <span>실적</span>
+                <strong>{status.actualProgress}%</strong>
+                <div
+                  className="project-progress-meter"
+                  aria-label={`실적 ${status.actualProgress}%`}
+                >
+                  <span style={{ width: `${status.actualProgress}%` }} />
+                </div>
               </div>
-            )}
-          </KpiStrip>
+              <div>
+                <span>일정 늦음</span>
+                <strong>{status.scheduleGap}%p</strong>
+              </div>
+              {status.contractType === "TK" && (
+                <div className="project-progress-cost-metric">
+                  <span>원가 사용률</span>
+                  <strong>
+                    {status.costUsage == null ? "–" : `${status.costUsage}%`}
+                  </strong>
+                </div>
+              )}
+              {status.contractType === "TK" && (
+                <div className="project-progress-cost-metric">
+                  <span>진척 대비 원가</span>
+                  <strong>
+                    {status.costProgressGap == null
+                      ? "–"
+                      : `${status.costProgressGap}%p`}
+                  </strong>
+                </div>
+              )}
+            </KpiStrip>
+          </div>
           <p>
             현재 단계{" "}
             {status.allStepsCompleted
@@ -263,12 +321,9 @@ export function ProjectProgressPanel({
             마지막 업데이트{" "}
             {status.lastUpdatedDate == null
               ? noWeeklyMemo(status.elapsedDays)
-              : `${status.lastUpdatedDate} · ${status.elapsedDays}일 경과`}{" "}
-            {status.updateWarning && (
-              <StatusBadge tone="warn">미갱신 주의</StatusBadge>
-            )}
+              : status.lastUpdatedDate}
           </p>
-          {status.completeness.issues.map((i, index) => (
+          {sourceIssues.filter((issue) => !isTurnkeyWarning(issue.code)).map((i, index) => (
             <p
               key={index}
               data-testid={`progress-source-issue-${index}`}
@@ -288,7 +343,7 @@ export function ProjectProgressPanel({
             </p>
           )}
           <header className="project-progress-actions">
-            <h2>단계</h2>
+            <h2 ref={stepsHeading} tabIndex={-1}>단계</h2>
             {!data.steps.length && (
               <button
                 data-testid="progress-initialize"
@@ -371,7 +426,7 @@ export function ProjectProgressPanel({
             </table>
           </div>
           <header className="project-progress-actions">
-            <h2>주간 메모</h2>
+            <h2 ref={memoHeading} tabIndex={-1}>주간 메모</h2>
             <button
               data-testid="progress-memo-new"
               type="button"
@@ -429,22 +484,27 @@ export function ProjectProgressPanel({
             </article>
           ))}
           {historyOpen && (
-            <section data-testid="progress-history-panel">
-              <h2>진행자료 관련 변경 이력</h2>
-              <select
-                data-testid="progress-history-table"
-                aria-label="이력 대상"
-                value={historyTable}
-                onChange={(e) => {
-                  setHistoryTable(e.target.value);
-                  void loadHistory(1, e.target.value);
-                }}
-              >
-                <option value="">전체</option>
-                <option value="TB_PJ_STEP">단계</option>
-                <option value="TB_PJ_WEEK_MEMO">메모</option>
-                <option value="TB_PJ_ISSUE">이슈</option>
-              </select>
+            <section id={historyId} aria-labelledby={historyId + "-heading"} data-testid="progress-history-panel">
+              <header className="project-progress-history-header">
+                <h2 id={historyId + "-heading"} ref={historyHeading} tabIndex={-1}>
+                  진행자료 관련 변경 이력
+                </h2>
+                <select
+                  data-testid="progress-history-table"
+                  aria-label="이력 대상"
+                  value={historyTable}
+                  disabled={historyLoading}
+                  onChange={(e) => {
+                    setHistoryTable(e.target.value);
+                    void loadHistory(1, e.target.value);
+                  }}
+                >
+                  <option value="">전체</option>
+                  <option value="TB_PJ_STEP">단계</option>
+                  <option value="TB_PJ_WEEK_MEMO">메모</option>
+                  <option value="TB_PJ_ISSUE">이슈</option>
+                </select>
+              </header>
               {historyLoading && (
                 <ScreenLoading message="변경 이력을 불러오는 중입니다." />
               )}
@@ -466,7 +526,6 @@ export function ProjectProgressPanel({
                         <tr>
                           {[
                             "대상",
-                            "키",
                             "항목",
                             "변경 전",
                             "변경 후",
@@ -483,11 +542,10 @@ export function ProjectProgressPanel({
                             data-testid={`progress-history-${h.historyId}`}
                             key={h.historyId}
                           >
-                            <td>{h.targetTable}</td>
-                            <td>{h.targetKey}</td>
-                            <td>{h.itemName}</td>
-                            <td>{h.before ?? "–"}</td>
-                            <td>{h.after ?? "–"}</td>
+                            <td>{historyTargetLabel(h.targetTable)}</td>
+                            <td>{historyFieldLabel(h.itemName)}</td>
+                            <td>{h.itemName === "PROJ_STEP_CD" ? displayName("PROJ_STEP", h.before) : (h.before ?? "–")}</td>
+                            <td>{h.itemName === "PROJ_STEP_CD" ? displayName("PROJ_STEP", h.after) : (h.after ?? "–")}</td>
                             <td>{h.registeredBy.userName}</td>
                             <td>{formatDateTime(h.registeredAt)}</td>
                           </tr>
@@ -500,30 +558,15 @@ export function ProjectProgressPanel({
                       관련 변경 이력이 없습니다.
                     </p>
                   )}
-                  <nav className="sicost-inline-pagination" aria-label="진행 변경 이력 페이지">
-                    <span>
-                      {history.total}건 · {history.page}페이지
-                    </span>
-                    <button
-                      data-testid="progress-history-previous"
-                      type="button"
-                      disabled={historyLoading || history.page === 1}
-                      onClick={() => void loadHistory(history.page - 1)}
-                    >
-                      이전
-                    </button>
-                    <button
-                      data-testid="progress-history-next"
-                      type="button"
-                      disabled={
-                        historyLoading ||
-                        history.page * history.size >= history.total
-                      }
-                      onClick={() => void loadHistory(history.page + 1)}
-                    >
-                      다음
-                    </button>
-                  </nav>
+                  <Pagination
+                    page={history.page}
+                    size={history.size}
+                    total={history.total}
+                    disabled={historyLoading}
+                    testId="progress-history"
+                    label="진행 변경 이력 페이지"
+                    onPageChange={(page) => void loadHistory(page)}
+                  />
                 </>
               )}
             </section>

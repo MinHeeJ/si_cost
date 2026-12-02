@@ -14,7 +14,7 @@ export function PayrollReceipt({ result }: { result: api.PayrollResult }) {
   return (
     <section data-testid="payroll-receipt" aria-label="급여 최초 반영 결과">
       <p>
-        {result.month} · {result.status} · 업로드 번호 {result.uploadId}
+        {result.month} · 반영 완료 · 업로드 번호 {result.uploadId}
       </p>
       <p>최초 반영 결과 · {result.changed ? "월자료 변경" : "변경 없음"}</p>
       <DataTable
@@ -24,7 +24,7 @@ export function PayrollReceipt({ result }: { result: api.PayrollResult }) {
           { id: "rowNumber", label: "원래 행", render: (r) => r.rowNumber },
           {
             id: "developerId",
-            label: "개발자 ID",
+            label: "인력 번호",
             render: (r) => (
               <span data-testid={`payroll-result-${r.rowNumber}`}>
                 {r.developerId}
@@ -142,7 +142,7 @@ export function PayrollUploadDialog({
       onDirtyChange={onDirtyChange}
       workflow={workflow}
       screenId="UI-02"
-      title="급여 업로드 B1"
+      title="급여 엑셀 업로드"
       description="관리번호* / 이름 / 급여 / 4대보험 회사 / 4대보험 본인 / 근로소득세 / 외주 공급가 · XLSX 10MiB 이하 · 첫 시트 1~5,000행. 급여 직접수정은 지원하지 않습니다."
       readOnly={readOnly}
       readOnlyMessage={readOnlyMessage}

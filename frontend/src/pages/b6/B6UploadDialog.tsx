@@ -78,7 +78,7 @@ export function B6UploadDialog({
           ? "지난 연도 또는 프로젝트 상태에 따라 조회만 할 수 있습니다."
           : "단계를 먼저 선택해 주세요."
       }
-      title="턴키 배분표 업로드 B6"
+      title="턴키 배분표 업로드"
       onTemplate={async () =>
         api.saveDownload(await api.getB6Template(projectId))
       }

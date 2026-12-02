@@ -108,6 +108,7 @@ export function ProjectsScreen({
   const [distribution, setDistribution] = useState<{
     id: string;
     customerName: string | null;
+    focusMismatch?: boolean;
   }>();
   const [upload, setUpload] =
     useState<Parameters<ProjectDistributionPanelProps["onUpload"]>[0]>();
@@ -448,6 +449,7 @@ export function ProjectsScreen({
             <ProjectDistributionPanel
               projectId={distribution.id}
               customerName={distribution.customerName}
+              focusMismatch={distribution.focusMismatch}
               amountUnit={amountUnit}
               readOnly={readOnly}
               onBack={back}
@@ -742,10 +744,11 @@ export function ProjectsScreen({
             window.scrollTo?.(0, scroll.current);
           }}
           onEdit={(detail) => setForm({ detail })}
-          onDistribution={(detail) => {
+          onDistribution={(detail, focusMismatch) => {
             setDistribution({
               id: detail.project.id,
               customerName: selected.customerName,
+              focusMismatch,
             });
             setSelected(undefined);
           }}

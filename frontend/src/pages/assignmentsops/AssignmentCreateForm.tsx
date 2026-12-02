@@ -1,3 +1,4 @@
+import { useCodeNames } from "../../shared/codeNames";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -122,6 +123,7 @@ export function AssignmentCreateForm({
   submitAssignment?(value: api.Create): Promise<{ assignmentId: string }>;
   onCandidateSaved?(id: string): Promise<void>;
 }) {
+  const displayName = useCodeNames("CTRT_TYPE", "PROJ_STAT");
   const canRate = useFieldPermission("UI-12", "billingUnitPrice"),
     canReadDeveloper = usePermission("UI-02");
   const [form, setForm] = useState<api.Create>({
@@ -492,7 +494,7 @@ export function AssignmentCreateForm({
                   key={p.id}
                   value={p.id}
                 >
-                  {p.name} · {p.contractType} · {p.status}
+                  {p.name} · {displayName("CTRT_TYPE", p.contractType)} · {displayName("PROJ_STAT", p.status)}
                 </option>
               ))}
             </select>

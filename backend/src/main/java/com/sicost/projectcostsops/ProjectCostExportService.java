@@ -1,5 +1,6 @@
 package com.sicost.projectcostsops;
 
+import com.sicost.common.excel.ExportLabels;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sicost.apiops.ProjectAnalysisDtos.Completeness;
 import com.sicost.apiops.ProjectAnalysisService;
@@ -23,7 +24,14 @@ public class ProjectCostExportService {
     }
     public Download create(ProjectCostExportInput.Export input,HttpServletRequest request) {
         var specification=new Specification("프로젝트 원가",null,List.of(new Column("projectName","프로젝트",CellType.TEXT)),
-            new TreeMap<>(input.query().filters()).toString(),input.unit()==null?"천원":input.unit(),"UI-04");
+            new TreeMap<>(input.query().filters()).entrySet().stream().map(e -> switch (e.getKey()) {
+                case "month" -> "기준월=" + e.getValue();
+                case "projectId" -> "프로젝트 번호=" + e.getValue();
+                case "contractType" -> "계약유형=" + ExportLabels.name(excel.codeLabels("CTRT_TYPE"), e.getValue());
+                case "status" -> "상태=" + ExportLabels.name(excel.codeLabels("PROJ_STAT"), e.getValue());
+                case "alertOnly" -> "경보만 보기=" + ExportLabels.yesNo(Boolean.parseBoolean(e.getValue()));
+                default -> "추가 조회 조건 적용";
+            }).collect(java.util.stream.Collectors.joining("; ")),input.unit()==null?"천원":input.unit(),"UI-04");
         return excel.generateWorkbook(specification,()->workbook(input),request);
     }
     private WorkbookData workbook(ProjectCostExportInput.Export input) {
@@ -43,11 +51,13 @@ public class ProjectCostExportService {
         String resolvedUnit=unit;Set<String> excluded=new HashSet<>(hidden);
         var columns=order.stream().filter(id->!excluded.contains(id)).map(id->new Column(id,title(id),cellType(id))).toList();
         var data=costs.getProjectCosts(input.query());
-        var sheet=new Sheet("프로젝트 원가",columns,sink->{for(var row:data.items())sink.accept(columns.stream().map(c->cell(row,c.id(),resolvedUnit)).toList());});
+        var contractTypes = excel.codeLabels("CTRT_TYPE");
+        var statuses = excel.codeLabels("PROJ_STAT");
+        var sheet=new Sheet("프로젝트 원가",columns,sink->{for(var row:data.items())sink.accept(columns.stream().map(c->cell(row,c.id(),resolvedUnit,contractTypes,statuses)).toList());});
         var completeness=(Completeness)data.summary().get("completeness");
         return new WorkbookData(List.of(sheet),List.of(new Information("기준월",data.month()),new Information("단위",unit),
-            new Information("미확인수",completeness.unknownProjectCount()),new Information("열순서",String.join(",",order)),new Information("숨김열",String.join(",",hidden)),
-            new Information("정밀도 안내","금액/MM/율/건수는 숫자 셀입니다. 예상 최종 마진율의 단가 없음은 문자 셀입니다. Excel은 15자리 초과 금액을 반올림할 수 있습니다. 정확한 값은 API에서 확인하세요.")),data.total(),data.month().replace("-",""));
+            new Information("미확인수",completeness.unknownProjectCount()),new Information("열순서",order.stream().map(ProjectCostExportService::title).collect(java.util.stream.Collectors.joining(", "))),new Information("숨김열",hidden.stream().map(ProjectCostExportService::title).collect(java.util.stream.Collectors.joining(", "))),
+            new Information("정밀도 안내","금액/MM/율/건수는 숫자 셀입니다. 예상 최종 마진율의 단가 없음은 문자 셀입니다. Excel은 15자리 초과 금액을 반올림할 수 있습니다. 정확한 값은 화면에서 확인하세요.")),data.total(),data.month().replace("-",""));
     }
     private static String csv(JsonNode value){var result=new ArrayList<String>();value.forEach(n->result.add(n.asText()));return String.join(",",result);}
     private static boolean text(String id){return Set.of("projectName","contractType","status","alerts").contains(id);}
@@ -56,7 +66,7 @@ public class ProjectCostExportService {
         return text(id) ? CellType.TEXT : CellType.NUMBER;
     }
     private static boolean amount(String id){return !text(id)&&!Set.of("planMm","actualMm","freeMm","cumulativeMargin","forecastMargin","monthlyMargin","targetMargin","targetGap","budgetUsage").contains(id);}
-    private static Object cell(Map<String,Object> row,String id,String unit) {
+    private static Object cell(Map<String,Object> row,String id,String unit,Map<String,String> contractTypes,Map<String,String> statuses) {
         Object value=row.get(id);
         if(value==null) {
             if("forecastMargin".equals(id) && row.get("completeness") instanceof Completeness completeness
@@ -65,6 +75,8 @@ public class ProjectCostExportService {
             return null;
         }
         if("alerts".equals(id))return ((List<?>)value).stream().map(a->Objects.toString(((Map<?,?>)a).get("message"),"")).collect(java.util.stream.Collectors.joining(", "));
+        if ("contractType".equals(id)) return ExportLabels.name(contractTypes, value.toString());
+        if ("status".equals(id)) return ExportLabels.name(statuses, value.toString());
         if(text(id))return value.toString();
         var number=new BigDecimal(value.toString());return amount(id)?MasterDataValidator.amountInUnit(number,unit):number;
     }

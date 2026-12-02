@@ -269,7 +269,7 @@ export function BusinessUserForm({
             <div role="alert" className="sicost-banner sicost-tone-bad">
               {error instanceof Error ? error.message : "처리하지 못했습니다."}
               {error instanceof ApiError && (
-                <span>요청 ID: {error.body.requestId}</span>
+                <span>문의 번호: {error.body.requestId}</span>
               )}
               <button
                 type="button"

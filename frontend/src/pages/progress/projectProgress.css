@@ -14,24 +14,53 @@
 .project-progress-actions strong {
   margin-right: auto;
 }
-.project-progress-metrics {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-
-  gap: 0;
-  background: var(--surface);
-  border-radius: 10px;
-  box-shadow: var(--e1);
-  overflow: hidden;
+.project-progress-history-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 12px;
 }
-.project-progress-metrics > div {
-  display: grid;
+.project-progress-history-header h2 {
+  margin: 0;
+  scroll-margin-top: 16px;
+}
+.project-progress-history-header select {
+  margin-left: auto;
+  min-width: 96px;
+}
+.project-progress-metric-container {
+  container: progress-metrics / inline-size;
+}
+.sicost-kpi-strip.project-progress-metrics {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
-  padding: 16px;
-  border: 0;
-  box-shadow: var(--e1);
-  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.sicost-kpi-strip.project-progress-metrics > div {
+  display: grid;
+  align-content: start;
+  grid-column: span 2;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
   background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: none;
+}
+.sicost-kpi-strip.project-progress-metrics > .project-progress-cost-metric {
+  grid-column: span 3;
+}
+@container progress-metrics (max-width: 300px) {
+  .sicost-kpi-strip.project-progress-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sicost-kpi-strip.project-progress-metrics > :is(div, .project-progress-cost-metric) {
+    grid-column: 1 / -1;
+  }
 }
 .project-progress-metrics span {
   font-size: 12px;
@@ -104,14 +133,4 @@
   .project-progress-memo dl {
     grid-template-columns: 1fr;
   }
-}
-
-.project-progress-metrics > * {
-  border: 0;
-  border-radius: 0;
-  box-shadow:
-    -1px 0 0 var(--divider),
-    0 -1px 0 var(--divider);
-  background: transparent;
-  padding: 18px 22px 17px;
 }

@@ -69,7 +69,7 @@ public class WorkforceForecastExportService {
             sink -> data.hiring().forEach(h -> sink.accept(Arrays.asList(com.sicost.common.excel.ExportLabels.name(jobs,h.jobCode()), h.firstShortageMonth(), decimal(h.maximumShortage()),
                 h.recommendedStartMonth(), h.startNow() ? "지금" : "", h.candidateCount())))));
         sheets.add(new Sheet("미확인", List.of(text("field", "항목"), number("needSn", "필요순번"), text("reason", "사유"), text("status", "상태")),
-            sink -> data.issues().forEach(i -> sink.accept(Arrays.asList(i.field(), i.needSn(), i.reason(), i.status())))));
+            sink -> data.issues().forEach(i -> sink.accept(Arrays.asList(com.sicost.common.excel.ExportLabels.forecastIssue(i.field()), i.needSn(), i.reason(), "미확인")))));
         List<Information> info = new ArrayList<>();
         info.add(new Information("기간", data.from() + " ~ " + YearMonth.parse(data.from()).plusMonths(data.months() - 1)));
         info.add(new Information("기준일", data.basisDate())); info.add(new Information("기준월", data.standardMonth()));

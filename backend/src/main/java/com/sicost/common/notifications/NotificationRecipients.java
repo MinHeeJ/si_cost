@@ -22,21 +22,21 @@ public final class NotificationRecipients {
         List<String> reasons = new ArrayList<>();
         List<Group> result = new ArrayList<>();
         add(selected, reasons, roles, r -> r.role().equals("PM") && scopes.stream().anyMatch(s -> s.userId().equals(r.userId())
-            && "PROJ".equals(s.type()) && projectId.equals(s.projectId())), "프로젝트 PM 미지정");
+            && "PROJ".equals(s.type()) && projectId.equals(s.projectId())), "프로젝트 관리자가 지정되지 않았습니다.");
         result.add(group(1, selected, reasons));
         if (part == null || part.partId() == null) {
-            add(selected, reasons, roles, r -> r.role().equals("EXEC"), "영업파트 미지정 · EXEC 대체 수신자 미지정");
+            add(selected, reasons, roles, r -> r.role().equals("EXEC"), "영업 파트와 대체 수신 경영진이 지정되지 않았습니다.");
         } else if (part.headquarters()) {
             Predicate<Role> hq = r -> r.role().equals("SALES_LDR") && scopes.stream().anyMatch(s -> s.userId().equals(r.userId())
                 && "PART".equals(s.type()) && part.partId().equals(s.partId()));
-            if (roles.stream().anyMatch(hq)) add(selected, reasons, roles, hq, "HQ SALES_LDR 미지정");
-            else add(selected, reasons, roles, r -> r.role().equals("EXEC"), "HQ SALES_LDR 없음 · EXEC 대체 수신자 미지정");
+            if (roles.stream().anyMatch(hq)) add(selected, reasons, roles, hq, "담당 영업 파트장이 없어 본사 영업 파트장에게 보냅니다.");
+            else add(selected, reasons, roles, r -> r.role().equals("EXEC"), "담당 영업 파트장과 본사 영업 파트장이 없어 경영진을 대체 수신자로 확인합니다.");
         } else {
-            add(selected, reasons, roles, r -> r.role().equals("SALES_LDR") && Objects.equals(part.leaderId(), r.userId()), "영업파트 SALES_LDR 미지정");
+            add(selected, reasons, roles, r -> r.role().equals("SALES_LDR") && Objects.equals(part.leaderId(), r.userId()), "해당 영업 파트의 파트장이 지정되지 않았습니다.");
         }
         result.add(group(2, selected, reasons));
-        add(selected, reasons, roles, r -> r.role().equals("EXEC"), "EXEC 미지정");
-        add(selected, reasons, roles, r -> r.role().equals("FIN"), "FIN 미지정");
+        add(selected, reasons, roles, r -> r.role().equals("EXEC"), "경영진이 지정되지 않았습니다.");
+        add(selected, reasons, roles, r -> r.role().equals("FIN"), "재무 담당자가 지정되지 않았습니다.");
         result.add(group(3, selected, reasons));
         return List.copyOf(result);
     }

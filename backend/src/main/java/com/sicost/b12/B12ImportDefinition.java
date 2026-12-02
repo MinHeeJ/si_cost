@@ -47,7 +47,7 @@ public class B12ImportDefinition {
         "청구월은 몇 월분인지를 목록(YYYY-MM)에서 고릅니다. 발행일은 세금계산서 작성일입니다. 올해이면서 마감되지 않은 달, 운영 시작월 이후만 받습니다.",
         "날짜 칸(발행일·입금 예정일·입금일)은 날짜 서식(YYYY-MM-DD)입니다. 2026-11-24처럼 입력하세요. 20261124처럼 날짜가 아닌 값은 엑셀에서 막고, 다른 파일에서 붙여넣은 글자는 YYYY-MM-DD가 아니면 업로드 검사에서 오류입니다.",
         "금액 칸(공급가·세액·입금액)은 원 단위 정수이며 천 단위 쉼표가 자동으로 표시됩니다. 소수는 엑셀에서 막습니다.",
-        "공급가는 1원 이상 정수입니다. 세액은 비우면 청구월의 부가세율(운영 기준 VAT_RT)로 계산하며, 입력했는데 계산값(원 미만 버림)과 다르면 오류입니다.",
+        "공급가는 1원 이상 정수입니다. 세액은 비우면 청구월의 등록된 부가세율로 계산하며, 입력했는데 계산값(원 미만 버림)과 다르면 오류입니다.",
         "입금 예정일을 비우면 청구월 다음 달 25일입니다. 발행일보다 빠를 수 없습니다. 세금계산서 번호를 비우면 '번호 미입력'으로 표시됩니다.",
         "입금일을 넣으면 입금도 함께 등록합니다. 입금액을 비우면 합계 전액입니다. 입금일은 발행일 이후·오늘 이전이어야 하고, 그 달이 마감되지 않아야 합니다.",
         "이미 등록된 청구에 입금만 추가하려면 '입금 대상 청구번호'(B-YYYYMM-NNN)와 입금일(필요하면 입금액)만 채우고 나머지 칸은 비워 두세요. 입금액을 비우면 남은 미수금 전액입니다.",
@@ -298,7 +298,7 @@ public class B12ImportDefinition {
     private BigDecimal rate(SourceRow row, YearMonth month, Context context, List<Problem> list) {
         BigDecimal rate = context.rates().computeIfAbsent(month.toString(), m -> Optional.ofNullable(bills.standard("VAT_RT", m))).orElse(null);
         if (rate == null || rate.signum() < 0 || rate.compareTo(new BigDecimal("100")) > 0) {
-            issue(row, "청구월", "ERR", "청구월의 부가세율 운영 기준(VAT_RT)이 없습니다. 운영 기준을 먼저 등록해 주세요.", list); return null;
+            issue(row, "청구월", "ERR", "청구월의 부가세율 기준이 등록되어 있지 않습니다. 운영 기준을 먼저 등록해 주세요.", list); return null;
         }
         return rate.stripTrailingZeros();
     }

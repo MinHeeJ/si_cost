@@ -12,6 +12,7 @@ import {
   formatDistributionAmount,
 } from "./MonthlyMatrixTable";
 import { DistributionUploadResultDialog } from "./DistributionUploadResultDialog";
+import { summarizeTurnkeyWarnings, turnkeyWarningLabels } from "./turnkeyWarnings";
 import * as api from "./distributionApi";
 import { getProject } from "../projects/projectsApi";
 import { CodeName, useCodeNames } from "../../shared/codeNames";
@@ -23,6 +24,7 @@ export type ProjectDistributionPanelProps = {
   amountUnit?: api.AmountUnit;
   readOnly?: boolean;
   refreshKey?: number;
+  focusMismatch?: boolean;
   onBack(): void;
   onUpload(context: {
     projectId: string;
@@ -48,6 +50,7 @@ export function ProjectDistributionPanel({
   amountUnit = "원",
   readOnly = false,
   refreshKey = 0,
+  focusMismatch = false,
   onBack,
   onUpload,
 }: ProjectDistributionPanelProps) {
@@ -65,6 +68,17 @@ export function ProjectDistributionPanel({
     [pending, setPending] = useState(false),
     [resultId, setResultId] = useState<number>();
   const busy = useRef(false);
+  const mismatchHeading = useRef<HTMLHeadingElement>(null);
+  const focusedProject = useRef<string>();
+  useEffect(() => {
+    if (focusMismatch && comparison && focusedProject.current !== projectId) {
+      focusedProject.current = projectId;
+      mismatchHeading.current?.focus();
+    }
+  }, [comparison, focusMismatch, projectId]);
+  const mismatchGroups = summarizeTurnkeyWarnings((comparison?.items ?? []).map((item) => ({
+    kind: item.type, personId: item.developerId, month: item.month,
+  })));
   const step = comparison?.selectedStep ?? undefined;
   const calculationUpload = uploads
     .filter((row) => row.step === step && row.status === "APPLIED")
@@ -209,21 +223,24 @@ export function ProjectDistributionPanel({
       {comparison && (
         <KpiStrip as="section" label="배분표 비교 요약" data-testid="distribution-comparison-banner">
           <KpiItem label="계산표 총액" value={money(comparison.totalAmount)} unit={unit} />
-          <KpiItem label="계약금액과 차이" value={money(comparison.differenceAmount)} unit={unit} />
-          <KpiItem label="불일치" value={comparison.mismatchCount} unit="건" />
-        </KpiStrip>
-      )}
-      {comparison && comparison.warnings.length > 0 && (
-        <section className="distribution-warnings" aria-label="확인할 항목">
-          <h2>확인할 항목</h2>
-          <ul>
-            {comparison.warnings.map((warning, index) => (
-              <li data-testid={`distribution-warning-${index}`} key={index}>
-                {warning}
-              </li>
+          <KpiItem
+            label="계약금액과 차이"
+            value={money(comparison.differenceAmount)}
+            unit={unit}
+            status={comparison.differenceAmount !== "0" && <StatusBadge tone="warn">합계 확인 필요</StatusBadge>}
+          />
+          <KpiItem
+            label="불일치"
+            value={comparison.mismatchCount}
+            unit="건"
+            comparison={mismatchGroups.map(({ kind, people, months }) => (
+              <div key={kind}>{kind === "NO_DISTRIBUTION" ? "배분 누락" : "투입 없음"} {people}명 · {months.length}개월</div>
             ))}
-          </ul>
-        </section>
+            source={comparison.mismatchCount > 0 && (
+              <button type="button" onClick={() => mismatchHeading.current?.focus()}>불일치 상세 보기</button>
+            )}
+          />
+        </KpiStrip>
       )}
       <SectionCard
         title="배분표"
@@ -281,7 +298,7 @@ export function ProjectDistributionPanel({
       </SectionCard>
       {header && (
         <>
-          <h2>배정·배분표 불일치 {comparison?.mismatchCount ?? 0}건</h2>
+          <h2 ref={mismatchHeading} tabIndex={-1}>배정·배분표 상세</h2>
           <DataTable
             rows={comparison?.items ?? []}
             rowKey={(row) => `${row.developerId}-${row.month}-${row.type}`}
@@ -303,7 +320,7 @@ export function ProjectDistributionPanel({
                 label: "유형",
                 render: (row) => (
                   <StatusBadge tone="warn">
-                    {row.type === "NO_ASSIGNMENT" ? "배정 없음" : "배분표 없음"}
+                    {turnkeyWarningLabels[row.type]}
                   </StatusBadge>
                 ),
               },

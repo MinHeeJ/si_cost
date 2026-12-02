@@ -33,7 +33,7 @@ class ExcelExportServiceTest {
         var columns=List.of(new Column("amount","금액*",CellType.TEXT));
         var output=new ByteArrayOutputStream();
         try (var download=service.generateTemplate(new Specification("재무_등록양식",null,columns,"B2","원","UI-10"),List.of("원 정수 입력"),request)) {
-            assertThat(download.filename()).isEqualTo("B2_재무양식_20260102_085900.xlsx");
+            assertThat(download.filename()).isEqualTo("재무_등록양식_20260102_085900.xlsx");
             verify(logs).append(argThat(e -> e.screenId().equals("UI-10") && e.fileType().equals("재무_등록양식") && e.count()==0),same(request));
             verify(transactions,times(2)).commit(any());
             download.transferTo(output);
@@ -49,7 +49,7 @@ class ExcelExportServiceTest {
         var columns=List.of(new Column("inputValue","입력값",CellType.TEXT));
         try (var download=service.generate(new Specification("재무_업로드검사","999999999999",columns,"전체 문제","원","UI-10"),
                 sink -> sink.accept(List.of("=1+1")),request)) {
-            assertThat(download.filename()).isEqualTo("B2_검사_999999999999_20260102_085900.xlsx");
+            assertThat(download.filename()).isEqualTo("재무_업로드검사_999999999999_20260102_085900.xlsx");
             download.transferTo(output);
         }
         try (var book=new XSSFWorkbook(new ByteArrayInputStream(output.toByteArray()))) {
@@ -102,7 +102,7 @@ class ExcelExportServiceTest {
                 assertThat(workbook.getSheetAt(0).getRow(row).getCell(1).getNumericCellValue()).isEqualTo(1234.567);
                 assertThat(workbook.getSheetAt(0).getRow(row).getCell(2).getStringCellValue()).isEqualTo("은행 ****1234");
             }
-            assertThat(workbook.getSheetAt(1).getRow(0).getCell(1).getStringCellValue()).isEqualTo("admin");
+            assertThat(workbook.getSheetAt(1).getRow(1).getCell(1).getStringCellValue()).isEqualTo("관리자");
             assertThat(workbook.getSheetAt(1).getRow(5).getCell(1).getNumericCellValue()).isEqualTo(4);
         }
     }
@@ -153,14 +153,14 @@ class ExcelExportServiceTest {
             assertThat(file.filename()).isEqualTo("거래처_20260102_085900.xlsx");
         }
         try (var file = service.generateTemplate(new Specification("개발자_등록양식", null, columns, "B8", "원", "UI-02"), List.of(), request)) {
-            assertThat(file.filename()).isEqualTo("B8_개발자양식_20260102_085900.xlsx");
+            assertThat(file.filename()).isEqualTo("개발자_등록양식_20260102_085900.xlsx");
         }
         verify(queries).menus();
     }
     @Test void b8TemplateUsesExplicitSpecificationAndLeavesLegacyTemplateOnUi15() throws Exception {
         var columns = List.of(new Column("name","이름",CellType.TEXT));
         try (var download = service.generateTemplate(new Specification("개발자_등록양식",null,columns,"B8","원","UI-02"),List.of("입력 안내"),request)) {
-            assertThat(download.filename()).startsWith("B8_개발자양식_");
+            assertThat(download.filename()).startsWith("개발자_등록양식_");
             var bytes = new ByteArrayOutputStream();download.transferTo(bytes);
             try (var book = new XSSFWorkbook(new ByteArrayInputStream(bytes.toByteArray()))) {
                 assertThat(book.getSheet("입력안내").getRow(0).getCell(0).getStringCellValue()).isEqualTo("입력 안내");
@@ -174,7 +174,7 @@ class ExcelExportServiceTest {
     @Test void b8IssuesRequireUploadIdAndPreserveScreenAndFilename() throws Exception {
         var columns = List.of(new Column("reason","사유",CellType.TEXT));
         try (var download = service.generate(new Specification("개발자_업로드검사","12",columns,"검사","원","UI-02"),sink -> sink.accept(List.of("확인")),request)) {
-            assertThat(download.filename()).isEqualTo("B8_검사_12_20260102_085900.xlsx");
+            assertThat(download.filename()).isEqualTo("개발자_업로드검사_12_20260102_085900.xlsx");
         }
         verify(logs).append(argThat(event -> event.screenId().equals("UI-02") && event.targetId().equals("12")),same(request));
         assertThatThrownBy(() -> service.generate(new Specification("개발자_업로드검사",null,columns,"검사","원","UI-02"),sink -> {},request)).isInstanceOf(ApiException.class);

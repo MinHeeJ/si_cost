@@ -37,31 +37,6 @@
   overflow-wrap: anywhere;
 }
 
-.distribution-warnings {
-  background: var(--surface);
-  border-inline-start: 3px solid var(--warn);
-  border-radius: 8px;
-  box-shadow: var(--e1);
-  padding: 14px 18px;
-}
-
-.distribution-warnings h2 {
-  margin: 0;
-  color: var(--warn);
-  font-size: 14px;
-}
-
-.distribution-warnings ul {
-  display: grid;
-  gap: 6px;
-  margin: 6px 0 0;
-  padding-inline-start: 20px;
-}
-
-.distribution-warnings li::marker {
-  color: var(--warn);
-}
-
 .distribution-tabs {
   display: flex;
   align-items: center;

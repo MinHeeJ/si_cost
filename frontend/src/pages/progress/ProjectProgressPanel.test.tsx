@@ -145,6 +145,8 @@ function draw(
   data = original,
   props: {
     onChanged?: () => Promise<void>;
+    onOpenCostSummary?: () => void;
+    onOpenIssues?: () => void;
     onDirtyChange?: (value: boolean) => void;
   } = {},
 ) {
@@ -176,9 +178,9 @@ it("주간 메모 없음 이유와 마지막 업데이트에 같은 계약 시�
       ],
     },
   });
-  expect(await screen.findByTestId("progress-reason-0")).toHaveTextContent(
-    "주간 메모 없음(계약 시작 79일)",
-  );
+  const row = await screen.findByTestId("progress-reason-0");
+  expect(within(row).getByText("주간 메모 없음")).toBeInTheDocument();
+  expect(within(row).getByText("계약 시작 후 79일 경과")).toBeInTheDocument();
   expect(screen.getByText(/마지막 업데이트/)).toHaveTextContent(
     "주간 메모 없음(계약 시작 79일)",
   );
@@ -207,7 +209,7 @@ beforeEach(() => {
     items: [],
     total: 0,
     page: 1,
-    size: 20,
+    size: 10,
   });
   for (const fn of [
     api.createProjectProgressSteps,
@@ -231,26 +233,26 @@ it("서버 계획/실적/단계/PM/메모/업데이트와 위험 종류별 공�
   expect(screen.getByText("지연")).toHaveClass("sicost-tone-bad");
   expect(screen.getByText("진행중")).toHaveClass("sicost-tone-info");
   expect(screen.getByText(/마지막 업데이트/)).toHaveTextContent("2026-06-01");
-  expect(screen.getByTestId("progress-reason-0")).toHaveTextContent(
-    "메모경과 30",
-  );
+  expect(within(screen.getByTestId("progress-reason-0")).getByText("주간 메모 미갱신")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "메모 보기" }));
+  expect(screen.getByRole("heading", { name: "주간 메모" })).toHaveFocus();
   expect(screen.getByText(/현재 단계/)).toHaveTextContent("관리자");
   expect(screen.getByText("원가 자료 확인 필요")).toBeInTheDocument();
   expect(api.createProjectProgressSteps).not.toHaveBeenCalled();
 });
-it("계산 방법은 기준일과 원문 1차 경보 및 수식을 설명한다", async () => {
+it("계산 방법은 기준일과 계산 근거를 업무 용어로 설명한다", async () => {
   draw();
   await userEvent.click(
     await screen.findByRole("button", { name: "계산 방법" }),
   );
   expect(screen.getByTestId("progress-calculation-panel")).toHaveTextContent(
-    "1차 경보",
+    "확인이 필요한 항목",
   );
   expect(screen.getByTestId("progress-calculation-panel")).toHaveTextContent(
     "2026-07-01",
   );
   expect(screen.getByTestId("progress-calculation-panel")).toHaveTextContent(
-    "P − A",
+    "계획 진척률과 실제 진척률의 차이",
   );
 });
 it("빈 단계와 메모에서 GET 자동 생성 없이 초기화를 확인한다", async () => {
@@ -646,15 +648,76 @@ it("관련 이력은 별도 API로 실제 전후값과 서버처리자를 보인
     ],
     total: 1,
     page: 1,
-    size: 20,
+    size: 10,
   });
   draw();
   await userEvent.click(
     await screen.findByRole("button", { name: "관련 변경 이력" }),
   );
   expect(await screen.findByTestId("progress-history-1")).toHaveTextContent(
-    "CMPL_DT",
+    "완료일",
   );
   expect(screen.getByTestId("progress-history-1")).toHaveTextContent("관리자");
-  expect(screen.getByRole("button", { name: "다음" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "다음 페이지" })).toBeDisabled();
+  expect(screen.getByRole("heading", { name: "진행자료 관련 변경 이력" })).toHaveFocus();
+  expect(api.getProjectProgressHistory).toHaveBeenCalledWith(original.projectId, { page: 1, size: 10 });
+});
+
+it("관련 이력에서 페이지 번호로 이동하고 대상 변경 시 첫 페이지로 돌아간다", async () => {
+  vi.mocked(api.getProjectProgressHistory).mockImplementation(async (projectId, query) => ({
+    projectId,
+    items: [],
+    total: query?.targetTable ? 4 : 23,
+    page: query?.page ?? 1,
+    size: query?.size ?? 10,
+  }));
+  draw();
+  await userEvent.click(await screen.findByRole("button", { name: "관련 변경 이력" }));
+  await userEvent.click(await screen.findByRole("button", { name: "3 페이지" }));
+  expect(api.getProjectProgressHistory).toHaveBeenLastCalledWith(original.projectId, { page: 3, size: 10 });
+  expect(await screen.findByText("21-23 / 23건")).toBeInTheDocument();
+  const target = screen.getByRole("combobox", { name: "이력 대상" });
+  expect(target).toHaveDisplayValue("전체");
+  await userEvent.selectOptions(target, "TB_PJ_STEP");
+  expect(api.getProjectProgressHistory).toHaveBeenLastCalledWith(original.projectId, {
+    page: 1, size: 10, targetTable: "TB_PJ_STEP",
+  });
+  expect(await screen.findByRole("button", { name: "1 페이지" })).toHaveAttribute("aria-current", "page");
+});
+
+it("기한 초과 중요 이슈를 한 줄에 집계하고 턴키 경고를 원가 안내로 연결한다", async () => {
+  const open = vi.fn();
+  const openIssues = vi.fn();
+  draw({
+    ...original,
+    status: {
+      ...original.status,
+      reasons: [
+        { kind: "기한지난HIGH", light: "위험", value: "1", threshold: "1", formula: "" },
+        { kind: "기한지난이슈", light: "주의", value: "1", threshold: "1", formula: "" },
+      ],
+      completeness: {
+        ...original.status.completeness,
+        issues: [{ code: "NO_DISTRIBUTION", message: "중복 경고 원문", month: "2026-07", personId: "D-1", assignmentId: null, metric: "cumulativeCost" }],
+      },
+    },
+  }, { onOpenCostSummary: open, onOpenIssues: openIssues });
+  const row = await screen.findByTestId("progress-reason-0");
+  expect(within(row).getByText("위험")).toHaveClass("sicost-tone-bad");
+  expect(within(row).getByText("1건 · 중요 1건")).toBeInTheDocument();
+  await userEvent.click(within(row).getByRole("button", { name: "이슈 보기" }));
+  expect(openIssues).toHaveBeenCalledOnce();
+  expect(screen.getAllByTestId(/^progress-reason-/)).toHaveLength(1);
+  expect(screen.queryByText("중복 경고 원문")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "기본 정보에서 원가 확인" }));
+  expect(open).toHaveBeenCalledOnce();
+});
+
+it.each([["TK", 5], ["MO", 3]] as const)("%s 진행 지표에서 계약유형에 맞는 %i개 카드를 유지한다", async (contractType, count) => {
+  draw({ ...original, status: { ...original.status, contractType } });
+  const metrics = await screen.findByLabelText("진행 지표");
+  expect(metrics.children).toHaveLength(count);
+  expect([...metrics.children].map((card) => card.firstElementChild?.textContent)).toEqual(
+    contractType === "TK" ? ["계획", "실적", "일정 늦음", "원가 사용률", "진척 대비 원가"] : ["계획", "실적", "일정 늦음"],
+  );
 });

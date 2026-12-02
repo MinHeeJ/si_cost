@@ -131,8 +131,8 @@ class IndividualProfitabilityExportContractTest {
             assertThat(detail.getRow(2).getCell(8).getStringCellValue()).isEqualTo("0001");
             assertThat(detail.getRow(2).getCell(8).getCellType()).isEqualTo(CellType.STRING);
             assertThat(detail.getRow(2).getCell(15).getNumericCellValue()).isEqualTo(0.6);
-            assertThat(info(book,"부모/상세 기준").getStringCellValue()).contains("월평균","원본");
-            for(String key:List.of("처리자ID","처리자명","생성시각","기간","조건","단위","보기","인원","미확인수")) assertThat(info(book,key)).isNotNull();
+            assertThat(info(book,"요약·상세 기준").getStringCellValue()).contains("월평균","달별");
+            for(String key:List.of("파일 종류","내려받은 사람","생성시각","기간","조건","단위","보기","인원","미확인수")) assertThat(info(book,key)).isNotNull();
         }
     }
     static org.apache.poi.ss.usermodel.Cell info(XSSFWorkbook book,String label) {

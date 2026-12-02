@@ -152,7 +152,7 @@ export function B5UploadDialog({
   };
   return (
     <ExcelUploadDialog
-      title="투입 신규 업로드 B5"
+      title="투입 신규 업로드"
       screenId="UI-12"
       workflow={workflow}
       onClose={onClose}
@@ -161,7 +161,7 @@ export function B5UploadDialog({
       readOnly={readOnly}
       confirmAllowed={!mustRecheck && !invalidSelections}
       onTemplate={async () => api.saveDownload(await api.getB5Template())}
-      description="프로젝트ID* / 관리번호* / 직무* / 투입일* / 철수일* / 월 MM / 청구 단가 / 투입 구분* / 계약상 인력 관리번호 / 연장 가능성 · XLSX 10MiB 이하 · 첫 시트 1~5,000행. 신규 전용이며 수정은 변경 기록을 사용하세요."
+      description="프로젝트ID* / 관리번호* / 직무* / 투입일* / 철수일* / 월 MM / 청구 단가 / 투입 구분* / 계약상 인력 관리번호 / 연장 가능성 · XLSX 10MB 이하 · 첫 시트 1~5,000행. 신규 전용이며 수정은 변경 기록을 사용하세요."
       emptyRegistrationMessage="등록된 투입 배정은 없습니다."
       renderContext={() => (
         <p>
@@ -287,7 +287,7 @@ export function B5UploadDialog({
         receipt && (
           <section data-testid="b5-receipt">
             <p>
-              최초 반영 결과 · {receipt.status} · 업로드 번호 {receipt.uploadId}
+              최초 반영 결과 · 반영 완료 · 업로드 번호 {receipt.uploadId}
             </p>
             <DataTable
               rows={receipt.results}
@@ -300,7 +300,7 @@ export function B5UploadDialog({
                 },
                 {
                   id: "assignmentId",
-                  label: "최종 ASGN_ID",
+                  label: "등록된 배정 번호",
                   render: (r) => r.assignmentId,
                 },
               ]}

@@ -420,7 +420,7 @@ export function PayrollDialog({
                 )}
               </div>
               <p className="payroll-sub">
-                이름 ASC / DEV_ID ASC · 저장 snapshot · 급여 직접수정 없음
+                이름순 · 같은 이름은 관리번호순 · 등록한 급여는 조회만 할 수 있습니다.
               </p>
               {!error && validMonth(month) && (
                 <DataTable
@@ -442,7 +442,7 @@ export function PayrollDialog({
           ) : (
             <section role="tabpanel" data-testid="payroll-history-panel">
               <div className="payroll-toolbar">
-                <p>B1 / UI-02 / 선택월 {month}</p>
+                <p>월별 급여 · 선택한 월 {month}</p>
                 <button
                   type="button"
                   data-testid="payroll-history-refresh"

@@ -1,3 +1,4 @@
+import { CodeName } from "../../shared/codeNames";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { Pagination } from "../../shared/Pagination";
@@ -127,7 +128,7 @@ export function AssignmentCandidatesPanel({
                       >
                         <td>{row.projectName}</td>
                         <td>{row.developerName}</td>
-                        <td>{row.jobCode}</td>
+                        <td><CodeName group="JOB" value={row.jobCode} /></td>
                         <td>
                           {row.startDate} ~ {row.endDate}
                         </td>

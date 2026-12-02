@@ -33,6 +33,9 @@ export type ProjectDetailContext = {
   currentDate: string;
   amountUnit: "원" | "천원" | "백만원";
   onChanged(): Promise<void>;
+  onOpenDistribution?(): void;
+  onOpenCostSummary?(): void;
+  onOpenIssues?(): void;
   onDirtyChange?(dirty: boolean): void;
 };
 export type ProjectDetailRegistration = {
@@ -56,7 +59,7 @@ type Props = {
   labels(group: string, code: string): string;
   onClose(): void;
   onEdit(detail: api.ProjectDetail): void;
-  onDistribution(detail: api.ProjectDetail): void;
+  onDistribution(detail: api.ProjectDetail, focusMismatch?: boolean): void;
   onChanged(): Promise<void>;
   onDirtyChange?(dirty: boolean): void;
   registration?: ProjectDetailRegistration;
@@ -173,6 +176,20 @@ export function ProjectDetailPanel({
   }
   const p = detail?.project,
     locked = !detail || detail.readOnly || year < currentYear;
+  const costSummaryRef = useRef<HTMLDivElement>(null);
+  const focusCostSummary = useRef(false);
+  const issuesPanelRef = useRef<HTMLDivElement>(null);
+  const focusIssues = useRef(false);
+  useEffect(() => {
+    if (tab === "basic" && focusCostSummary.current) {
+      focusCostSummary.current = false;
+      costSummaryRef.current?.focus();
+    }
+    if (tab === "issues" && focusIssues.current) {
+      focusIssues.current = false;
+      issuesPanelRef.current?.focus();
+    }
+  }, [tab]);
   const context: ProjectDetailContext | undefined = detail && {
     detail,
     year,
@@ -181,6 +198,16 @@ export function ProjectDetailPanel({
     amountUnit,
     readOnly: locked,
     onChanged: refresh,
+    onOpenDistribution:
+      detail.project.contractType === "TK" && !dirty ? () => onDistribution(detail, true) : undefined,
+    onOpenCostSummary: !dirty && registration?.costSummary ? () => {
+      focusCostSummary.current = true;
+      setTab("basic");
+    } : undefined,
+    onOpenIssues: !dirty && registration?.issues ? () => {
+      focusIssues.current = true;
+      setTab("issues");
+    } : undefined,
     onDirtyChange: childDirty,
   };
   const money = (value: string | null) =>
@@ -301,7 +328,11 @@ export function ProjectDetailPanel({
               {tab === "progress" &&
                 context &&
                 registration?.progress?.(context)}
-              {tab === "issues" && context && registration?.issues?.(context)}
+              {tab === "issues" && context && registration?.issues && (
+                <div ref={issuesPanelRef} tabIndex={-1} aria-label="프로젝트 이슈">
+                  {registration.issues(context)}
+                </div>
+              )}
               {tab === "basic" && (
                 <>
                   <dl className="project-info">
@@ -480,7 +511,11 @@ export function ProjectDetailPanel({
                       <p>직접 경비 합계 {money(detail.directExpenseTotal)}</p>
                     </>
                   )}
-                  {context && registration?.costSummary?.(context)}
+                  {context && registration?.costSummary && (
+                    <div ref={costSummaryRef} tabIndex={-1} aria-label="프로젝트 원가 요약">
+                      {registration.costSummary(context)}
+                    </div>
+                  )}
                   {!registration?.progress && !registration?.issues && (
                     <p className="project-help">
                       진행현황·이슈는 후속 기능에서 제공합니다.

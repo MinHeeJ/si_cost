@@ -95,7 +95,7 @@ class DistributionImportContractTest {
             var sheet=book.getSheetAt(0);List<String> columns=new ArrayList<>();for(var cell:sheet.getRow(0))columns.add(cell.getStringCellValue());
             assertThat(columns).containsExactly("구분","관리번호","이름","항목명","2026-06","2026-07","합계");assertThat(sheet.getPhysicalNumberOfRows()).isEqualTo(1);
             assertThat(book.getSheet("입력안내")).isNotNull();assertThat(book.getSheet("다운로드정보").getRow(4).getCell(1).getStringCellValue()).isEqualTo("원");
-            assertThat(book.getSheet("다운로드정보").getRow(0).getCell(1).getStringCellValue()).isEqualTo("admin");
+            assertThat(book.getSheet("다운로드정보").getRow(1).getCell(1).getStringCellValue()).isEqualTo("관리자");
         }
         verify(logs).append(argThat(e->e.action().equals("DNLD")&&e.screenId().equals("UI-01")),any());verify(transactions,atLeastOnce()).commit(any());verify(mapper,never()).insertCell(any());
     }

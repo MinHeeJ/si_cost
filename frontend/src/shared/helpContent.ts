@@ -96,7 +96,7 @@ export const helpContent = [
     "place": "등록 폼",
     "kind": "A",
     "target": "직위",
-    "text": "공통코드(UI-27) 「직위」. 팀장·그룹장 수당 계산에 씁니다."
+    "text": "공통코드 「직위」. 팀장·그룹장 수당 계산에 씁니다."
   },
   {
     "screen": "UI-02",
@@ -691,7 +691,7 @@ export const helpContent = [
     "place": "화면",
     "kind": "F",
     "target": "시스템 묶음 🔒",
-    "text": "시스템 묶음: 끌 수 없고, 안의 메뉴를 밖으로 옮길 수 없습니다(LOCK_YN=Y)"
+    "text": "시스템 묶음: 끌 수 없고, 안의 메뉴를 밖으로 옮길 수 없습니다"
   },
   {
     "screen": "UI-25",

@@ -73,7 +73,7 @@ class UploadIssuesDatabaseTest {
             assertThat(sheet.getRow(2).getCell(3).getStringCellValue()).isEqualTo("저장된 발췌…");
             assertThat(sheet.getRow(3).getCell(3).getCellType()).isEqualTo(org.apache.poi.ss.usermodel.CellType.STRING);
             assertThat(book.getSheetAt(1).getRow(5).getCell(1).getNumericCellValue()).isEqualTo(121);
-            for(var row:sheet)if(row.getRowNum()>0)assertThat(row.getCell(0).getStringCellValue()).isEqualTo("WARN");
+            for(var row:sheet)if(row.getRowNum()>0)assertThat(row.getCell(0).getStringCellValue()).isEqualTo("경고");
         }
         assertThat(state()).isEqualTo(before);
         assertThat(db.sql.queryForMap("SELECT user_id,act_type_cd,scrn_id FROM tb_sy_accs_log")).isEqualTo(Map.of("user_id","admin","act_type_cd","DNLD","scrn_id","UI-15"));

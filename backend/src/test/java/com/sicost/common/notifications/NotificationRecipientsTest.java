@@ -17,7 +17,7 @@ class NotificationRecipientsTest {
     @Test void missingOrdinaryLeaderDoesNotFallBackToAdminOrExecutive() {
         var groups=dunning("P",new Part("PART",false,"missing"),List.of(role("admin","ADMIN"),role("exec","EXEC")),List.of());
         assertThat(groups.get(1).recipients()).isEmpty();
-        assertThat(groups.get(1).unassignedReasons()).contains("영업파트 SALES_LDR 미지정");
+        assertThat(groups.get(1).unassignedReasons()).contains("해당 영업 파트의 파트장이 지정되지 않았습니다.");
     }
     @Test void headquartersUsesAllScopedSalesLeadersWithoutUnscopedLeaders() {
         var groups=dunning("P",new Part("HQ",true,null),List.of(role("one","SALES_LDR"),role("two","SALES_LDR"),role("other","SALES_LDR")),

@@ -1,3 +1,4 @@
+import { historyTargetLabel, historyFieldLabel } from "../../shared/displayLabels";
 import { formatDateTimeSeconds } from "../../shared/format";
 import { useEffect, useRef, useState } from "react";
 import { DataTable, type Column } from "../../shared/DataTable";
@@ -34,8 +35,8 @@ const columns: Column<FinancialHistoryEntry>[] = [
     label: "일시",
     render: (row) => formatDateTimeSeconds(row.occurredAt),
   },
-  { id: "targetTable", label: "대상 테이블", render: (row) => row.targetTable },
-  { id: "targetKey", label: "대상 키", render: (row) => row.targetKey },
+  { id: "targetTable", label: "대상", render: (row) => historyTargetLabel(row.targetTable) },
+  { id: "targetKey", label: "대상 번호", render: (row) => row.targetKey },
   {
     id: "changeType",
     label: "유형",
@@ -45,7 +46,7 @@ const columns: Column<FinancialHistoryEntry>[] = [
       </StatusBadge>
     ),
   },
-  { id: "field", label: "변경 항목", render: (row) => row.field },
+  { id: "field", label: "변경 항목", render: (row) => historyFieldLabel(row.field) },
   ...(["beforeValue", "afterValue", "reason"] as const).map(
     (id): Column<FinancialHistoryEntry> => ({
       id,

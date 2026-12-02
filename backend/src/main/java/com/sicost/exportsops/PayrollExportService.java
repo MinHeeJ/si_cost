@@ -39,11 +39,11 @@ public class PayrollExportService {
 
     private static final Map<String, Field> FIELDS = Map.ofEntries(
         Map.entry("month", new Field("급여월", CellType.TEXT, Row::month)),
-        Map.entry("developerId", new Field("개발자 ID", CellType.TEXT, Row::developerId)),
+        Map.entry("developerId", new Field("인력 번호", CellType.TEXT, Row::developerId)),
         Map.entry("managementNo", new Field("관리번호", CellType.TEXT, Row::managementNo)),
         Map.entry("developerName", new Field("이름", CellType.TEXT, Row::developerName)),
-        Map.entry("employeeType", new Field("저장직원구분", CellType.TEXT, Row::employeeType)),
-        Map.entry("directClass", new Field("저장직간접", CellType.TEXT, Row::directClass)),
+        Map.entry("employeeType", new Field("직원구분", CellType.TEXT, Row::employeeType)),
+        Map.entry("directClass", new Field("직접/간접", CellType.TEXT, Row::directClass)),
         Map.entry("payAmount", new Field("입력급여", CellType.NUMBER, Row::payAmount)),
         Map.entry("allowanceAmount", new Field("계산수당", CellType.NUMBER, Row::allowanceAmount)),
         Map.entry("companyInsuranceAmount", new Field("회사보험", CellType.NUMBER, Row::companyInsuranceAmount)),
@@ -92,14 +92,20 @@ public class PayrollExportService {
             if (!column.isTextual() || !FIELDS.containsKey(id) || !selected.add(id)) throw InputValidator.invalid("columns");
         }
 
-        String conditions = "month=" + DatabaseMonthCodec.toApi(query.month())
-            + (query.q() == null ? "" : "; q=" + query.q());
+        String conditions = "기준월=" + DatabaseMonthCodec.toApi(query.month())
+            + (query.q() == null ? "" : "; 검색어=" + query.q());
         var specification = new Specification("월별급여", null,
             selected.stream().map(id -> FIELDS.get(id).column(id, unit)).toList(), conditions, unit, "UI-02");
         return excel.generate(specification, sink -> {
+            var employeeTypes = selected.contains("employeeType") ? excel.codeLabels("EMP_TYPE") : Map.<String,String>of();
+            var directClasses = selected.contains("directClass") ? excel.codeLabels("DRCT_CLS") : Map.<String,String>of();
             try (var rows = payroll.exportRows(query)) {
                 for (Row row : rows) {
-                    sink.accept(selected.stream().map(id -> FIELDS.get(id).cell(row, unit)).toList());
+                    sink.accept(selected.stream().map(id -> switch (id) {
+                        case "employeeType" -> com.sicost.common.excel.ExportLabels.name(employeeTypes, row.employeeType());
+                        case "directClass" -> com.sicost.common.excel.ExportLabels.name(directClasses, row.directClass());
+                        default -> FIELDS.get(id).cell(row, unit);
+                    }).toList());
                 }
             } catch (IOException e) {
                 throw new UncheckedIOException(e);

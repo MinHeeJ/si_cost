@@ -626,7 +626,7 @@ function SharedApplicationContent({
             onClick={() => setUtility("search")}
           >
             <Icon name="search" size={17} />
-            <span>화면 이름이나 화면 ID로 찾기</span>
+            <span>화면 이름으로 찾기</span>
             <kbd>Ctrl K</kbd>
           </button>
           <span className="sicost-header-spacer" />

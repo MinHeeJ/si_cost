@@ -183,7 +183,7 @@ it("keeps source Q separate from current D/M and downloads the displayed Q", asy
   await screen.findByText(/선택월 2026-06/);
   expect(screen.getByText(/현재 미수·할일/)).toHaveTextContent("2026-07");
   expect(screen.getByTestId("dashboard-close")).toHaveTextContent(
-    "당시 마감 사본",
+    "마감 당시 결과",
   );
   await userEvent.click(screen.getByTestId("dashboard-export"));
   await waitFor(() =>

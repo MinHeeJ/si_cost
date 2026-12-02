@@ -54,9 +54,9 @@ export function B8UploadDialog(
       {...props}
       workflow={workflow}
       screenId="UI-02"
-      title="개발자 신규 엑셀 업로드 B8"
+      title="개발자 등록 엑셀 업로드"
       onTemplate={template}
-      description="B8 개발자 신규 등록 · XLSX 10MiB 이하 · 첫 시트 1~5,000행 · 파일명 1~200자. 기존 개발자는 수정·재개하지 않습니다. 검사 후 같은 파일로 전량 반영합니다. 응답 유실 시 같은 File/uploadId로 수동 재요청하여 확인하세요. 자동 재시도하지 않습니다."
+      description="신규 개발자 등록 · XLSX 10MB 이하 · 첫 시트 1~5,000행 · 파일명 1~200자. 기존 개발자는 수정·재개하지 않습니다. 검사 후 같은 파일로 전량 반영합니다. 응답 유실 시 같은 File/uploadId로 수동 재요청하여 확인하세요. 자동 재시도하지 않습니다."
     />
   );
 }

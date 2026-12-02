@@ -204,7 +204,7 @@ export function SalesCommandError({
         </ol>
         {error.body.requestId && (
           <small className="sicost-feedback-reference">
-            요청 ID {error.body.requestId}
+            문의 번호 {error.body.requestId}
           </small>
         )}
       </FeedbackNotice>
@@ -216,7 +216,7 @@ export function SalesCommandError({
         ? error.message
         : "처리하지 못했습니다. 다시 조회해 주세요."}
       {error instanceof ApiError && error.body.requestId && (
-        <p>요청 ID {error.body.requestId}</p>
+        <p>문의 번호 {error.body.requestId}</p>
       )}
     </div>
   );

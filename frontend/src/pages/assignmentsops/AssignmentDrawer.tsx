@@ -201,7 +201,7 @@ export function AssignmentDrawer({
             rows={months?.items ?? []}
             rowKey={(m) => m.month}
             loading={loading}
-            empty="저장된 월자료가 없습니다. 전기간 보호 배정은 원천/이력만 등록됩니다."
+            empty="저장된 월별 내역이 없습니다. 전체 기간이 마감된 배정은 배정 정보와 변경 이력만 등록됩니다."
             columns={[
               { id: "month", label: "월", render: (m) => m.month },
               {

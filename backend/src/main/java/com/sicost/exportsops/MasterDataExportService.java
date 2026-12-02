@@ -1,5 +1,6 @@
 package com.sicost.exportsops;
 
+import com.sicost.common.excel.ExportLabels;
 import com.sicost.common.TimeConfiguration;
 import com.sicost.common.excel.ExcelExportService;
 import com.sicost.common.security.AccountCipher;
@@ -37,8 +38,10 @@ public class MasterDataExportService {
         LocalDate date = LocalDate.now(clock.withZone(TimeConfiguration.SEOUL));
         var query = new MasterDataExportMapper.Query(input.filters(), date, date.format(DateTimeFormatter.ofPattern("yyyyMM")), input.sort(), input.direction());
         var specification = new Specification(clients ? "거래처" : "영업파트", null, columns,
-            "type=" + Objects.toString(input.filters().type(), "전체") + "; useYn=" + Objects.toString(input.filters().useYn(), "전체") +
-            "; q=" + Objects.toString(input.filters().q(), "") + "; sort=" + input.sort() + " " + input.direction(), input.amountUnit());
+            "거래처 구분=" + (input.filters().type() == null ? "전체" : ExportLabels.name(excel.codeLabels("CLNT_TYPE"), input.filters().type()))
+            + "; 사용 여부=" + ("Y".equals(input.filters().useYn()) ? "사용" : "N".equals(input.filters().useYn()) ? "중지" : "전체")
+            + "; 검색어=" + Objects.toString(input.filters().q(), "") + "; 정렬=" + TITLES.getOrDefault(input.sort(), "기본")
+            + " " + ExportLabels.sortDirection(input.direction()), input.amountUnit());
         return excel.generate(specification, sink -> repository.read(input.view(), query, row -> {
             List<Object> values = new ArrayList<>();
             for (String id : input.columns()) {

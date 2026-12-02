@@ -120,9 +120,9 @@ class SettlementFeatureExportTest {
             sheet.getRow(0).forEach(cell->headers.add(cell.getStringCellValue()));
             assertThat(headers).contains("구분","이익률","목표 단가","필요 인상률","가정 연 증가");
             assertThat(headers.contains("월 인건비")).isEqualTo(sensitive);
-            assertThat(sheet.getRow(1).getCell(headers.indexOf("구분")).getStringCellValue()).isEqualTo("FL");
+            assertThat(sheet.getRow(1).getCell(headers.indexOf("구분")).getStringCellValue()).isEqualTo("프리랜서");
             assertThat(sheet.getRow(2).getCell(headers.indexOf("가정 연 증가")).getNumericCellValue()).isEqualTo(3600000);
-            assertThat(book.getSheet("계산 방법").getRow(1).getCell(1).getStringCellValue()).contains("인건비C");
+            assertThat(book.getSheet("계산 방법").getRow(1).getCell(1).getStringCellValue()).contains("인건비", "반올림");
             var text=new StringBuilder();
             for(var page:book)for(var r:page)for(var cell:r)text.append(cell.toString()).append('\n');
             if(!sensitive)assertThat(text.toString()).doesNotContain("2808000","monthlyLaborCost","월 인건비");

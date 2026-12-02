@@ -66,7 +66,7 @@ const failedRefresh =
   "저장됐지만 다시 불러오지 못했습니다. 다시 조회해 주세요.";
 const errorText = (error: unknown) =>
   error instanceof ApiError
-    ? `${error.message} · ${error.body.field ?? ""} · 문의 번호: ${error.body.requestId}`
+    ? `${error.message} · 문의 번호: ${error.body.requestId}`
     : error instanceof Error
       ? error.message
       : "요청에 실패했습니다.";

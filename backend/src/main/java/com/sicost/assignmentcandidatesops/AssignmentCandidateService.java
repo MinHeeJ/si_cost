@@ -23,7 +23,7 @@ public class AssignmentCandidateService {
     @Transactional
     public ConfirmationResult confirm(String id,Confirmation input) {
         String actor=users.currentUser().userId();
-        if(!id.equals(input.sourceTentId()))throw new ApiException(400,"VALIDATION_ERROR","원천 후보가 일치하지 않습니다.","sourceTentId",null);
+        if(!id.equals(input.sourceTentId()))throw new ApiException(400,"VALIDATION_ERROR","선택한 배정 후보가 바뀌었습니다. 다시 조회해 주세요.","sourceTentId",null);
         var create=input.assignment();
         Origin row=repository.lock(id,create);
         if(!java.util.Objects.equals(row.projectId(),create.projectId())||!row.developerId().equals(create.developerId())||!row.jobCode().equals(create.jobCode()))

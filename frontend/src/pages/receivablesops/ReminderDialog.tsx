@@ -1,3 +1,4 @@
+import { roleLabel } from "../../shared/displayLabels";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useEffect, useRef, useState } from "react";
@@ -153,7 +154,7 @@ export function ReminderDialog({
                 <dd>
                   {preview.mailConfigured
                     ? "설정됨"
-                    : "미설정 · 메일 실패 (MAIL_NOT_CONFIGURED)"}
+                    : "이메일이 설정되지 않아 발송할 수 없습니다."}
                 </dd>
               </div>
               <div>
@@ -180,7 +181,7 @@ export function ReminderDialog({
                     >
                       <td>{person.userName}</td>
                       <td>{person.userId}</td>
-                      <td>{person.qualificationCodes.join(" · ")}</td>
+                      <td>{person.qualificationCodes.map(roleLabel).join(" · ")}</td>
                       <td>{person.emailAddress ?? "–"}</td>
                       <td>
                         {person.emailMissing ? (

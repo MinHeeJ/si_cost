@@ -27,8 +27,14 @@ public class B8Controller {
             if(Set.of("이름","직원구분","소속","주 직무","직접/간접","영업 파트").contains(title))title+="*";
             columns.add(new ExcelExportService.Column("b8Field"+i,title,ExcelExportService.CellType.TEXT));
         }
-        var specification=new ExcelExportService.Specification("개발자_등록양식",null,columns,"B8 신규 등록","원","UI-02");
-        try(var download=exports.generateTemplate(specification,B8ImportDefinition.GUIDE,request)) {
+        var specification=new ExcelExportService.Specification("개발자_등록양식",null,columns,"개발자 신규 등록","원","UI-02");
+        try(var download=exports.generateTemplateWithChoices(specification,B8ImportDefinition.GUIDE,request, () -> Map.of(
+            "직원구분", exports.activeCodeNames("EMP_TYPE", Set.of()),
+            "등급", exports.activeCodeNames("GRADE", Set.of()),
+            "주 직무", exports.activeCodeNames("JOB", Set.of()),
+            "보조 직무", exports.activeCodeNames("JOB", Set.of()),
+            "직위", exports.activeCodeNames("JBPS", Set.of()),
+            "직접/간접", exports.activeCodeNames("DRCT_CLS", Set.of())))) {
             response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
             response.setHeader("Content-Disposition",ContentDisposition.attachment().filename(download.filename(),StandardCharsets.UTF_8).build().toString());
             response.setContentLengthLong(download.size());download.transferTo(response.getOutputStream());

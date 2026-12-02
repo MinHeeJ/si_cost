@@ -40,6 +40,12 @@ class Req15CompatibilityContractTest {
                         var values=expected.deepCopy();for(var parameter:values)if(parameter.path("name").asText().equals("targetType"))
                             ((com.fasterxml.jackson.databind.node.ArrayNode)parameter.path("schema").path("enum")).add("ROLE").add("MENU");expected=values;
                     }
+                    if(path.getKey().equals("/api/projects/{id}/progress/history") && method.getKey().equals("get") && field.getKey().equals("parameters")) {
+                        var values=expected.deepCopy();
+                        for(var parameter:values)if(parameter.path("name").asText().equals("size"))
+                            ((com.fasterxml.jackson.databind.node.ArrayNode)parameter.path("schema").path("enum")).insert(0,10);
+                        expected=values;
+                    }
                     assertThat(operation.path(field.getKey())).as(path.getKey()+" "+field.getKey()).isEqualTo(expected);}
             }
         }

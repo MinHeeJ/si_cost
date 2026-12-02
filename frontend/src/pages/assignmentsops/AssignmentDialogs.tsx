@@ -700,7 +700,7 @@ export function AssignmentBulkDialog({
               onChange={(k, v) => (k === "reason" ? setReason(v) : setMemo(v))}
             />
             <p className="sicost-banner sicost-tone-warn">
-              취소 시 보호월과 원천은 보존하며 복원·삭제하지 않습니다. 지난
+              이 배정을 취소해도 이미 마감된 달의 금액과 기존 배정 기록은 남습니다. 지난
               투입기간 또는 보호월에 영향이 있으면 사유가 필요합니다. 같은 값은
               noChange입니다.
             </p>

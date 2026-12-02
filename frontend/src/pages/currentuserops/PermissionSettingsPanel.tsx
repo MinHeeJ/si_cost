@@ -1,3 +1,4 @@
+import { roleLabel } from "../../shared/displayLabels";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { useEffect, useState } from "react";
 import { ApiError } from "../../shared/api";
@@ -100,7 +101,7 @@ export function PermissionSettingsPanel({ embedded = false }: { embedded?: boole
             <dt>활성 역할</dt>
             <dd>
               {settings.roleIds.length
-                ? settings.roleIds.join(" · ")
+                ? settings.roleIds.map(roleLabel).join(" · ")
                 : "활성 역할이 없습니다."}
             </dd>
             <dt>민감항목 보기</dt>
@@ -113,19 +114,19 @@ export function PermissionSettingsPanel({ embedded = false }: { embedded?: boole
             <dt>저장 데이터범위</dt>
             <dd>
               {settings.rowScope.all ? (
-                <StatusBadge tone="info">전체 (ALL)</StatusBadge>
+                <StatusBadge tone="info">전체</StatusBadge>
               ) : (
                 <>
                   <p>
-                    담당파트 (PART):{" "}
+                    담당 영업 파트{" "}
                     {settings.rowScope.partIds.join(" · ") || "대상 없음 (0건)"}
                   </p>
                   <p>
-                    담당프로젝트 (PROJ):{" "}
+                    담당 프로젝트{" "}
                     {settings.rowScope.projectIds.join(" · ") ||
                       "대상 없음 (0건)"}
                   </p>
-                  <p>PART 행집합과 PROJ 행집합의 합집합</p>
+                  <p>담당 영업 파트와 담당 프로젝트의 자료를 모두 볼 수 있습니다.</p>
                 </>
               )}
             </dd>
@@ -162,7 +163,7 @@ export function PermissionSettingsPanel({ embedded = false }: { embedded?: boole
           <div className="sicost-table-viewport">
             <table
               className="sicost-table"
-              aria-label="활성 역할 메뉴 7동작 합집합"
+              aria-label="사용 중인 역할에 부여된 메뉴 권한"
             >
               <thead>
                 <tr>

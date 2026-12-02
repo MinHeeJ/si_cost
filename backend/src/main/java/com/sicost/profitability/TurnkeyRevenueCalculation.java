@@ -67,8 +67,9 @@ public class TurnkeyRevenueCalculation {
             for (var mismatch : comparison.items()) {
                 if (original.personId().equals(mismatch.developerId())
                     && original.month().equals(mismatch.month().replace("-", ""))) {
-                    var diagnostic = issue(original, "턴키 배정/배분 불일치: " + mismatch.type(),
-                        "TB_PJ_TK_DSTRB", new BigDecimal(mismatch.amount()));
+                    var diagnostic = new MonthlyCostIssue(original.personId(), original.month(),
+                        "턴키 배정/배분 불일치: " + mismatch.type(), "TB_PJ_TK_DSTRB", "UI-01", mismatch.amount(),
+                        project.projectId(), mismatch.type());
                     if (!issues.contains(diagnostic)) issues.add(diagnostic);
                 }
             }

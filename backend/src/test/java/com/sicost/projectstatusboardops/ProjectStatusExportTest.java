@@ -55,7 +55,7 @@ class ProjectStatusExportTest {
             assertThat(book.getSheetAt(0).getRow(2).getCell(1).getStringCellValue()).isEqualTo("0001");
             assertThat(row.getCell(4).getCellType()).isEqualTo(CellType.NUMERIC);assertThat(row.getCell(4).getNumericCellValue()).isZero();assertThat(row.getCell(6).getCellType()).isEqualTo(CellType.BLANK);
             for(var sheet:book)for(var line:sheet)for(var cell:line)assertThat(cell.getCellType()).isNotEqualTo(CellType.FORMULA);
-            assertThat(info(book,"처리자ID").getStringCellValue()).isEqualTo("admin");assertThat(info(book,"기준일").getStringCellValue()).isEqualTo("2026-07-01");assertThat(info(book,"총건수").getNumericCellValue()).isEqualTo(57);assertThat(info(book,"미확인수").getNumericCellValue()).isEqualTo(57);assertThat(info(book,"단위").getStringCellValue()).isEqualTo("백만원");
+            assertThat(info(book,"내려받은 사람").getStringCellValue()).isEqualTo("임시 관리자");assertThat(info(book,"기준일").getStringCellValue()).isEqualTo("2026-07-01");assertThat(info(book,"총건수").getNumericCellValue()).isEqualTo(57);assertThat(info(book,"미확인수").getNumericCellValue()).isEqualTo(57);assertThat(info(book,"단위").getStringCellValue()).isEqualTo("백만원");
         }
         verify(board).getProjectStatusBoard(argThat(q->"TK".equals(q.value("contractType"))&&q.page()==1));
     }

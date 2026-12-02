@@ -67,7 +67,7 @@ public class ReceivableService {
     private List<BigDecimal> thresholds(String month) {
         BigDecimal d1=repository.standard("DUN_D1",month),d2=repository.standard("DUN_D2",month),d3=repository.standard("DUN_D3",month);
         if(d1==null||d2==null||d3==null||d1.compareTo(BigDecimal.ONE)<0||d1.compareTo(d2)>=0||d2.compareTo(d3)>=0)
-            throw new ApiException(500,"INTERNAL_ERROR","미수 알림 기준일 설정(DUN_D1/DUN_D2/DUN_D3)을 확인해 주세요.");
+            throw new ApiException(500,"INTERNAL_ERROR","운영 기준에서 미수 알림 1·2·3차 기준일을 확인해 주세요.");
         return List.of(d1,d2,d3);
     }
     public static Dunning dunning(LocalDate due,LocalDate today,List<BigDecimal> thresholds) {
@@ -83,8 +83,8 @@ public class ReceivableService {
             add(selected,reasons,roles,r->r.role().equals("EXEC"),"영업파트 미지정 · EXEC 대체 수신자 미지정");
         } else if(part.headquarters()) {
             Predicate<RecipientRole> hq=r->r.role().equals("SALES_LDR")&&scopes.stream().anyMatch(s->s.userId().equals(r.userId())&&"PART".equals(s.type())&&part.partId().equals(s.partId()));
-            if(roles.stream().anyMatch(hq))add(selected,reasons,roles,hq,"HQ SALES_LDR 미지정");
-            else add(selected,reasons,roles,r->r.role().equals("EXEC"),"HQ SALES_LDR 없음 · EXEC 대체 수신자 미지정");
+            if(roles.stream().anyMatch(hq))add(selected,reasons,roles,hq,"담당 영업 파트장이 없어 본사 영업 파트장에게 보냅니다.");
+            else add(selected,reasons,roles,r->r.role().equals("EXEC"),"담당 영업 파트장과 본사 영업 파트장이 없어 경영진을 대체 수신자로 확인합니다.");
         } else add(selected,reasons,roles,r->r.role().equals("SALES_LDR")&&Objects.equals(part.leaderId(),r.userId()),"영업파트 SALES_LDR 미지정");
         result.add(group(2,selected,reasons));
         add(selected,reasons,roles,r->r.role().equals("EXEC"),"EXEC 미지정");

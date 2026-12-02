@@ -604,7 +604,7 @@ export function CommonCodesScreen({
             <div>
               <p>시스템 › 공통코드</p>
               <h1>
-                공통코드 <small>UI-27</small>
+                공통코드
               </h1>
             </div>
           )}

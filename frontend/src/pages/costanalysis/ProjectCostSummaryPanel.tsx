@@ -8,11 +8,20 @@ import {
   formatDecimal,
   type AmountUnit,
 } from "../../shared/format";
+import { ProjectWarnings } from "../projects/ProjectWarnings";
+import { isTurnkeyWarning, summarizeTurnkeyWarnings, turnkeyWarningTitles } from "../distribution/turnkeyWarnings";
 import * as api from "./projectCostApi";
 import "./projectCost.css";
 
-export function CostSourceIssues({ issues }: { issues: api.MissingReason[] }) {
+export function CostSourceIssues({
+  issues,
+  people = [],
+}: {
+  issues: api.MissingReason[];
+  people?: readonly { personId: string; personName: string }[];
+}) {
   if (!issues.length) return null;
+  const names = new Map(people.map((person) => [person.personId, person.personName]));
   return (
     <ul className="cost-source-issues">
       {issues.map((issue, i) => (
@@ -20,10 +29,9 @@ export function CostSourceIssues({ issues }: { issues: api.MissingReason[] }) {
           key={`${issue.code}-${issue.month}-${issue.personId}-${i}`}
           data-testid={`cost-source-issue-${i}`}
         >
-          {issue.month} {issue.personId} {issue.message}{" "}
-          <small>
-            {issue.code} · {issue.metric}
-          </small>
+          {[issue.month, issue.personId && names.get(issue.personId), issue.message]
+            .filter(Boolean)
+            .join(" · ")}
         </li>
       ))}
     </ul>
@@ -32,11 +40,17 @@ export function CostSourceIssues({ issues }: { issues: api.MissingReason[] }) {
 export function CostMetrics({
   detail,
   unit = "천원",
+  onOpenDistribution,
 }: {
   detail: api.Detail;
   unit?: AmountUnit;
+  onOpenDistribution?: () => void;
 }) {
   const row = detail.row;
+  const turnkeyWarnings = summarizeTurnkeyWarnings(detail.completeness.issues.flatMap((issue) =>
+    isTurnkeyWarning(issue.code) ? [{ kind: issue.code, personId: issue.personId, month: issue.month }] : [],
+  ));
+  const otherIssues = detail.completeness.issues.filter((issue) => !isTurnkeyWarning(issue.code));
   return (
     <section className="cost-metrics" data-testid="cost-metrics">
       <h3>
@@ -78,7 +92,7 @@ export function CostMetrics({
           title={`${alert.actualNumerator} / ${alert.actualDenominator}; ${alert.comparison}; 기준 ${alert.threshold}`}
           data-testid={`cost-alert-${alert.kind.toLowerCase().replaceAll("_", "-")}`}
         >
-          {alert.message} · {alert.comparison}
+          {alert.message}
         </p>
       ))}
       {row.budgetWarning && (
@@ -99,7 +113,18 @@ export function CostMetrics({
         {detail.completeness.missingBeforeMonth &&
           ` · 운영 시작 전 누락 범위 있음 (${detail.completeness.missingBeforeMonth} 이전)`}
       </p>
-      <CostSourceIssues issues={detail.completeness.issues} />
+      <ProjectWarnings
+        label="턴키 배분 확인"
+        testId="project-turnkey-warnings"
+        items={turnkeyWarnings.map(({ kind, people, months }) => ({
+          id: kind,
+          severity: "주의",
+          label: turnkeyWarningTitles[kind],
+          detail: `${people}명 · ${months.length}개월 (${months.join(", ")})`,
+          action: onOpenDistribution ? { label: "배분표에서 확인", run: onOpenDistribution } : undefined,
+        }))}
+      />
+      <CostSourceIssues issues={otherIssues} people={detail.forecast?.people} />
     </section>
   );
 }
@@ -107,10 +132,12 @@ export function ProjectCostSummaryPanel({
   projectId,
   month,
   amountUnit = "천원",
+  onOpenDistribution,
 }: {
   projectId: string;
   month?: string;
   amountUnit?: AmountUnit;
+  onOpenDistribution?: () => void;
 }) {
   const [detail, setDetail] = useState<api.Detail>();
   const [error, setError] = useState<unknown>();
@@ -152,7 +179,7 @@ export function ProjectCostSummaryPanel({
       )}
       {detail && (
         <>
-          <CostMetrics detail={detail} unit={amountUnit} />
+          <CostMetrics detail={detail} unit={amountUnit} onOpenDistribution={onOpenDistribution} />
           <ProjectCostEntryLink
             projectId={projectId}
             month={detail.month}
