@@ -24,6 +24,7 @@ export type ProjectDistributionPanelProps = {
   amountUnit?: api.AmountUnit;
   readOnly?: boolean;
   refreshKey?: number;
+  focusMismatch?: boolean;
   onBack(): void;
   onUpload(context: {
     projectId: string;
@@ -49,6 +50,7 @@ export function ProjectDistributionPanel({
   amountUnit = "원",
   readOnly = false,
   refreshKey = 0,
+  focusMismatch = false,
   onBack,
   onUpload,
 }: ProjectDistributionPanelProps) {
@@ -67,6 +69,13 @@ export function ProjectDistributionPanel({
     [resultId, setResultId] = useState<number>();
   const busy = useRef(false);
   const mismatchHeading = useRef<HTMLHeadingElement>(null);
+  const focusedProject = useRef<string>();
+  useEffect(() => {
+    if (focusMismatch && comparison && focusedProject.current !== projectId) {
+      focusedProject.current = projectId;
+      mismatchHeading.current?.focus();
+    }
+  }, [comparison, focusMismatch, projectId]);
   const mismatchGroups = summarizeTurnkeyWarnings((comparison?.items ?? []).map((item) => ({
     kind: item.type, personId: item.developerId, month: item.month,
   })));

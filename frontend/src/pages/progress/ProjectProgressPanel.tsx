@@ -1,7 +1,7 @@
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { KpiStrip } from "../../shared/Surface";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ErrorBanner, StatusBadge, type Tone } from "../../shared/Feedback";
 import { ApiError } from "../../shared/api";
 import { formatDateTime, formatShortDate } from "../../shared/format";
@@ -11,8 +11,9 @@ import {
   type ProgressEditorMode,
 } from "./ProjectProgressEditor";
 import * as api from "./projectProgressApi";
+import { ProjectWarnings, type ProjectWarning } from "../projects/ProjectWarnings";
 import { isTurnkeyWarning } from "../distribution/turnkeyWarnings";
-import { noWeeklyMemo, progressReasonText } from "./progressFormat";
+import { noWeeklyMemo } from "./progressFormat";
 import { usePermission } from "../../shared/permission/PermissionBoundary";
 import "./projectProgress.css";
 
@@ -22,6 +23,7 @@ export type ProjectProgressPanelProps = {
   year: number;
   onChanged?(): Promise<void>;
   onOpenCostSummary?(): void;
+  onOpenIssues?(): void;
   onDirtyChange?(dirty: boolean): void;
 };
 const tone = (status: string): Tone =>
@@ -40,6 +42,7 @@ export function ProjectProgressPanel({
   year,
   onChanged,
   onOpenCostSummary,
+  onOpenIssues,
   onDirtyChange,
 }: ProjectProgressPanelProps) {
   const canSteps = usePermission("UI-01", "UPD"),
@@ -124,13 +127,47 @@ export function ProjectProgressPanel({
       setMessage("저장됐지만 다시 불러오지 못했습니다. 다시 조회해 주세요.");
     }
   }
+  const stepsHeading = useRef<HTMLHeadingElement>(null);
+  const memoHeading = useRef<HTMLHeadingElement>(null);
   const status = data?.status;
   const reasons = status?.reasons ?? [];
   const importantOverdue = reasons.find((reason) => reason.kind === "기한지난HIGH");
   const overdue = reasons.find((reason) => reason.kind === "기한지난이슈");
   const visibleReasons = overdue ? reasons.filter((reason) => reason !== importantOverdue) : reasons;
   const sourceIssues = status?.completeness.issues ?? [];
-  const hasTurnkeyWarnings = sourceIssues.some((issue) => isTurnkeyWarning(issue.code));
+  const warningItems = visibleReasons.map((reason, index): ProjectWarning => {
+    const base = { id: reason.kind, testId: `progress-reason-${index}`, severity: reason.light };
+    switch (reason.kind) {
+      case "기한지난이슈":
+      case "기한지난HIGH":
+        return {
+          ...base,
+          severity: importantOverdue?.light ?? reason.light,
+          label: "기한이 지난 이슈",
+          detail: reason === overdue ? `${reason.value}건${importantOverdue ? ` · 중요 ${importantOverdue.value}건` : ""}` : `중요 ${reason.value}건`,
+          action: onOpenIssues && { label: "이슈 보기", run: onOpenIssues },
+        };
+      case "일정 늦음":
+        return { ...base, label: "일정 지연", detail: `계획 대비 ${reason.value}%p 뒤처짐`,
+          action: { label: "단계 보기", run: () => stepsHeading.current?.focus() } };
+      case "메모경과":
+      case "주간 메모 없음":
+        return { ...base, label: reason.kind === "메모경과" ? "주간 메모 미갱신" : "주간 메모 없음",
+          detail: reason.kind === "메모경과" ? `마지막 작성 후 ${reason.value}일 경과` : `계약 시작 후 ${reason.value}일 경과`,
+          action: { label: "메모 보기", run: () => memoHeading.current?.focus() } };
+      case "진척대비원가":
+        return { ...base, label: "진척 대비 원가", detail: `원가 사용률이 실적보다 ${reason.value}%p 높음`,
+          action: onOpenCostSummary && { label: "원가 요약 보기", run: onOpenCostSummary } };
+      default:
+        return { ...base, label: reason.kind, detail: `${reason.value} · 기준 ${reason.threshold}` };
+    }
+  });
+  if (sourceIssues.some((issue) => isTurnkeyWarning(issue.code))) {
+    warningItems.push({
+      id: "turnkey-distribution", label: "턴키 배정·배분 확인 필요", severity: "주의",
+      action: onOpenCostSummary && { label: "기본 정보에서 원가 확인", run: onOpenCostSummary },
+    });
+  }
   const locked = !data || data.readOnly || loading || reloadOnly;
   return (
     <section
@@ -188,23 +225,7 @@ export function ProjectProgressPanel({
               관련 변경 이력{historyOpen ? " 접기" : ""}
             </button>
           </header>
-          {visibleReasons.map((reason, i) => (
-            <p
-              data-testid={`progress-reason-${i}`}
-              key={`${reason.kind}-${i}`}
-              className={`sicost-banner sicost-tone-${tone(reason === overdue && importantOverdue ? importantOverdue.light : reason.light)}`}
-            >
-              {reason === overdue ? (
-                <>기한이 지난 이슈 {reason.value}건{importantOverdue && ` (중요 ${importantOverdue.value}건)`}</>
-              ) : reason.kind === "일정 늦음" ? (
-                <>일정 지연 {reason.value}%p</>
-              ) : reason.kind === "메모경과" ? (
-                <>주간 메모 {reason.value}일 미갱신</>
-              ) : (
-                <>{progressReasonText(reason.kind, reason.value)} · 기준 {reason.threshold}</>
-              )}
-            </p>
-          ))}
+          <ProjectWarnings title="진행 점검" items={warningItems} />
           {calculation && (
             <aside
               data-testid="progress-calculation-panel"
@@ -281,12 +302,6 @@ export function ProjectProgressPanel({
               ? noWeeklyMemo(status.elapsedDays)
               : status.lastUpdatedDate}
           </p>
-          {hasTurnkeyWarnings && (
-            <p>
-              <StatusBadge tone="warn">턴키 배정·배분 확인 필요</StatusBadge>{" "}
-              {onOpenCostSummary && <button type="button" onClick={onOpenCostSummary}>기본 정보에서 원가 확인</button>}
-            </p>
-          )}
           {sourceIssues.filter((issue) => !isTurnkeyWarning(issue.code)).map((i, index) => (
             <p
               key={index}
@@ -307,7 +322,7 @@ export function ProjectProgressPanel({
             </p>
           )}
           <header className="project-progress-actions">
-            <h2>단계</h2>
+            <h2 ref={stepsHeading} tabIndex={-1}>단계</h2>
             {!data.steps.length && (
               <button
                 data-testid="progress-initialize"
@@ -390,7 +405,7 @@ export function ProjectProgressPanel({
             </table>
           </div>
           <header className="project-progress-actions">
-            <h2>주간 메모</h2>
+            <h2 ref={memoHeading} tabIndex={-1}>주간 메모</h2>
             <button
               data-testid="progress-memo-new"
               type="button"

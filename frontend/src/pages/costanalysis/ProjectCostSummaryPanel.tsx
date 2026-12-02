@@ -8,6 +8,7 @@ import {
   formatDecimal,
   type AmountUnit,
 } from "../../shared/format";
+import { ProjectWarnings } from "../projects/ProjectWarnings";
 import { isTurnkeyWarning, summarizeTurnkeyWarnings, turnkeyWarningTitles } from "../distribution/turnkeyWarnings";
 import * as api from "./projectCostApi";
 import "./projectCost.css";
@@ -106,17 +107,17 @@ export function CostMetrics({
         {detail.completeness.missingBeforeMonth &&
           ` · 운영 시작 전 누락 범위 있음 (${detail.completeness.missingBeforeMonth} 이전)`}
       </p>
-      {turnkeyWarnings.length > 0 && (
-        <section className="project-turnkey-warnings" aria-label="턴키 배분 확인" data-testid="project-turnkey-warnings">
-          {turnkeyWarnings.map(({ kind, people, months }) => (
-            <div key={kind}>
-              <StatusBadge tone="warn">{turnkeyWarningTitles[kind]}</StatusBadge>{" "}
-              {people}명 · {months.length}개월 ({months.join(", ")})
-            </div>
-          ))}
-          {onOpenDistribution && <button type="button" onClick={onOpenDistribution}>배분표에서 확인</button>}
-        </section>
-      )}
+      <ProjectWarnings
+        label="턴키 배분 확인"
+        testId="project-turnkey-warnings"
+        items={turnkeyWarnings.map(({ kind, people, months }) => ({
+          id: kind,
+          severity: "주의",
+          label: turnkeyWarningTitles[kind],
+          detail: `${people}명 · ${months.length}개월 (${months.join(", ")})`,
+          action: onOpenDistribution ? { label: "배분표에서 확인", run: onOpenDistribution } : undefined,
+        }))}
+      />
       <CostSourceIssues issues={otherIssues} />
     </section>
   );

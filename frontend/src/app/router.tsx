@@ -847,6 +847,7 @@ const projectRegistration: ProjectsRegistration = {
       projectId={context.detail.project.id}
       year={context.year}
       onOpenCostSummary={context.onOpenCostSummary}
+      onOpenIssues={context.onOpenIssues}
       onChanged={context.onChanged}
       onDirtyChange={context.onDirtyChange}
     />

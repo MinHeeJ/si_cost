@@ -146,6 +146,7 @@ function draw(
   props: {
     onChanged?: () => Promise<void>;
     onOpenCostSummary?: () => void;
+    onOpenIssues?: () => void;
     onDirtyChange?: (value: boolean) => void;
   } = {},
 ) {
@@ -177,9 +178,9 @@ it("주간 메모 없음 이유와 마지막 업데이트에 같은 계약 시�
       ],
     },
   });
-  expect(await screen.findByTestId("progress-reason-0")).toHaveTextContent(
-    "주간 메모 없음(계약 시작 79일)",
-  );
+  const row = await screen.findByTestId("progress-reason-0");
+  expect(within(row).getByText("주간 메모 없음")).toBeInTheDocument();
+  expect(within(row).getByText("계약 시작 후 79일 경과")).toBeInTheDocument();
   expect(screen.getByText(/마지막 업데이트/)).toHaveTextContent(
     "주간 메모 없음(계약 시작 79일)",
   );
@@ -232,9 +233,9 @@ it("서버 계획/실적/단계/PM/메모/업데이트와 위험 종류별 공�
   expect(screen.getByText("지연")).toHaveClass("sicost-tone-bad");
   expect(screen.getByText("진행중")).toHaveClass("sicost-tone-info");
   expect(screen.getByText(/마지막 업데이트/)).toHaveTextContent("2026-06-01");
-  expect(screen.getByTestId("progress-reason-0")).toHaveTextContent(
-    "주간 메모 30일 미갱신",
-  );
+  expect(within(screen.getByTestId("progress-reason-0")).getByText("주간 메모 미갱신")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "메모 보기" }));
+  expect(screen.getByRole("heading", { name: "주간 메모" })).toHaveFocus();
   expect(screen.getByText(/현재 단계/)).toHaveTextContent("관리자");
   expect(screen.getByText("원가 자료 확인 필요")).toBeInTheDocument();
   expect(api.createProjectProgressSteps).not.toHaveBeenCalled();
@@ -662,6 +663,7 @@ it("관련 이력은 별도 API로 실제 전후값과 서버처리자를 보인
 
 it("기한 초과 중요 이슈를 한 줄에 집계하고 턴키 경고를 원가 안내로 연결한다", async () => {
   const open = vi.fn();
+  const openIssues = vi.fn();
   draw({
     ...original,
     status: {
@@ -675,8 +677,12 @@ it("기한 초과 중요 이슈를 한 줄에 집계하고 턴키 경고를 원�
         issues: [{ code: "NO_DISTRIBUTION", message: "중복 경고 원문", month: "2026-07", personId: "D-1", assignmentId: null, metric: "cumulativeCost" }],
       },
     },
-  }, { onOpenCostSummary: open });
-  expect(await screen.findByText("기한이 지난 이슈 1건 (중요 1건)")).toHaveClass("sicost-tone-bad");
+  }, { onOpenCostSummary: open, onOpenIssues: openIssues });
+  const row = await screen.findByTestId("progress-reason-0");
+  expect(within(row).getByText("위험")).toHaveClass("sicost-tone-bad");
+  expect(within(row).getByText("1건 · 중요 1건")).toBeInTheDocument();
+  await userEvent.click(within(row).getByRole("button", { name: "이슈 보기" }));
+  expect(openIssues).toHaveBeenCalledOnce();
   expect(screen.getAllByTestId(/^progress-reason-/)).toHaveLength(1);
   expect(screen.queryByText("중복 경고 원문")).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "기본 정보에서 원가 확인" }));
