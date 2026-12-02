@@ -37,7 +37,7 @@ export type ClientsScreenProps = {
   columnView?: { order: string[]; hidden: string[] };
   pageSize?: 20 | 50 | 100;
   onColumnsChange?(): void;
-  onDensityChange?(): void;
+
   onDirtyChange?(dirty: boolean): void;
   onUpload?(): void;
   onExport?(filters: ClientFilters): void;
@@ -50,7 +50,7 @@ export function ClientsScreen({
   columnView,
   pageSize = 50,
   onColumnsChange,
-  onDensityChange,
+
   onDirtyChange,
   onUpload,
   onExport,
@@ -530,16 +530,6 @@ export function ClientsScreen({
                 >
                   <TableControlIcon name="columns" />
                   열 설정
-                </button>
-              )}
-              {onDensityChange && (
-                <button
-                  type="button"
-                  data-testid="clients-density"
-                  onClick={onDensityChange}
-                >
-                  <TableControlIcon name="rows" />
-                  목록 밀도
                 </button>
               )}
               {!mobile && canDownload && onExport && (

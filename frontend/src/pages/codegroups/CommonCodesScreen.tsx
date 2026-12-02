@@ -31,7 +31,7 @@ export type CommonCodesScreenProps = {
   dense?: boolean;
   columnView?: { order: string[]; hidden: string[] };
   onColumnsChange?(): void;
-  onDensityChange?(): void;
+
   onPageSizeChange?(size: 20 | 50 | 100): void | Promise<void>;
 };
 const tabs: { id: CommonCodeTab; label: string }[] = [
@@ -82,7 +82,7 @@ export function CommonCodesScreen({
   dense = false,
   columnView,
   onColumnsChange,
-  onDensityChange,
+
   onPageSizeChange,
 }: CommonCodesScreenProps) {
   const canRegister = usePermission("UI-27", "REG");
@@ -731,16 +731,6 @@ export function CommonCodesScreen({
                       >
                         <TableControlIcon name="columns" />
                         열 설정
-                      </button>
-                    )}
-                    {onDensityChange && (
-                      <button
-                        data-testid="common-codes-density-button"
-                        onClick={onDensityChange}
-                        aria-pressed={dense}
-                      >
-                        <TableControlIcon name="rows" />
-                        목록 밀도
                       </button>
                     )}
                     {canUpdate && group && !system && (

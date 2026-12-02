@@ -212,9 +212,6 @@ function CommonCodeWorkspace({
   const saveSize = async (size: 20 | 50 | 100) => {
     await p.put("PAGE_SIZE", "*", size);
   };
-  const density = () => {
-    void p.put("DENSE", "*", dense ? "넓게" : "좁게").catch(() => {});
-  };
   useEffect(() => {
     let live = true;
     const load = () => {
@@ -256,7 +253,6 @@ function CommonCodeWorkspace({
         dense={dense}
         columnView={cols[codeView]}
         onColumnsChange={() => setView(codeView)}
-        onDensityChange={density}
         onPageSizeChange={saveSize}
         panels={{
           mappings: (
@@ -266,7 +262,6 @@ function CommonCodeWorkspace({
               columnOrder={cols.mappings?.order}
               onPageSizeChange={saveSize}
               onColumnsChange={() => setView("mappings")}
-              onDenseChange={density}
             />
           ),
           standards: (
@@ -274,7 +269,6 @@ function CommonCodeWorkspace({
               dense={dense}
               columnView={cols.standards}
               onColumnsChange={() => setView("standards")}
-              onDensityChange={density}
               onDirtyChange={onStandardsDirty}
             />
           ),
@@ -287,7 +281,6 @@ function CommonCodeWorkspace({
               hiddenColumns={cols.history?.hidden}
               onPageSizeChange={saveSize}
               onColumnsChange={() => setView("history")}
-              onDensityChange={density}
             />
           ),
         }}
@@ -401,11 +394,6 @@ function BusinessPartnersWorkspace({
         onDirtyChange={clientsDirty}
         panelDirty={dirty.parts || dirty.upload || dirty.standard}
         onColumnsChange={() => setColumnsOpen(true)}
-        onDensityChange={() => {
-          void preferences
-            .put("DENSE", "*", dense ? "넓게" : "좁게")
-            .catch(setError);
-        }}
         onUpload={() => setUpload(true)}
         onExport={(filters) => void download(filters)}
         renderParts={
@@ -591,7 +579,6 @@ function PeopleWorkspace({
   const preferences = usePreferences(),
     location = useLocation();
   const [columnsOpen, setColumnsOpen] = useState(false);
-  const [error, setError] = useState<unknown>();
   const viewId = screenId === "UI-02" ? "developers" : "candidates";
   const columns = preferences.get("COLS", screenId)?.value as
     | ScreenColumnPreferences
@@ -612,25 +599,11 @@ function PeopleWorkspace({
       screenId={screenId}
       screenGuide={screenId === "UI-02" ? developerPoolGuide : candidateScreenGuide}
     >
-      {error != null && (
-        <ErrorBanner
-          message={
-            error instanceof Error
-              ? error.message
-              : "설정을 저장하지 못했습니다."
-          }
-        />
-      )}
       {screenId === "UI-02" ? (
         <DeveloperPoolScreen {...props} />
       ) : (
         <CandidatesScreen
           {...props}
-          onDensityChange={() => {
-            void preferences
-              .put("DENSE", "*", dense ? "넓게" : "좁게")
-              .catch(setError);
-          }}
           entryJob={
             typeof (location.state as { jobCode?: unknown } | null)?.jobCode ===
             "string"

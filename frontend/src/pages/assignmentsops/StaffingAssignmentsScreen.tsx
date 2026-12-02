@@ -190,7 +190,6 @@ export function AssignmentsContent({
     [creating, setCreating] = useState(false),
     [dirty, setDirty] = useState(false),
     [leaving, setLeaving] = useState(false),
-    [dense, setDense] = useState(false),
     [columnsOpen, setColumnsOpen] = useState(false),
     [hiddenColumns, setHiddenColumns] = useState<string[]>([]);
   useEffect(() => {
@@ -650,16 +649,6 @@ export function AssignmentsContent({
             <TableControlIcon name="columns" />
             열 설정
           </button>
-          <button
-            type="button"
-            className="assignment-density-toggle"
-            data-testid="assignments-density"
-            aria-pressed={dense}
-            onClick={() => setDense(!dense)}
-          >
-            <TableControlIcon name="rows" />
-            좁게 보기
-          </button>
           {renderActions?.({
             year,
             filters,
@@ -707,7 +696,6 @@ export function AssignmentsContent({
         selectedKeys={selection.items.map((i) => i.id)}
         onSelectionChange={readonly ? undefined : selectionChange}
         onRowAction={(r) => setDetail(r.id)}
-        dense={dense}
       />
       <Dialog
         open={columnsOpen}

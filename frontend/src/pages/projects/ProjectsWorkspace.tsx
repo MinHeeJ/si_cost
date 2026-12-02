@@ -165,11 +165,6 @@ export function ProjectsWorkspace({
           pageSize={size === 20 || size === 100 ? size : 50}
           amountUnit={amountUnit}
           onColumnsChange={() => setColumns(true)}
-          onDensityChange={() =>
-            void setting(() =>
-              preferences.put("DENSE", "*", dense ? "넓게" : "좁게"),
-            )
-          }
           onPageSizeChange={(size) =>
             setting(() => preferences.put("PAGE_SIZE", "*", size))
           }

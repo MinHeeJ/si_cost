@@ -104,7 +104,7 @@ export function ChangeHistoryPanel({
   columnOrder,
   hiddenColumns = [],
   onColumnsChange,
-  onDensityChange,
+
 }: {
   pageSize?: 20 | 50 | 100;
   dense?: boolean;
@@ -113,7 +113,7 @@ export function ChangeHistoryPanel({
   columnOrder?: string[];
   hiddenColumns?: string[];
   onColumnsChange?(): void;
-  onDensityChange?(): void;
+
 }) {
   const [query, setQuery] = useState<HistoryQuery>({ page: 1, size: pageSize }),
     [data, setData] = useState<HistoryPage | null>(null);
@@ -234,12 +234,6 @@ export function ChangeHistoryPanel({
             <button onClick={onColumnsChange}>
               <TableControlIcon name="columns" />
               열 설정
-            </button>
-          )}
-          {onDensityChange && (
-            <button onClick={onDensityChange} aria-pressed={dense}>
-              <TableControlIcon name="rows" />
-              목록 밀도
             </button>
           )}
         </div>

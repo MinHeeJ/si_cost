@@ -24,7 +24,7 @@ export type OperatingStandardsScreenProps = {
   dense?: boolean;
   columnView?: { order: string[]; hidden: string[] };
   onColumnsChange?(): void;
-  onDensityChange?(): void;
+
   onDirtyChange?(dirty: boolean): void;
   onCommitted?(cash: boolean): void | Promise<void>;
 };
@@ -32,7 +32,7 @@ export function OperatingStandardsScreen({
   dense = false,
   columnView,
   onColumnsChange,
-  onDensityChange,
+
   onDirtyChange,
   onCommitted,
 }: OperatingStandardsScreenProps) {
@@ -259,12 +259,6 @@ export function OperatingStandardsScreen({
               <button onClick={onColumnsChange}>
                 <TableControlIcon name="columns" />
                 열 설정
-              </button>
-            )}
-            {onDensityChange && (
-              <button onClick={onDensityChange}>
-                <TableControlIcon name="rows" />
-                목록 밀도
               </button>
             )}
           </div>

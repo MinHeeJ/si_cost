@@ -1,5 +1,4 @@
 import { ScreenLoading } from "../../shared/ScreenLoading";
-import { TableControlIcon } from "../../shared/Icon";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { HelpTooltip } from "../../shared/HelpTooltip";
 import { PeriodStatus } from "../../shared/PeriodStatus";
@@ -105,8 +104,6 @@ export function WithdrawalContent({ year }: { year: number }) {
   const [error, setError] = useState<unknown>();
   const [optionsError, setOptionsError] = useState<unknown>();
   const [loading, setLoading] = useState(true);
-  const [dense, setDense] = useState(shared.dense ?? false);
-  const [densityPending, setDensityPending] = useState(false);
   const [pageSizePending, setPageSizePending] = useState(false);
   const [assignment, setAssignment] = useState<string>();
   const [developer, setDeveloper] = useState<string>();
@@ -526,23 +523,6 @@ export function WithdrawalContent({ year }: { year: number }) {
           총 {data?.totalCount ?? 0}건
         </strong>
         <button
-          data-testid="withdrawal-density"
-          aria-pressed={dense}
-          disabled={densityPending}
-          onClick={() => {
-            const next = !dense;
-            setDensityPending(true);
-            void Promise.resolve()
-              .then(() => shared.saveDense?.(next))
-              .then(() => setDense(next))
-              .catch(setError)
-              .finally(() => setDensityPending(false));
-          }}
-        >
-          <TableControlIcon name="rows" />
-          {dense ? "넓게 보기" : "좁게 보기"}
-        </button>
-        <button
           className="sicost-download-button withdrawal-download"
           data-testid="withdrawal-download"
           disabled={loading || pending || !data || Boolean(error)}
@@ -564,7 +544,7 @@ export function WithdrawalContent({ year }: { year: number }) {
         rowKey={(row) => row.assignmentId}
         loading={loading}
         loadingMessage="철수 조회 중"
-        dense={dense}
+        dense={shared.dense}
         empty="조건에 맞는 결과가 없습니다."
         emptyAction={
           <button

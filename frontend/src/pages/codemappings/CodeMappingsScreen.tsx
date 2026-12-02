@@ -33,7 +33,7 @@ export type CodeMappingsScreenProps = {
   columnOrder?: string[];
   onPageSizeChange?(size: 20 | 50 | 100): Promise<void>;
   onColumnsChange?(): void;
-  onDenseChange?(): void;
+
   onCommitted?(): Promise<void>;
 };
 const columns: Column<CodeMapping>[] = [
@@ -51,7 +51,7 @@ export function CodeMappingsScreen({
   columnOrder,
   onPageSizeChange,
   onColumnsChange,
-  onDenseChange,
+
   onCommitted,
 }: CodeMappingsScreenProps) {
   const canRegister = usePermission("UI-27", "REG");
@@ -241,16 +241,6 @@ export function CodeMappingsScreen({
           >
             <TableControlIcon name="columns" />
             열 설정
-          </button>
-        )}
-        {onDenseChange && (
-          <button
-            data-testid="code-mappings-density"
-            type="button"
-            onClick={onDenseChange}
-          >
-            <TableControlIcon name="rows" />
-            목록 밀도
           </button>
         )}
       </div>
