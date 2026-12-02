@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../shared/format";
 import { TableControlIcon } from "../../shared/Icon";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { ScreenTitleActions } from "../../shared/ScreenTitleActions";
@@ -205,7 +206,7 @@ export function BusinessUsersScreen({
       ) : id === "assignedParts" ? (
         row.assignedParts?.map((part) => part.name).join(", ") || "–"
       ) : id === "lastLoginAt" ? (
-        (row.lastLoginAt ?? "–")
+        formatDateTime(row.lastLoginAt)
       ) : id === "email" ? (
         row.email
       ) : (

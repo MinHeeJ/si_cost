@@ -1,5 +1,6 @@
 package com.sicost.apiops;
 
+import com.sicost.common.BusinessTimestamp;
 import com.sicost.common.TimeConfiguration;
 import com.sicost.common.api.ApiException;
 import com.sicost.common.context.CurrentUserProvider;
@@ -9,7 +10,6 @@ import com.sicost.monthclosesops.MonthCloseDtos.Check;
 import com.sicost.monthclosesops.MonthCloseDtos.History;
 import java.math.BigDecimal;
 import java.time.*;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
@@ -18,7 +18,6 @@ import static com.sicost.monthclosesops.MonthCloseRepository.s;
 
 @Service
 public class MonthCloseReadService {
-    private static final DateTimeFormatter TIME=DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private final MonthCloseRepository repository;
     private final MonthCloseCalculation calculation;
     private final CloseCheckService checks;
@@ -72,5 +71,5 @@ public class MonthCloseReadService {
             h.actorId(),h.occurredAt(),h.reason(),h.remainingChecks(),actorNames.computeIfAbsent(h.actorId(),names::findName))).toList();
         return new HistoryPage(page,all.size(),query.page(),query.size(),offset+page.size()<all.size());
     }
-    private static String time(String text){return text==null?null:TIME.format(LocalDateTime.parse(text.replace(' ','T')));}
+    private static String time(String text){return BusinessTimestamp.normalizeUtcText(text);}
 }

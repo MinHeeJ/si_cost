@@ -39,11 +39,33 @@ export function compareDecimal(
     r = integer(right);
   return l < r ? -1 : l > r ? 1 : 0;
 }
+/** Parses canonical UTC/offset timestamps and Seoul timestamps from older responses. */
+function timestampMillis(value: string): number {
+  const iso = value.replace(" ", "T");
+  const hasOffset = /(?:Z|[+-]\d{2}:\d{2})$/.test(iso);
+  return Date.parse(hasOffset ? iso : `${iso}+09:00`);
+}
+
+/** Orders equivalent offset forms and preserves sub-millisecond database timestamps. */
+export function compareTimestamps(left: string, right: string): number {
+  const delta = timestampMillis(left) - timestampMillis(right);
+  if (delta !== 0) return delta;
+  const fractionalNanos = (value: string) => Number((/:(?:\d{2})\.(\d+)/.exec(value)?.[1] ?? "").padEnd(9, "0"));
+  return fractionalNanos(left) - fractionalNanos(right);
+}
+
 export function formatDateTime(value: string | null | undefined): string {
+  return formatTimestamp(value, false);
+}
+
+export function formatDateTimeSeconds(value: string | null | undefined): string {
+  return formatTimestamp(value, true);
+}
+
+function formatTimestamp(value: string | null | undefined, seconds: boolean): string {
   if (value == null) return "–";
-  const date = new Date(
-    /(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? value : `${value}+09:00`,
-  );
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = new Date(timestampMillis(value));
   if (Number.isNaN(date.getTime())) return value;
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Seoul",
@@ -52,11 +74,13 @@ export function formatDateTime(value: string | null | undefined): string {
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
+    second: seconds ? "2-digit" : undefined,
     hourCycle: "h23",
   }).formatToParts(date);
   const get = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((part) => part.type === type)?.value;
-  return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}`;
+  const minute = `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}`;
+  return seconds ? `${minute}:${get("second")}` : minute;
 }
 export function validMonth(value: string): boolean {
   return /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(value);

@@ -10,8 +10,8 @@ const run: api.AutomationRun = {
   runDate: "2026-07-15",
   state: "SUCCEEDED",
   lastStep: 7,
-  startedAt: "2026-07-15T02:00:00+09:00",
-  endedAt: "2026-07-15T02:01:00+09:00",
+  startedAt: "2026-07-14T17:00:00Z",
+  endedAt: "2026-07-14T17:01:00Z",
   errorMessage: null,
 };
 const page: api.AutomationPage = {
@@ -60,8 +60,8 @@ it("실제 실행행과 한국어 상태·완료 단계·시각을 표시한다"
     "실패 사유",
   ])
     expect(screen.getByText(label)).toBeInTheDocument();
-  expect(screen.getByText(run.startedAt)).toBeInTheDocument();
-  expect(screen.getByText(run.endedAt!)).toBeInTheDocument();
+  expect(screen.getByText("2026-07-15 02:00:00")).toBeInTheDocument();
+  expect(screen.getByText("2026-07-15 02:01:00")).toBeInTheDocument();
 });
 it("검증 허용이 없으면 임시 관리자여도 실행 버튼은 없다", async () => {
   draw();

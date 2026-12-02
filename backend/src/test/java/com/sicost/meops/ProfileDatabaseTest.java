@@ -5,7 +5,6 @@ import com.sicost.common.persistence.PersistenceBoundary;
 import java.util.*;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -26,7 +25,7 @@ class ProfileDatabaseTest {
 
     @BeforeEach void install() throws Exception {
         db=new PostgreSqlDatabase();db.install();
-        var factory=new SqlSessionFactoryBean();factory.setDataSource(db.source);
+        var factory=PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.source);
         var configuration=new org.apache.ibatis.session.Configuration();
         configuration.setArgNameBasedConstructorAutoMapping(true);configuration.setMapUnderscoreToCamelCase(true);
         factory.setConfiguration(configuration);factory.setPlugins(new PersistenceBoundary());

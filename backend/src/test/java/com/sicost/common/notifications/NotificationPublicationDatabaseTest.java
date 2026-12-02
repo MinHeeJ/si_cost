@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -32,7 +31,7 @@ class NotificationPublicationDatabaseTest {
     final Event event=new Event(NotificationEventKeys.cash(LocalDate.of(2026,7,15)),"CASH_SHORT","자금 부족",new Link("UI-21","2026-07-15"),null);
     @BeforeEach void install() throws Exception {
         db=new PostgreSqlDatabase();db.install();
-        var factory=new SqlSessionFactoryBean();factory.setDataSource(db.source);
+        var factory=PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.source);
         var configuration=new org.apache.ibatis.session.Configuration();
         configuration.addMapper(com.sicost.permission.PermissionMapper.class);configuration.addMapper(com.sicost.permission.NotificationTargetMapper.class);
         configuration.setArgNameBasedConstructorAutoMapping(true);configuration.setMapUnderscoreToCamelCase(true);

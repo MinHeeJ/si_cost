@@ -1,5 +1,6 @@
 package com.sicost.b13;
 
+import com.sicost.common.BusinessTimestamp;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -171,7 +172,7 @@ public class B13Service implements UploadResultProvider {
             Integer.parseInt(context.getOrDefault("카드수", "0")), Integer.parseInt(context.getOrDefault("그대로수", "0")));
         return new Result(Long.toString(upload.uploadId()), "B13", "UI-10", apiMonth(upload.month()), upload.status(), summary,
             !applied && upload.errorRows() == 0, revision, applied && Boolean.parseBoolean(context.get("변경여부")),
-            upload.appliedAt() == null ? null : upload.appliedAt().toString(), new IssuesPage(issues.stream().limit(50).toList(), issues.size(), 1, 50));
+            BusinessTimestamp.utcText(upload.appliedAt()), new IssuesPage(issues.stream().limit(50).toList(), issues.size(), 1, 50));
     }
     private Upload required(long id, boolean lock) {
         Upload upload = lock ? mapper.lockUpload(id) : mapper.upload(id);

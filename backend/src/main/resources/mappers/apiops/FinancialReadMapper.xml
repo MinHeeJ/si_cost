@@ -108,7 +108,7 @@
   <select id="history" resultType="com.sicost.apiops.FinancialReadDtos$HistoryEntry">
     SELECT hist_id::text AS "historyId",trgt_tbl_nm AS "targetTable",trgt_key AS "targetKey",chg_type_cd AS "changeType",
       COALESCE(chg_item_nm,'') AS "field",bfr_val AS "beforeValue",aft_val AS "afterValue",chg_rsn AS "reason",reg_user_id AS "userId",
-      to_char(reg_dttm,'YYYY-MM-DD HH24:MI:SS') AS "occurredAt"
+      to_char(reg_dttm AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "occurredAt"
     FROM (<include refid="historyScope"/>) filtered ORDER BY reg_dttm DESC,hist_id DESC LIMIT #{size} OFFSET #{offset}
   </select>
   <select id="historyCount" resultType="long">

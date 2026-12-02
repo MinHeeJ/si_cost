@@ -1,3 +1,4 @@
+import { formatDateTimeSeconds } from "../../shared/format";
 import { ApiError } from "../../shared/api";
 import { ErrorBanner, StatusBadge } from "../../shared/Feedback";
 import type { RecommendationSnapshot } from "./recommendationBrowseApi";
@@ -49,7 +50,7 @@ export function RecommendationSavedValues({
         {name("RCMD_TYPE", value.recommendationType)}
       </h3>
       <p>
-        {value.executedAt ?? "–"} / {value.executedBy ?? "–"}
+        {formatDateTimeSeconds(value.executedAt)} / {value.executedBy ?? "–"}
       </p>
       {value.appliedCondition && (
         <p>
@@ -130,7 +131,7 @@ export function RecommendationSavedValues({
           </p>
           <p>
             처리자 {candidate.selection.actedBy ?? "–"} /{" "}
-            {candidate.selection.actedAt ?? "–"}
+            {formatDateTimeSeconds(candidate.selection.actedAt)}
           </p>
           <p>
             연결 {candidate.selection.assignmentId ?? "–"} /{" "}

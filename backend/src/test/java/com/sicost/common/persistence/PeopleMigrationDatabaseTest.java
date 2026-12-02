@@ -35,7 +35,7 @@ class PeopleMigrationDatabaseTest {
         developer("DEV-000042","K-0042");
         db.sql.update("INSERT INTO tb_hr_cand(cand_id,cand_nm,emp_type_cd,job_cd,grade_cd,hope_uprc,input_psbl_dt,cntc_stat_cd,cand_src_cd,reg_user_id) VALUES('CAND-000024','기존 후보','FL','DEV','MD',1,DATE '2026-01-01','NEW','SITE','admin')");
         db.install();
-        SqlSessionFactoryBean factory=new SqlSessionFactoryBean();factory.setDataSource(db.source);
+        SqlSessionFactoryBean factory=PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.source);
         var configuration=new org.apache.ibatis.session.Configuration();configuration.setArgNameBasedConstructorAutoMapping(true);configuration.setMapUnderscoreToCamelCase(true);
         factory.setConfiguration(configuration);factory.setPlugins(new PersistenceBoundary());
         factory.setMapperLocations(new PathMatchingResourcePatternResolver().getResources("classpath*:mappers/**/*.xml"));

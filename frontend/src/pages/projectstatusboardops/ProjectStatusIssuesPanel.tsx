@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../shared/format";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -218,9 +219,9 @@ export function ProjectStatusIssuesPanel({
       label: "등록/수정정보",
       render: (row) => (
         <>
-          {row.registeredAt}
+          {formatDateTime(row.registeredAt)}
           <small>
-            {row.modifiedBy && `${row.modifiedBy.userName} · ${row.modifiedAt}`}
+            {row.modifiedBy && `${row.modifiedBy.userName} · ${formatDateTime(row.modifiedAt)}`}
           </small>
         </>
       ),

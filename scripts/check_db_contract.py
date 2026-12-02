@@ -29,7 +29,7 @@ def check(catalog, sql):
         for column in entity["columns"]:
             match = re.search(
                 r"^\s*" + re.escape(column["name"]) + r"\s+"
-                r"((?:VARCHAR|CHAR|NUMERIC)(?:\([\d, ]+\))?|TIMESTAMP|DATE|TEXT)(.*)$",
+                r"((?:VARCHAR|CHAR|NUMERIC)(?:\([\d, ]+\))?|TIMESTAMPTZ|TIMESTAMP|DATE|TEXT)(.*)$",
                 body, re.IGNORECASE | re.MULTILINE,
             )
             if match is None:
@@ -57,8 +57,14 @@ def check(catalog, sql):
 
 if __name__ == "__main__":
     catalog = json.loads((RESOURCES / "db/catalog.json").read_text(encoding="utf-8"))
+    # V1 is checksum-protected and is intentionally compared to the pre-conversion type.
+    baseline = json.loads(json.dumps(catalog))
+    for table in baseline.values():
+        for column in table["columns"]:
+            if column["type"] == "timestamptz":
+                column["type"] = "timestamp"
     reports = {
-        str(path.relative_to(ROOT)): check(catalog, path.read_text(encoding="utf-8"))
+        str(path.relative_to(ROOT)): check(baseline if path.name.startswith("V1__") else catalog, path.read_text(encoding="utf-8"))
         for path in (RESOURCES / "schema.sql", RESOURCES / "db/migration/V1__full_schema.sql")
     }
     print(json.dumps(reports, ensure_ascii=False, indent=2))

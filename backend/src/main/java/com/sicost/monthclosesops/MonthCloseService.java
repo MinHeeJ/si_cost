@@ -1,5 +1,6 @@
 package com.sicost.monthclosesops;
 
+import com.sicost.common.BusinessTimestamp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sicost.common.TimeConfiguration;
 import com.sicost.common.api.ApiException;
@@ -11,7 +12,6 @@ import com.sicost.salespartsettlementsops.*;
 import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.time.*;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
@@ -23,7 +23,6 @@ import static com.sicost.monthclosesops.MonthCloseCalculation.row;
 public class MonthCloseService {
     public static final List<String> INVALIDATED=List.of("month-close","period-context","payroll","assignments","monthly-costs","projects","profit-loss","corporate-tax","settlements","cash-flow","forecasts");
     private static final List<String> COPIES=List.of("TB_PJ_ASGN_MON","TB_CO_MON_COST","TB_CO_MON_PL");
-    private static final DateTimeFormatter TIME=DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private final MonthCloseRepository repository;
     private final MonthCloseCalculation calculation;
     private final CloseCheckService checks;
@@ -47,7 +46,7 @@ public class MonthCloseService {
         var after=repository.load(false);var stored=storedChecks(month,after);
         if(stored.size()!=6)throw new IllegalStateException("6개 점검 저장을 확인하지 못했습니다.");
         INVALIDATED.forEach(invalidation::afterCommit);
-        return new ChecksSaved(month,"WORK",repository.revision(month,after),stored,TIME.format(context.at()));
+        return new ChecksSaved(month,"WORK",repository.revision(month,after),stored,BusinessTimestamp.utcText(context.at()));
     }
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
     public Preview createMonthClosePreview(String month,JsonNode body) {
@@ -70,7 +69,7 @@ public class MonthCloseService {
         for(Part part:preview.parts())if(part.willAutoConfirm())settlements.confirmForClose(new SettlementCommandService.CloseContext(part.partId(),month,context.actor(),context.at()));
         saveChecks(data,preview.checks(),context);
         repository.save("TB_CL_CLOSE",row("close_ym",context.month(),"close_stat_cd","CLOSE","close_user_id",context.actor(),"close_dttm",context.at()),context,true);
-        History entry=new History(month,sequence,"CLOSE",context.actor(),TIME.format(context.at()),null,remaining.isEmpty()?null:remaining);
+        History entry=new History(month,sequence,"CLOSE",context.actor(),BusinessTimestamp.utcText(context.at()),null,remaining.isEmpty()?null:remaining);
         saveHistory(entry,context);
         access.appendMonthClose(new AccessLogWriter.MonthCloseEvent("CLOSE",context.month(),sequence),context.actor(),context.at(),request);
         var after=repository.load(false);
@@ -96,7 +95,7 @@ public class MonthCloseService {
             history.appendMonthClose(new Change(table,key(table,saved),"UPD","FIX_YN","Y","N",openOwner),context.actor(),context.at());
         }
         repository.save("TB_CL_CLOSE",row("close_ym",context.month(),"close_stat_cd","WORK","close_user_id",null,"close_dttm",null),context,true);
-        History entry=new History(month,sequence,"OPEN",context.actor(),TIME.format(context.at()),command.reason(),null);saveHistory(entry,context);
+        History entry=new History(month,sequence,"OPEN",context.actor(),BusinessTimestamp.utcText(context.at()),command.reason(),null);saveHistory(entry,context);
         access.appendMonthClose(new AccessLogWriter.MonthCloseEvent("UNCLOSE",context.month(),sequence),context.actor(),context.at(),request);
         var after=repository.load(false);
         Commit result=new Commit(month,"WORK",repository.revision(month,after),command.operationId(),entry,false,preview.snapshots(),true,INVALIDATED);
@@ -224,6 +223,6 @@ public class MonthCloseService {
         for(int i=0;i<6;i++){String code=CloseCheckService.CODES.get(i);int index=i;data.get("TB_CL_CLOSE_CHK").stream().filter(r->db.equals(s(r,"close_ym"))&&code.equals(s(r,"chk_item_cd"))).findFirst().ifPresent(r->result.add(new Check(code,CloseCheckService.NAMES.get(index),s(r,"chk_stat_cd"),n(r,"chk_cnt")==null?null:n(r,"chk_cnt").longValueExact(),s(r,"chk_cn"),time(s(r,"chk_dttm")),s(r,"link_scrn_id"),month,"")));}
         return List.copyOf(result);
     }
-    private static String time(String value){return value==null?null:TIME.format(LocalDateTime.parse(value.replace(' ','T')));}
+    private static String time(String value){return BusinessTimestamp.normalizeUtcText(value);}
     private static ApiException issueConflict(List<Issue> issues){Issue first=issues.get(0);return new ApiException(409,first.code(),first.message(),first.field(),Map.of("issues",issues));}
 }

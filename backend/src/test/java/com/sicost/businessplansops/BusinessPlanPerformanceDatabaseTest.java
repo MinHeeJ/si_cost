@@ -6,7 +6,6 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -25,7 +24,7 @@ class BusinessPlanPerformanceDatabaseTest {
     final YearRange year=new YearRange("208001","208012");
     @BeforeEach void setup()throws Exception {
         db=new PostgreSqlDatabase();db.install();sql=db.sql;
-        var factory=new SqlSessionFactoryBean();factory.setDataSource(db.source);
+        var factory=PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.source);
         var configuration=new org.apache.ibatis.session.Configuration();configuration.setArgNameBasedConstructorAutoMapping(true);
         configuration.setMapUnderscoreToCamelCase(true);configuration.setLocalCacheScope(org.apache.ibatis.session.LocalCacheScope.STATEMENT);
         configuration.addInterceptor(new PersistenceBoundary());factory.setConfiguration(configuration);

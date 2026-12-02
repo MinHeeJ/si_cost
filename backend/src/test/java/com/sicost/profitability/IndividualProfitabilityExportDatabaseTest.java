@@ -15,7 +15,6 @@ import javax.sql.DataSource;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -39,7 +38,7 @@ class IndividualProfitabilityExportDatabaseTest {
     IndividualProfitabilityExportController controller;
     @BeforeEach void connect() throws Exception {
         db=new CostDatabaseSupport();before=db.snapshot();
-        var factory=new SqlSessionFactoryBean();factory.setDataSource(db.context.getBean(DataSource.class));
+        var factory=com.sicost.common.installation.PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.context.getBean(DataSource.class));
         var config=new org.apache.ibatis.session.Configuration();config.setArgNameBasedConstructorAutoMapping(true);
         config.setMapUnderscoreToCamelCase(true);config.setLocalCacheScope(org.apache.ibatis.session.LocalCacheScope.STATEMENT);
         config.addInterceptor(new com.sicost.common.persistence.PersistenceBoundary());factory.setConfiguration(config);

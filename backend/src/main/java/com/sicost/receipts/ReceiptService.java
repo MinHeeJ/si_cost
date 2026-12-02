@@ -1,5 +1,6 @@
 package com.sicost.receipts;
 
+import com.sicost.common.BusinessTimestamp;
 import com.sicost.common.TimeConfiguration;
 import com.sicost.common.api.ApiException;
 import com.sicost.common.concurrent.RevisionService;
@@ -141,6 +142,6 @@ public class ReceiptService {
     }
     private LocalDateTime now(){return LocalDateTime.ofInstant(clock.instant(),TimeConfiguration.SEOUL);}
     private static String money(BigDecimal v){return ProjectInputPolicy.amountString(v);}
-    private static String time(LocalDateTime v){return v==null?null:v.toString();}
+    private static String time(LocalDateTime v){return BusinessTimestamp.utcText(v);}
     private static String apiMonth(String v){return v.substring(0,4)+"-"+v.substring(4);}
 }

@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../shared/format";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { useEffect, useState } from "react";
 import { DataTable } from "../../shared/DataTable";
@@ -60,7 +61,7 @@ export function UserActivityPanel({ id }: { id: string }) {
           }}
           empty="접근 기록이 없습니다."
           columns={[
-            { id: "actedAt", label: "일시", render: (row) => row.actedAt },
+            { id: "actedAt", label: "일시", render: (row) => formatDateTime(row.actedAt) },
             {
               id: "actionType",
               label: "작업",

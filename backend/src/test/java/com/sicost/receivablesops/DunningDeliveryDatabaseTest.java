@@ -34,7 +34,7 @@ class DunningDeliveryDatabaseTest {
         db=new PostgreSqlDatabase();db.install();
         // With no project sales part, the second dunning step falls back to EXEC.
         db.sql.update("INSERT INTO tb_sy_user_role(user_id,role_id,reg_user_id) VALUES ('admin','EXEC','SYSTEM')");
-        var factory=new SqlSessionFactoryBean();factory.setDataSource(db.source);
+        var factory=PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.source);
         var configuration=new org.apache.ibatis.session.Configuration();configuration.addMapper(com.sicost.permission.PermissionMapper.class);configuration.addMapper(com.sicost.permission.NotificationTargetMapper.class);
         configuration.setArgNameBasedConstructorAutoMapping(true);configuration.setMapUnderscoreToCamelCase(true);
         factory.setConfiguration(configuration);factory.setPlugins(new PersistenceBoundary());

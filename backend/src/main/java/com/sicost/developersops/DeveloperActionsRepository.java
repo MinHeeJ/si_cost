@@ -1,5 +1,6 @@
 package com.sicost.developersops;
 
+import com.sicost.common.BusinessTimestamp;
 import com.sicost.common.api.ApiException;
 import com.sicost.common.concurrent.DeveloperAggregateRevision;
 import java.util.*;
@@ -26,7 +27,7 @@ public class DeveloperActionsRepository {
     private List<Map<String,Object>> normalized(List<Map<String,Object>> rows) {
         return rows.stream().map(row -> {
             Map<String,Object> result=new TreeMap<>();
-            row.forEach((key,value)->result.put(key,value instanceof java.sql.Timestamp timestamp?timestamp.toLocalDateTime():
+            row.forEach((key,value)->result.put(key,value instanceof java.sql.Timestamp timestamp?BusinessTimestamp.seoul(timestamp.toInstant()):
                 value instanceof java.sql.Date date?date.toLocalDate():value));
             for(String key:List.of("modUserId","modDttm")) result.putIfAbsent(key,null);
             return result;

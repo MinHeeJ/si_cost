@@ -1,10 +1,10 @@
 package com.sicost.candidates;
 
+import com.sicost.common.BusinessTimestamp;
 import com.sicost.common.api.ApiException;
 import com.sicost.common.concurrent.*;
 import com.sicost.common.history.ChangeHistoryWriter;
 import java.time.*;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import org.springframework.stereotype.Repository;
 import static com.sicost.candidates.RecommendationActionDtos.*;
@@ -80,5 +80,5 @@ public class RecommendationActionRepository {
     }
     public static ApiException stale(){return new ApiException(409,"STALE_WRITE","추천 원천이 변경되었습니다. 다시 조회하거나 다시 추천해 주세요.");}
     public static ApiException taken(){return new ApiException(409,"ACTION_ALREADY_TAKEN","이미 다른 최종선택이 저장되었습니다. 다시 조회해 주세요.");}
-    private static String format(LocalDateTime date){return date.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));}
+    private static String format(LocalDateTime date){return BusinessTimestamp.utcText(date);}
 }

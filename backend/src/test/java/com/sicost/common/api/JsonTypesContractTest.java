@@ -1,5 +1,10 @@
 package com.sicost.common.api;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.util.Map;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.junit.jupiter.api.Test;
@@ -24,6 +29,17 @@ class JsonTypesContractTest {
         @PostMapping("/validation-input") ApiResponse<Input> validate(@Valid @RequestBody Input input) { return ApiResponse.ok(input); }
     }
     @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+
+    @Test void instantResponsesUseUtcWhileBusinessDatesRemainCalendarDates() throws Exception {
+        var payload = json.valueToTree(Map.of(
+                "legacyClock", LocalDateTime.parse("2026-12-02T00:15:00.123456"),
+                "offsetClock", OffsetDateTime.parse("2026-12-02T00:15:00.123456+09:00"),
+                "businessDate", LocalDate.parse("2026-12-02")));
+        org.assertj.core.api.Assertions.assertThat(payload.get("legacyClock").asText()).isEqualTo("2026-12-01T15:15:00.123456Z");
+        org.assertj.core.api.Assertions.assertThat(payload.get("offsetClock").asText()).isEqualTo("2026-12-01T15:15:00.123456Z");
+        org.assertj.core.api.Assertions.assertThat(payload.get("businessDate").asText()).isEqualTo("2026-12-02");
+    }
     @Test void allExcelMultipartLimitsUseTheSameSafeErrorEnvelopeAndRequestId() {
         for (String path : new String[]{"/api/excel/B7/validate","/api/excel/B7/apply","/api/excel/B8/validate","/api/excel/B8/apply",
                 "/api/excel/B9/validate","/api/excel/B9/apply","/api/excel/B6/validate","/api/excel/B6/apply",

@@ -12,7 +12,6 @@ import java.time.ZoneId;
 import java.util.*;
 import java.util.function.Supplier;
 import javax.sql.DataSource;
-import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.context.annotation.*;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
@@ -65,7 +64,7 @@ public final class CostDatabaseSupport implements AutoCloseable {
             throw new IllegalStateException("조회 전용 연결이 필요합니다.");
         if (!schema.equals(sql.queryForObject("SELECT current_schema()", String.class)))
             throw new IllegalStateException("runner의 기존 시험 스키마가 없습니다. 자동 설치하지 않습니다.");
-        var factory = new SqlSessionFactoryBean(); factory.setDataSource(source);
+        var factory = com.sicost.common.installation.PostgreSqlDatabase.mapperFactory(); factory.setDataSource(source);
         var configuration = new org.apache.ibatis.session.Configuration();
         configuration.setArgNameBasedConstructorAutoMapping(true);
         configuration.setMapUnderscoreToCamelCase(true);

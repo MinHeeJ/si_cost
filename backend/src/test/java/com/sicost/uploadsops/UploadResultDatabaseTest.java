@@ -39,7 +39,7 @@ class UploadResultDatabaseTest {
     }
     @BeforeEach void install() throws Exception {
         db=new PostgreSqlDatabase();db.install();
-        SqlSessionFactoryBean factory=new SqlSessionFactoryBean();factory.setDataSource(db.source);
+        SqlSessionFactoryBean factory=PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.source);
         var config=new org.apache.ibatis.session.Configuration();
         config.setArgNameBasedConstructorAutoMapping(true);config.setMapUnderscoreToCamelCase(true);
         factory.setConfiguration(config);factory.setPlugins(new PersistenceBoundary());

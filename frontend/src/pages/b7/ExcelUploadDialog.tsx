@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../shared/format";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "../../shared/api";
@@ -389,7 +390,7 @@ export function ExcelUploadDialog<Id extends string | number = number>({
               {applied.appliedCount ??
                 applied.results?.length ??
                 applied.summary.totalRows}
-              건 반영 완료{applied.appliedAt ? ` · ${applied.appliedAt}` : ""}
+              건 반영 완료{applied.appliedAt ? ` · ${formatDateTime(applied.appliedAt)}` : ""}
             </p>
           )}
           {applied && renderApplied?.(applied)}

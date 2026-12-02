@@ -13,7 +13,7 @@ import { FinancialWarnings } from "../../shared/FinancialWarnings";
 import { HelpTooltip } from "../../shared/HelpTooltip";
 import { useCommitRefresh } from "../../shared/useCommitRefresh";
 import type { PeriodContext } from "../shared/sharedApi";
-import { formatDecimal, formatDateTime } from "../../shared/format";
+import { formatDecimal, formatDateTime, formatDateTimeSeconds } from "../../shared/format";
 import * as api from "./monthCloseApi";
 import "./monthClose.css";
 
@@ -57,7 +57,7 @@ const historyColumns: Column<api.CloseHistory>[] = [
     align: "center",
     render: (row) => row.actorName ?? "–",
   },
-  { id: "date", label: "일시", align: "center", render: (row) => row.occurredAt },
+  { id: "date", label: "일시", align: "center", render: (row) => formatDateTimeSeconds(row.occurredAt) },
   { id: "reason", label: "사유", render: (row) => row.reason ?? "–" },
   { id: "checks", label: "남은 점검", render: (row) => row.remainingChecks ?? "–" },
 ];
@@ -133,7 +133,7 @@ export function CloseCheckCards({
                 : (check.description ?? "–")}
             </p>
           )}
-          {check.checkedAt && <small>마지막 저장 검사 {check.checkedAt}</small>}
+          {check.checkedAt && <small>마지막 저장 검사 {formatDateTimeSeconds(check.checkedAt)}</small>}
           {!closed && check.linkScreenId && onLink && (
             <button
               type="button"

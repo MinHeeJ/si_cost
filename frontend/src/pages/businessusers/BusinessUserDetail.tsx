@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../shared/format";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { SegmentedTabList } from "../../shared/SegmentedTabs";
 import { useCallback, useEffect, useState } from "react";
@@ -45,7 +46,7 @@ function BusinessUserHistory({ id }: { id: string }) {
     };
   }, [id, page, refresh]);
   const columns: Column<api.BusinessUserHistory>[] = [
-    { id: "createdAt", label: "일시", render: (row) => row.createdAt },
+    { id: "createdAt", label: "일시", render: (row) => formatDateTime(row.createdAt) },
     { id: "changeType", label: "유형", render: (row) => row.changeType },
     { id: "itemName", label: "항목", render: (row) => row.itemName },
     {
@@ -271,7 +272,7 @@ export function BusinessUserDetail({
                     : "중지"}
               </dd>
               <dt>마지막 접속</dt>
-              <dd>{user.lastLoginAt ?? "–"}</dd>
+              <dd>{formatDateTime(user.lastLoginAt)}</dd>
               <dt>임시비밀번호 여부</dt>
               <dd>
                 {user.tempPassword == null

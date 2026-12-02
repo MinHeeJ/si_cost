@@ -1,9 +1,11 @@
 package com.sicost.common.installation;
 
+import com.sicost.common.persistence.BusinessTimestampTypeHandler;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
+import org.mybatis.spring.SqlSessionFactoryBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
@@ -23,6 +25,12 @@ public final class PostgreSqlDatabase {
         source = new DriverManagerDataSource(scoped, user, password);
         sql = new JdbcTemplate(source);
     }
+    public static SqlSessionFactoryBean mapperFactory() {
+        SqlSessionFactoryBean factory = new SqlSessionFactoryBean();
+        factory.setTypeHandlers(new BusinessTimestampTypeHandler());
+        return factory;
+    }
+
     Flyway flyway() {
         return Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema)
                 .locations("classpath:db/migration").group(true).baselineOnMigrate(false).cleanDisabled(true).load();

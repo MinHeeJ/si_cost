@@ -1,3 +1,4 @@
+import { formatDateTimeSeconds } from "../../shared/format";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../shared/api";
 import { DataTable, type Column } from "../../shared/DataTable";
@@ -34,8 +35,8 @@ const columns: Column<AutomationRun>[] = [
       </StatusBadge>
     ),
   },
-  { id: "start", label: "최초 시작", render: (r) => r.startedAt },
-  { id: "end", label: "종료", render: (r) => r.endedAt ?? "–" },
+  { id: "start", label: "최초 시작", render: (r) => formatDateTimeSeconds(r.startedAt) },
+  { id: "end", label: "종료", render: (r) => formatDateTimeSeconds(r.endedAt) },
   { id: "error", label: "실패 사유", render: (r) => r.errorMessage ?? "–" },
 ];
 export function AutomationRunsPanel(props: Props) {

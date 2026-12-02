@@ -29,7 +29,7 @@ class UploadNotificationDatabaseTest {
         db=new PostgreSqlDatabase();db.install();
         var provider=mock(ObjectProvider.class);
         var quoteProvider=mock(ObjectProvider.class);
-        var factory=new SqlSessionFactoryBean();factory.setDataSource(db.source);
+        var factory=PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.source);
         var config=new org.apache.ibatis.session.Configuration();config.addMapper(com.sicost.permission.PermissionMapper.class);config.addMapper(com.sicost.permission.NotificationTargetMapper.class);config.setArgNameBasedConstructorAutoMapping(true);config.setMapUnderscoreToCamelCase(true);
         factory.setConfiguration(config);factory.setPlugins(new PersistenceBoundary(),new UploadNotificationInterceptor(provider),new QuoteNotificationInterceptor(quoteProvider));
         factory.setMapperLocations(new ClassPathResource("mappers/b7/B7Mapper.xml"),new ClassPathResource("mappers/salescommands/SalesCommandMapper.xml"),new ClassPathResource("mappers/common/NotificationPublicationMapper.xml"),new ClassPathResource("mappers/common/ChangeHistoryMapper.xml"));

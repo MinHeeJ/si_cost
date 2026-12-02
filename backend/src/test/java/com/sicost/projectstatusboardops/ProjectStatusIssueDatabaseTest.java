@@ -5,7 +5,6 @@ import java.time.LocalDate;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import static org.assertj.core.api.Assertions.*;
@@ -16,7 +15,7 @@ class ProjectStatusIssueDatabaseTest {
         try(var db=new CostDatabaseSupport()) {
             var before=db.snapshot();
             var issueBefore=db.sql.queryForList("SELECT row_to_json(i)::text FROM TB_PJ_ISSUE i ORDER BY ISSUE_ID",String.class);
-            var factory=new SqlSessionFactoryBean();factory.setDataSource(db.context.getBean(DataSource.class));
+            var factory=com.sicost.common.installation.PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.context.getBean(DataSource.class));
             var config=new org.apache.ibatis.session.Configuration();config.setArgNameBasedConstructorAutoMapping(true);factory.setConfiguration(config);
             factory.setMapperLocations(new PathMatchingResourcePatternResolver().getResources("classpath*:mappers/projectstatusboard/*.xml"));
             var mapper=new SqlSessionTemplate(factory.getObject()).getMapper(ProjectStatusIssueMapper.class);

@@ -38,7 +38,7 @@ class AuthenticationIntegrationTest {
     String id,password;
     @BeforeEach void fixture() {
         id="b147"+UUID.randomUUID().toString().replace("-","").substring(0,16);password="Aa1!"+UUID.randomUUID();
-        sql.update("INSERT INTO tb_sy_user(user_id,user_nm,email_addr,pwd_hash,pwd_chg_dttm,temp_pwd_yn,pwd_err_cnt,user_stat_cd,mfa_use_yn,mfa_err_cnt,reg_user_id,reg_dttm) VALUES (?,?,?,?,'2026-11-16','N',0,'USE','N',0,'SYSTEM',CURRENT_TIMESTAMP)",id,"인증 합성 사용자",id+"@example.test",new BCryptPasswordEncoder(10).encode(password));
+        sql.update("INSERT INTO tb_sy_user(user_id,user_nm,email_addr,pwd_hash,pwd_chg_dttm,temp_pwd_yn,pwd_err_cnt,user_stat_cd,mfa_use_yn,mfa_err_cnt,reg_user_id,reg_dttm) VALUES (?,?,?,?,TIMESTAMPTZ '2026-11-16 00:00:00+09:00','N',0,'USE','N',0,'SYSTEM',CURRENT_TIMESTAMP)",id,"인증 합성 사용자",id+"@example.test",new BCryptPasswordEncoder(10).encode(password));
         sql.update("INSERT INTO tb_sy_user_role(user_id,role_id,reg_user_id) VALUES (?,'PM','SYSTEM')",id);
     }
     record Token(MockHttpSession session,String header,String token) {}
@@ -75,7 +75,7 @@ class AuthenticationIntegrationTest {
             assertThat(sql.queryForObject("SELECT pwd_err_cnt FROM tb_sy_user WHERE user_id=?",Integer.class,id)).isEqualTo(count);
         }
         assertThat(sql.queryForObject("SELECT user_stat_cd FROM tb_sy_user WHERE user_id=?",String.class,id)).isEqualTo("LOCK");
-        assertThat(sql.queryForObject("SELECT last_login_dttm FROM tb_sy_user WHERE user_id=?",LocalDateTime.class,id)).isNull();
+        assertThat(sql.queryForObject("SELECT last_login_dttm FROM tb_sy_user WHERE user_id=?",OffsetDateTime.class,id)).isNull();
     }
     @Test void requiredLoginAuditFailureCannotInstallABusinessPrincipal() throws Exception {
         org.mockito.Mockito.doThrow(new com.sicost.common.api.ApiException(503,"SYNTHETIC_AUDIT_UNAVAILABLE","기록을 확인할 수 없습니다."))
@@ -83,7 +83,7 @@ class AuthenticationIntegrationTest {
         var result=login(csrf(null),password);assertThat(result.getResponse().getStatus()).isEqualTo(503);
         var session=(MockHttpSession)result.getRequest().getSession(false);
         mvc.perform(get("/api/current-user").session(session)).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.data").doesNotExist());
-        assertThat(sql.queryForObject("SELECT last_login_dttm FROM tb_sy_user WHERE user_id=?",LocalDateTime.class,id)).isNull();
+        assertThat(sql.queryForObject("SELECT last_login_dttm FROM tb_sy_user WHERE user_id=?",OffsetDateTime.class,id)).isNull();
         assertThat(sql.queryForObject("SELECT count(*) FROM tb_sy_accs_log WHERE user_id=? AND act_type_cd='LOGIN'",Long.class,id)).isZero();
     }
     @Test void failedAttemptAuditCannotRollBackTheFifthFailureOrAdministratorLock() throws Exception {
@@ -162,7 +162,7 @@ class AuthenticationIntegrationTest {
         sql.update("INSERT INTO tb_sy_user_role(user_id,role_id,reg_user_id) VALUES (?,'ADMIN','SYSTEM')",id);
         var result=login(csrf(null),password);assertThat(result.getResponse().getStatus()).isEqualTo(200);
         var session=(MockHttpSession)result.getRequest().getSession(false);var token=csrf(session);
-        sql.update("UPDATE tb_sy_user SET mfa_expr_dttm='2026-11-17 11:59:59' WHERE user_id=?",id);
+        sql.update("UPDATE tb_sy_user SET mfa_expr_dttm=TIMESTAMPTZ '2026-11-17 11:59:59+09:00' WHERE user_id=?",id);
         mvc.perform(post("/api/auth/mfa/verify").session(session).header(token.header(),token.token()).contentType("application/json").content("{\"code\":\"000000\"}"))
             .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("MFA_EXPIRED"));
         assertThat(sql.queryForObject("SELECT mfa_err_cnt FROM tb_sy_user WHERE user_id=?",Integer.class,id)).isZero();

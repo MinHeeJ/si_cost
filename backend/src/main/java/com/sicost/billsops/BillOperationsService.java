@@ -1,5 +1,6 @@
 package com.sicost.billsops;
 
+import com.sicost.common.BusinessTimestamp;
 import com.sicost.bills.BillInput;
 import com.sicost.common.api.ApiException;
 import com.sicost.common.concurrent.RevisionService;
@@ -182,7 +183,7 @@ public class BillOperationsService {
         boolean quick=year>=estimates.today().getYear()&&!cancelled&&"ING".equals(p.status())&&!p.endDate().isBefore(estimates.today())&&!"IN".equals(p.contractType())
             &&b.id().equals(repository.latest(p.id()))&&!YearMonth.parse(api(b.month())).plusMonths(1).isAfter(YearMonth.from(p.endDate()));
         return new Bill(b.id(),p.id(),p.name(),b.billClientName()!=null?b.billClientName():p.customerName(),p.contractType(),b.order(),api(b.month()),b.billingDate(),decimal(b.supply()),decimal(b.rate()),decimal(b.vat()),decimal(b.total()),decimal(paid),decimal(unpaid),b.dueDate(),b.invoice(),
-            b.invoice()==null?"세금계산서 번호 미입력":null,status,cancelled,b.cancelReason(),b.cancelUserId(),b.cancelledAt()==null?null:b.cancelledAt().toString(),billYear(b)<year,
+            b.invoice()==null?"세금계산서 번호 미입력":null,status,cancelled,b.cancelReason(),b.cancelUserId(),BusinessTimestamp.utcText(b.cancelledAt()),billYear(b)<year,
             dunning(b,unpaid),new QuickActions(quick,quick&&Set.of("MO","DP").contains(p.contractType()),quick?null:"빠른 청구 대상이 아닙니다."),revision(b.id()),b.billClientId(),b.memo());
     }
     private Dunning dunning(StoredBill bill,BigDecimal unpaid) {

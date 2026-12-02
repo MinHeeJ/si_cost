@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../shared/format";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useEffect, useRef, useState } from "react";
 import { useFieldErrorFocus, FieldError } from "../../shared/FieldErrors";
@@ -347,7 +348,7 @@ export function ProjectProgressEditor({
               {memo && (
                 <p>
                   작성 {memo.writtenDate} {memo.registeredBy.userName} ·{" "}
-                  {memo.registeredAt} (변경 불가)
+                  {formatDateTime(memo.registeredAt)} (변경 불가)
                 </p>
               )}
               {(

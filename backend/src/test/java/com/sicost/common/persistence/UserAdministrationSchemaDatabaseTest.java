@@ -7,7 +7,6 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -20,7 +19,7 @@ class UserAdministrationSchemaDatabaseTest {
     CurrentUserMapper users;
     @BeforeEach void install() throws Exception {
         database=new PostgreSqlDatabase();database.install();sql=database.sql;
-        var factory=new SqlSessionFactoryBean();factory.setDataSource(database.source);
+        var factory=PostgreSqlDatabase.mapperFactory();factory.setDataSource(database.source);
         var configuration=new org.apache.ibatis.session.Configuration();
         configuration.setArgNameBasedConstructorAutoMapping(true);configuration.setMapUnderscoreToCamelCase(true);
         factory.setConfiguration(configuration);

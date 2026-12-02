@@ -84,7 +84,7 @@ public class LegacyBusinessPolicyFixtures {
     @Bean @ConditionalOnMissingBean AuthenticationPasswordService legacyBusinessPasswords() {return mock(AuthenticationPasswordService.class);}
     @Bean @ConditionalOnMissingBean AuthenticationMapper legacyBusinessAccounts(org.springframework.beans.factory.ObjectProvider<javax.sql.DataSource> sources) throws Exception {
         var source=sources.getIfAvailable();if(source==null)return mock(AuthenticationMapper.class);
-        var factory=new org.mybatis.spring.SqlSessionFactoryBean();factory.setDataSource(source);
+        var factory=com.sicost.common.installation.PostgreSqlDatabase.mapperFactory();factory.setDataSource(source);
         var configuration=new org.apache.ibatis.session.Configuration();configuration.setMapUnderscoreToCamelCase(true);configuration.addMapper(AuthenticationMapper.class);factory.setConfiguration(configuration);
         return new org.mybatis.spring.SqlSessionTemplate(factory.getObject()).getMapper(AuthenticationMapper.class);
     }

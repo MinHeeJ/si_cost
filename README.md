@@ -69,6 +69,12 @@ Feedback의 StatusBadge/ErrorBanner/Toast는 명시한 의미 색을 유지한�
 request<T>는 상대 API·success/meta/data·201/204 빈 본문·field/details.violations를 지원하며 자동 재시도하지 않는다.
 useCommitRefresh는 저장 성공 후 재조회 실패를 별도로 알린다. format 모듈은 저장 문자열을 변경하지 않고 정밀도를 보존한다.
 
+## 시각 저장과 표시
+
+업무 시각은 PostgreSQL `timestamptz`에 저장하고 API는 UTC ISO 8601(`Z`)으로 보냅니다. 화면과 엑셀은 서울 시각을 표시합니다. 날짜 전용 값과 귀속월 및 업무 배치 시각은 서울 달력을 따릅니다.
+
+V21은 기존 타임스탬프를 서울 시각으로 해석합니다. DB 스냅샷을 확보하고 이전 버전 백엔드와 작업 워커를 정지한 상태에서 V21과 호환되는 백엔드를 시작합니다. 테이블 타입 변환 중 쓰기가 잠길 수 있습니다. 변환 후 애플리케이션 접속과 변경 이력, 만료 처리 및 마감을 확인합니다. 열린 편집 화면은 새로 조회해 최신 revision을 받아야 할 수 있습니다.
+
 ## 검증
 
 루트에서 `python3 /app/infra/hermes/runner/code_agent_detail/node/self_check.py .`를 실행한다.

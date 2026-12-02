@@ -8,7 +8,6 @@ import java.time.Clock;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import static org.assertj.core.api.Assertions.*;
@@ -18,7 +17,7 @@ class ProjectCostDatabaseTest {
     @Test void realMapperFullRangeAndCalculationsPreserveEveryBusinessRow() throws Exception {
         try(var db=new CostDatabaseSupport()) {
             var before=db.snapshot();
-            var factory=new SqlSessionFactoryBean();factory.setDataSource(db.context.getBean(javax.sql.DataSource.class));
+            var factory=com.sicost.common.installation.PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.context.getBean(javax.sql.DataSource.class));
             var configuration=new org.apache.ibatis.session.Configuration();configuration.setArgNameBasedConstructorAutoMapping(true);configuration.setMapUnderscoreToCamelCase(true);
             configuration.setLocalCacheScope(org.apache.ibatis.session.LocalCacheScope.STATEMENT);factory.setConfiguration(configuration);
             factory.setMapperLocations(new PathMatchingResourcePatternResolver().getResources("classpath*:mappers/**/*.xml"));

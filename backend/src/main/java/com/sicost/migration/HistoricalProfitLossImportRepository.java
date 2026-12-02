@@ -1,5 +1,6 @@
 package com.sicost.migration;
 
+import com.sicost.common.BusinessTimestamp;
 import com.sicost.b7.B7Dtos.IssuesPage;
 import com.sicost.common.TimeConfiguration;
 import com.sicost.common.api.ApiException;
@@ -72,6 +73,6 @@ public class HistoricalProfitLossImportRepository {
             history.append(new ChangeHistoryWriter.Change("TB_CO_MON_PL",month,type,"FIX_YN",previous==null?null:previous.fixed(),"Y",reason));
         }
     }
-    public static String time(LocalDateTime time) {return time==null?null:time.atZone(TimeConfiguration.SEOUL).toOffsetDateTime().toString();}
+    public static String time(LocalDateTime time) {return BusinessTimestamp.utcText(time);}
     public static void one(int count) {if(count!=1)throw new IllegalStateException("이관 손익과 필수 기록을 저장하지 못했습니다.");}
 }

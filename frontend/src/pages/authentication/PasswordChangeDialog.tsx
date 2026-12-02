@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../shared/format";
 import { useState } from "react";
 import { Dialog } from "../../shared/Dialog";
 import { authenticate } from "./authenticationApi";
@@ -36,7 +37,7 @@ export function PasswordChangeDialog({
         }
       }}
     >
-      <p>마지막 변경일: {changedAt ?? "변경일 정보 없음"}</p>
+      <p>마지막 변경일: {changedAt ? formatDateTime(changedAt) : "변경일 정보 없음"}</p>
       <p>
         90일마다 변경을 권장합니다. 8자 이상 영문·숫자·특수문자를 포함하고 공백
         없이 입력하세요.

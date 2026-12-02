@@ -17,7 +17,6 @@ import javax.sql.DataSource;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.context.annotation.*;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
@@ -46,7 +45,7 @@ class WorkforceOperationsExportDatabaseTest {
     @BeforeEach void install() throws Exception {
         var db = new PostgreSqlDatabase(); sql = db.sql;
         schema = sql.queryForObject("SELECT current_schema()", String.class); db.install();
-        var factory = new SqlSessionFactoryBean(); factory.setDataSource(db.source);
+        var factory = PostgreSqlDatabase.mapperFactory(); factory.setDataSource(db.source);
         var config = new org.apache.ibatis.session.Configuration();
         config.setArgNameBasedConstructorAutoMapping(true); config.setMapUnderscoreToCamelCase(true);
         config.setLocalCacheScope(org.apache.ibatis.session.LocalCacheScope.STATEMENT);

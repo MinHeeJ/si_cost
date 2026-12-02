@@ -27,7 +27,7 @@
       },
       {
         "name": "pwd_chg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       },
@@ -51,7 +51,7 @@
       },
       {
         "name": "last_login_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       },
@@ -69,7 +69,7 @@
       },
       {
         "name": "mfa_expr_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       },
@@ -87,7 +87,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -99,7 +99,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -160,7 +160,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -172,7 +172,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -203,7 +203,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -215,7 +215,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -265,7 +265,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -277,7 +277,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -357,7 +357,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -369,7 +369,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -442,7 +442,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -454,7 +454,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -510,7 +510,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -522,7 +522,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -607,7 +607,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -619,7 +619,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -663,7 +663,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -675,7 +675,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -730,7 +730,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -742,7 +742,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -786,7 +786,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -798,7 +798,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -861,13 +861,13 @@
       },
       {
         "name": "read_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       },
       {
         "name": "noti_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": null
       },
@@ -879,7 +879,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -891,7 +891,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -958,7 +958,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       }
@@ -1007,7 +1007,7 @@
       },
       {
         "name": "act_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": null
       },
@@ -1019,7 +1019,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       }
@@ -1110,7 +1110,7 @@
       },
       {
         "name": "aply_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       },
@@ -1122,7 +1122,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -1134,7 +1134,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -1195,7 +1195,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -1207,7 +1207,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -1269,7 +1269,7 @@
       },
       {
         "name": "qstn_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": null
       },
@@ -1281,7 +1281,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -1293,7 +1293,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -1360,7 +1360,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -1372,7 +1372,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -1409,7 +1409,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -1421,7 +1421,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -1519,7 +1519,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -1531,7 +1531,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -1574,7 +1574,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -1586,7 +1586,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -1641,7 +1641,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -1653,7 +1653,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -1781,7 +1781,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -1793,7 +1793,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -1830,7 +1830,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -1842,7 +1842,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -1892,7 +1892,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -1904,7 +1904,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -1972,7 +1972,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -1984,7 +1984,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -2088,7 +2088,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -2100,7 +2100,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -2240,7 +2240,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -2252,7 +2252,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -2289,7 +2289,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -2301,7 +2301,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -2351,7 +2351,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -2363,7 +2363,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -2503,7 +2503,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -2515,7 +2515,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -2558,7 +2558,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -2570,7 +2570,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -2632,7 +2632,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -2644,7 +2644,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -2688,7 +2688,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -2700,7 +2700,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -2762,7 +2762,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -2774,7 +2774,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -2836,7 +2836,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -2848,7 +2848,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -2910,7 +2910,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -2922,7 +2922,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -2995,7 +2995,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -3007,7 +3007,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -3065,7 +3065,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -3077,7 +3077,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -3182,7 +3182,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -3194,7 +3194,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -3297,7 +3297,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       }
@@ -3371,7 +3371,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -3383,7 +3383,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -3541,7 +3541,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -3553,7 +3553,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -3626,7 +3626,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -3638,7 +3638,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -3694,7 +3694,7 @@
       },
       {
         "name": "proc_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       },
@@ -3706,7 +3706,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -3718,7 +3718,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -3767,7 +3767,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       }
@@ -3877,7 +3877,7 @@
       },
       {
         "name": "act_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       },
@@ -3889,7 +3889,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       }
@@ -3999,7 +3999,7 @@
       },
       {
         "name": "cncl_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       },
@@ -4011,7 +4011,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -4023,7 +4023,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -4078,7 +4078,7 @@
       },
       {
         "name": "cncl_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       },
@@ -4090,7 +4090,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -4102,7 +4102,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -4163,7 +4163,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       }
@@ -4273,7 +4273,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -4285,7 +4285,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -4421,7 +4421,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -4433,7 +4433,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -4488,7 +4488,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -4500,7 +4500,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -4549,7 +4549,7 @@
       },
       {
         "name": "cnfm_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       },
@@ -4567,7 +4567,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -4579,7 +4579,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -4683,7 +4683,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -4695,7 +4695,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -4788,7 +4788,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -4800,7 +4800,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -4832,7 +4832,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -4844,7 +4844,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -4899,7 +4899,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -4911,7 +4911,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -4967,7 +4967,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -4979,7 +4979,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -5022,7 +5022,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -5034,7 +5034,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -5077,7 +5077,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -5089,7 +5089,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -5126,7 +5126,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -5138,7 +5138,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -5200,7 +5200,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -5212,7 +5212,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -5261,7 +5261,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -5273,7 +5273,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -5305,7 +5305,7 @@
       },
       {
         "name": "close_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       },
@@ -5317,7 +5317,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -5329,7 +5329,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -5378,7 +5378,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       }
@@ -5428,7 +5428,7 @@
       },
       {
         "name": "chk_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": null
       },
@@ -5440,7 +5440,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -5452,7 +5452,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }
@@ -5514,7 +5514,7 @@
       },
       {
         "name": "reg_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": false,
         "default": "CURRENT_TIMESTAMP"
       },
@@ -5526,7 +5526,7 @@
       },
       {
         "name": "mod_dttm",
-        "type": "timestamp",
+        "type": "timestamptz",
         "nullable": true,
         "default": null
       }

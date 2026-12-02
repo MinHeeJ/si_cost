@@ -1,3 +1,4 @@
+import { formatDateTimeSeconds } from "../../shared/format";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useEffect, useRef, useState } from "react";
@@ -320,7 +321,7 @@ export function RecommendationHistoryPanel({ onClose }: { onClose(): void }) {
                         <td>{name("JOB", row.jobCode)}</td>
                         <td>{row.startMonth}</td>
                         <td>{name("GRADE", row.requestedGradeCode)}</td>
-                        <td>{row.executedAt}</td>
+                        <td>{formatDateTimeSeconds(row.executedAt)}</td>
                         <td>{row.executedBy}</td>
                         <td className="sicost-decimal">{row.candidateCount}</td>
                       </tr>

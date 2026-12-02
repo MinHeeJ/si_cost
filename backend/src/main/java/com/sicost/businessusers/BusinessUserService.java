@@ -1,5 +1,6 @@
 package com.sicost.businessusers;
 
+import com.sicost.common.BusinessTimestamp;
 import com.sicost.common.api.ApiException;
 import com.sicost.common.concurrent.RevisionService;
 import com.sicost.common.concurrent.SettlementSourceLocks;
@@ -15,7 +16,6 @@ import com.sicost.common.validation.InputValidator;
 import jakarta.servlet.http.HttpServletRequest;
 import java.security.SecureRandom;
 import java.time.*;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -214,7 +214,7 @@ public class BusinessUserService {
     }
     private User view(Stored row,List<Role> roles) {
         return new User(row.userId(),row.name(),row.email(),roles.stream().sorted(Comparator.comparing(Role::roleId)).map(Role::name).toList(),
-            businessIds(roles),row.status(),row.lastLoginAt()==null?null:row.lastLoginAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")),revision(row,roles),
+            businessIds(roles),row.status(),BusinessTimestamp.utcText(row.lastLoginAt()),revision(row,roles),
             roles.stream().map(Role::roleId).sorted().toList(),repository.headOffice(row.userId()),
             repository.assignedParts(row.userId(),YearMonth.from(LocalDateTime.ofInstant(clock.instant(),ZoneId.of("Asia/Seoul"))).toString().replace("-","")),repository.tempPassword(row.userId()));
     }

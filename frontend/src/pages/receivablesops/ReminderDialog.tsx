@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../shared/Dialog";
 import { ApiError } from "../../shared/api";
 import { ErrorBanner, StatusBadge } from "../../shared/Feedback";
-import { formatDecimal } from "../../shared/format";
+import { formatDateTimeSeconds, formatDecimal } from "../../shared/format";
 import * as api from "./dunningDeliveryApi";
 import "./dunningDelivery.css";
 
@@ -142,7 +142,7 @@ export function ReminderDialog({
               </div>
               <div>
                 <dt>기준시각</dt>
-                <dd>{preview.observedAt.replace("T", " ")}</dd>
+                <dd>{formatDateTimeSeconds(preview.observedAt)}</dd>
               </div>
               <div>
                 <dt>방법</dt>

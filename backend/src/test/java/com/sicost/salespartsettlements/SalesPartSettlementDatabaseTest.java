@@ -4,7 +4,6 @@ import com.sicost.common.installation.PostgreSqlDatabase;
 import java.util.*;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.core.io.ClassPathResource;
 import static org.assertj.core.api.Assertions.*;
@@ -16,7 +15,7 @@ class SalesPartSettlementDatabaseTest {
     String part,developer,actor;
     @BeforeEach void install() throws Exception {
         db=new PostgreSqlDatabase();db.install();
-        var factory=new SqlSessionFactoryBean();factory.setDataSource(db.source);
+        var factory=PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.source);
         var configuration=new org.apache.ibatis.session.Configuration();configuration.setArgNameBasedConstructorAutoMapping(true);configuration.setMapUnderscoreToCamelCase(true);
         configuration.addMapper(SalesPartSettlementMapper.class);configuration.setLocalCacheScope(org.apache.ibatis.session.LocalCacheScope.STATEMENT);
         factory.setConfiguration(configuration);factory.setMapperLocations(new ClassPathResource("mappers/salespartsettlements/SalesPartSettlementMapper.xml"));

@@ -20,7 +20,7 @@ class BillFinanceNoticeDatabaseTest {
     final LocalDate today=LocalDate.of(2026,7,15);
     @BeforeEach void install() throws Exception {
         db=new PostgreSqlDatabase();db.install();
-        var factory=new SqlSessionFactoryBean();factory.setDataSource(db.source);
+        var factory=PostgreSqlDatabase.mapperFactory();factory.setDataSource(db.source);
         var configuration=new org.apache.ibatis.session.Configuration();configuration.setArgNameBasedConstructorAutoMapping(true);configuration.setMapUnderscoreToCamelCase(true);
         factory.setConfiguration(configuration);factory.setPlugins(new PersistenceBoundary());
         factory.setMapperLocations(new ClassPathResource("mappers/automationrunsops/DailyAutomationMapper.xml"));

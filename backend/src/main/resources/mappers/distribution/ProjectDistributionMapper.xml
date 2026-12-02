@@ -42,8 +42,8 @@
   </select>
   <select id="uploads" resultType="com.sicost.distribution.ProjectDistributionDtos$UploadRecord">
     SELECT u.upld_id::bigint AS "uploadId",u.trgt_dstrb_step_cd AS "step",u.file_nm AS "fileName",
-      coalesce(p.user_nm,u.reg_user_id) AS "actor",to_char(u.reg_dttm,'YYYY-MM-DD HH24:MI:SS') AS "registeredAt",
-      u.upld_stat_cd AS "status",to_char(u.aply_dttm,'YYYY-MM-DD HH24:MI:SS') AS "appliedAt"
+      coalesce(p.user_nm,u.reg_user_id) AS "actor",to_char(u.reg_dttm AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "registeredAt",
+      u.upld_stat_cd AS "status",to_char(u.aply_dttm AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "appliedAt"
     FROM tb_sy_upld u LEFT JOIN tb_sy_user p ON p.user_id=u.reg_user_id
     WHERE u.trgt_proj_id=#{id} AND u.form_type_cd='B6' AND u.scrn_id='UI-01'
     ORDER BY u.reg_dttm DESC,u.upld_id DESC

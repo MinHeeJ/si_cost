@@ -1,5 +1,6 @@
 package com.sicost.imports;
 
+import com.sicost.common.BusinessTimestamp;
 import com.sicost.common.api.ApiException;
 import com.sicost.common.concurrent.MasterLockMapper;
 import com.sicost.common.concurrent.WriteCoordinator;
@@ -64,7 +65,7 @@ public class BusinessPlanImportService implements UploadResultProvider {
                     else if (c.changed()) changed.add(c.month()); else unchanged.add(c.month());
                 }
                 return new Applied(Long.toString(id), "APPLIED", checked[0].summary(), false, "목표 반영이 완료되었습니다.",
-                    applied.appliedAt().atZone(com.sicost.common.TimeConfiguration.SEOUL).toOffsetDateTime().toString(),
+                    BusinessTimestamp.utcText(applied.appliedAt()),
                     changed, unchanged, kept, checked[0].warnings(), request.year(), request.mode());
             });
             if (result instanceof Validation validation) throw new ApiException(422, "REVALIDATION_FAILED", "최신 검사 오류를 수정하고 다시 검사해 주세요.",

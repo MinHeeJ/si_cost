@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../shared/format";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { SegmentedTabList } from "../../shared/SegmentedTabs";
 import { useEffect, useState } from "react";
@@ -315,7 +316,7 @@ export function B6DistributionPanel({
               rowKey={(row) => row.uploadId}
               empty="업로드기록이 없습니다."
               columns={[
-                { id: "at", label: "일시", render: (row) => row.registeredAt },
+                { id: "at", label: "일시", render: (row) => formatDateTime(row.registeredAt) },
                 { id: "step", label: "당시 단계", render: (row) => row.step },
                 { id: "file", label: "파일", render: (row) => row.fileName },
                 { id: "actor", label: "처리자", render: (row) => row.actor },
