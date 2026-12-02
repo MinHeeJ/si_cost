@@ -38,6 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class DeveloperImportContractTest {
     @Autowired MockMvc mvc;
     @MockBean B8Mapper mapper;
+    @MockBean com.sicost.shared.SharedQueriesMapper sharedCodes;
     @MockBean CurrentUserProvider users;
     @MockBean MasterIdService ids;
     @MockBean ChangeHistoryWriter history;
@@ -70,10 +71,15 @@ class DeveloperImportContractTest {
         verifyNoInteractions(mapper,ids,history,transactions);
     }
     @Test void publicTemplateIsActual17ColumnWorkbookGuideTextStylesLastInfoAndDnld() throws Exception {
+        when(sharedCodes.codes("JOB", false)).thenReturn(List.of(
+            new com.sicost.shared.SharedQueryDtos.CodeLookup("BE","백엔드 개발",null,null,null,null,null)));
         var r=mvc.perform(get("/api/excel/B8/template")).andExpect(status().isOk()).andExpect(content().contentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).andReturn();
         assertThat(r.getResponse().getHeader("Content-Disposition")).contains("20260615_090000.xlsx");
         try(var book=new XSSFWorkbook(new ByteArrayInputStream(r.getResponse().getContentAsByteArray()))) {
             var s=book.getSheetAt(0);assertThat(s.getRow(0).getLastCellNum()).isEqualTo((short)17);assertThat(s.getPhysicalNumberOfRows()).isEqualTo(1);
+            assertThat(s.getDataValidations()).hasSize(2);
+            assertThat(s.getDataValidations().stream().map(rule -> rule.getRegions().getCellRangeAddresses()[0].getFirstColumn()))
+                .containsExactly(5,6);
             List<String> titles=new ArrayList<>();for(var c:s.getRow(0))titles.add(c.getStringCellValue());
             assertThat(titles).containsExactly("관리번호","이름*","직원구분*","소속*","등급","주 직무*","보조 직무","직위","직접/간접*","영업 파트*","입사일","월 단가","월 급여·지급액","보유 스킬","거주지 시·도","거주지 시·군·구","거주지 동");
             for(int i:new int[]{0,3,10,14,15,16})assertThat(s.getColumnStyle(i).getDataFormatString()).isEqualTo("@");

@@ -19,7 +19,7 @@ final class TemplateChoices {
         lists.setRandomAccessWindowSize(-1);
         int listColumn = 0;
         for (var cell : header) {
-            List<String> values = choices.getOrDefault(cell.getStringCellValue(), List.of());
+            List<String> values = choices.getOrDefault(cell.getStringCellValue().replaceFirst("\\*$", ""), List.of());
             if (values.isEmpty()) continue;
             for (int i = 0; i < values.size(); i++) {
                 var row = lists.getRow(i);

@@ -38,11 +38,11 @@ public class B5Controller {
             "프로젝트, 직무, 투입 구분은 목록에서 선택해 주세요. 기존 양식처럼 프로젝트 번호만 입력할 수도 있습니다. 대체투입은 계약상 인력 관리번호가 필수이며 같은 프로젝트의 다른 인력이어야 합니다.",
             "연장 가능성은 높음/보통/낮음, 빈칸은 미정입니다. 관리번호는 앞자리 0·대소문자를 보존하는 텍스트로 입력하세요.",
             "오류가 있으면 파일 전체의 반영이 보류됩니다. 철수 선택을 바꾸면 같은 파일로 다시 검사해 주세요."),request, () -> Map.of(
-                "프로젝트ID*", projects.options("ASSIGNMENT", null).items().stream()
+                "프로젝트ID", projects.options("ASSIGNMENT", null).items().stream()
                     .filter(project -> permissions.currentProjectAllowed(project.id()))
                     .map(project -> project.name() + " (" + project.id() + ")").toList(),
-                "직무*", exports.activeCodeNames("JOB", Set.of()),
-                "투입 구분*", exports.activeCodeNames("INPUT_TYPE", Set.of("NEW", "ADD", "SUB", "FREE"))))) {
+                "직무", exports.activeCodeNames("JOB", Set.of()),
+                "투입 구분", exports.activeCodeNames("INPUT_TYPE", Set.of("NEW", "ADD", "SUB", "FREE"))))) {
             response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");response.setHeader("Content-Disposition",ContentDisposition.attachment().filename(file.filename(),StandardCharsets.UTF_8).build().toString());response.setContentLengthLong(file.size());file.transferTo(response.getOutputStream());
         }
     }
