@@ -245,7 +245,7 @@ export function ProjectProgressPanel({
             </aside>
           )}
           <div className="project-progress-metric-container">
-            <KpiStrip className="project-progress-metrics" label="진행 지표" data-metric-count={status.contractType === "TK" ? 5 : 3}>
+            <KpiStrip className="project-progress-metrics" label="진행 지표">
               <div>
                 <span>계획</span>
                 <strong>{status.planProgress}%</strong>

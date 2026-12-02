@@ -39,14 +39,6 @@
 .sicost-kpi-strip.project-progress-metrics > .project-progress-cost-metric {
   grid-column: span 3;
 }
-@container progress-metrics (min-width: 560px) {
-  .sicost-kpi-strip.project-progress-metrics[data-metric-count="5"] {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-  .sicost-kpi-strip.project-progress-metrics[data-metric-count="5"] > div {
-    grid-column: auto;
-  }
-}
 @container progress-metrics (max-width: 300px) {
   .sicost-kpi-strip.project-progress-metrics {
     grid-template-columns: minmax(0, 1fr);
