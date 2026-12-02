@@ -155,6 +155,8 @@ export function FinancialItemsEditor({
   const [pendingAdjustment, setPendingAdjustment] = useState<string>();
   const [scrollToAdjustment, setScrollToAdjustment] = useState(false);
   const [codes, setCodes] = useState<{ code: string; name: string }[]>([]);
+  // 사용 안 함 코드까지 포함한 목록. 저장된 코드의 이름을 찾는 데만 쓴다(명세 REQ-092). null이면 아직 못 불러옴.
+  const [allCodes, setAllCodes] = useState<{ code: string; name: string }[] | null>(null);
   const [yearStatus, setYearStatus] = useState<api.YearStatus>(),
     [statusError, setStatusError] = useState<unknown>(),
     [statusRetry, setStatusRetry] = useState(0);
@@ -249,9 +251,11 @@ export function FinancialItemsEditor({
   }, [openAdjustments, openTax, initialMonth, editor, state.loading, month]);
   useEffect(() => {
     let live = true;
-    void getSharedCodes("SGA_ITEM")
-      .then((result) => {
-        if (live) setCodes(result.items);
+    void Promise.all([getSharedCodes("SGA_ITEM"), getSharedCodes("SGA_ITEM", true)])
+      .then(([active, all]) => {
+        if (!live) return;
+        setCodes(active.items);
+        setAllCodes(all.items);
       })
       .catch((failure) => {
         if (live) state.setError(failure);
@@ -390,7 +394,14 @@ export function FinancialItemsEditor({
             ...old,
             [collection]: old[collection].map((row) =>
               row.key === key
-                ? { ...row, values: { ...row.values, [field]: value } }
+                ? {
+                    ...row,
+                    values: { ...row.values, [field]: value },
+                    // 고친 칸에 붙어 있던 서버 행 오류(예: 삭제된 판관비 항목)는 다시 고르면 지운다.
+                    ...(row.errors?.some((error) => error.field === field)
+                      ? { errors: row.errors.filter((error) => error.field !== field) }
+                      : {}),
+                  }
                 : row,
             ),
           }
@@ -467,6 +478,7 @@ export function FinancialItemsEditor({
       month={editor.month}
       targets={editor.adjustmentTargetMonths}
       codes={codes}
+      allCodes={allCodes}
       violations={state.violations}
       onChange={(key, field, value) => update(collection, key, field, value)}
       onDelete={(key) =>

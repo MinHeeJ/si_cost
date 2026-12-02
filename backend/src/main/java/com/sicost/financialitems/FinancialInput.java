@@ -51,6 +51,8 @@ public final class FinancialInput {
         switch(kind){
             case ITEMS -> {
                 result.put("fin_cls_cd",choice(node,"finClass","SGA","NOPR_IN","NOPR_OUT"));result.put("sga_item_cd",text(node,"sgaItemCode",10,false));
+                // 2026-11-27 회의 7번: 판관비 항목은 구분이 판관비일 때만 저장한다(B2 업로드와 같은 규칙).
+                if(result.get("sga_item_cd")!=null&&!"SGA".equals(result.get("fin_cls_cd")))throw invalid("sgaItemCode");
                 result.put("item_nm",text(node,"itemName",50,true));result.put("amt",won(node.get("amount"),"amount",false,false));
                 result.put("vat_amt",node.hasNonNull("vatAmount")&&!node.path("vatAmount").asText().isBlank()?won(node.get("vatAmount"),"vatAmount",false,false):BigDecimal.ZERO);
                 range(((BigDecimal)result.get("amt")).add((BigDecimal)result.get("vat_amt")),"amount");

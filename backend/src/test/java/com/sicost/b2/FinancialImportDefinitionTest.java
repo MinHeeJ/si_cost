@@ -22,6 +22,13 @@ class FinancialImportDefinitionTest {
         assertThat(checked.summary()).isEqualTo(new Summary(2,2,0,0,3,4));assertThat(checked.rows()).hasSize(2);
         var value=checked.rows().get(0).value();assertThat(value.sgaItemCode()).isEqualTo("RENT");assertThat(value.itemName()).isEqualTo("선택명과 다른 실제 항목");assertThat(value.amount()).isZero();assertThat(value.vatAmount()).isZero();assertThat(value.ioDate()).isNull();assertThat(value.repeat()).isEqualTo("N");
     }
+    @Test void sgaItemOnlyForSgaClass()throws Exception {
+        // 2026-11-27 회의 7번: 판관비 항목은 구분이 판관비일 때만 입력한다.
+        var withNopr=new ArrayList<>(codes);withNopr.add(new Code("FIN_CLS","NOPR_OUT","영업외비용",null));
+        var checked=definition.check(definition.parse(FinancialWorkbook.file(List.of(List.of("영업외비용","임대료","대출이자","1"),List.of("영업외비용","","대출이자","1"),List.of("판관비","임대료","월세","1")))),withNopr,0,0);
+        assertThat(checked.summary().errorRows()).isEqualTo(1);assertThat(checked.rows()).hasSize(2);
+        assertThat(checked.issues()).singleElement().satisfies(i->{assertThat(i.rowNumber()).isEqualTo(2);assertThat(i.columnName()).isEqualTo("판관비 항목");assertThat(i.reason()).isEqualTo("판관비일 때만 입력할 수 있습니다.");});
+    }
     @ParameterizedTest @ValueSource(strings={"","1.5","1e2","-1","1000000000000000","ABC"}) void invalidAmountIsCheckedError(String value)throws Exception { assertThat(check(List.of(List.of("판관비","","입력",value))).summary().errorRows()).isEqualTo(1); }
     @Test void sumAboveMaximumIsError()throws Exception { assertThat(check(List.of(List.of("판관비","","입력","999999999999999","1"))).summary().errorRows()).isEqualTo(1); }
     @ParameterizedTest @ValueSource(strings={"2026-02-30","0000-01-01","2026/06/01"}) void invalidCalendarDateIsError(String value)throws Exception { assertThat(check(List.of(List.of("판관비","","입력","1","",value))).summary().errorRows()).isEqualTo(1); }

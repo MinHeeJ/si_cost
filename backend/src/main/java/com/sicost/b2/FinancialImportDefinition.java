@@ -31,6 +31,8 @@ public class FinancialImportDefinition {
             for(String field:HEADERS)if(row.cells().get(field).error()!=null)add(own,row,field,row.cells().get(field).error());
             String cls=code(row,"구분","FIN_CLS",codes,own,false);
             String sga=code(row,"판관비 항목","SGA_ITEM",codes,own,true);
+            // 2026-11-27 회의 7번: 판관비 항목은 구분이 판관비일 때만 입력한다(화면·서버 저장과 같은 규칙).
+            if(!row.cells().get("판관비 항목").text().isEmpty()&&cls!=null&&!"SGA".equals(cls))add(own,row,"판관비 항목","판관비일 때만 입력할 수 있습니다.");
             String name=text(row,"세부 항목",50,true,own),remark=text(row,"비고",500,false,own);
             BigDecimal amount=amount(row,"금액",true,own),vat=amount(row,"부가세",false,own);
             if(amount.add(vat).compareTo(new BigDecimal("999999999999999"))>0)add(own,row,"금액","금액과 부가세 합계가 허용 범위를 초과합니다.");

@@ -8,7 +8,7 @@ import type { Collection, DraftRow } from "./financialApi";
 type Field = {
   key: string;
   label: string;
-  kind?: "amount" | "signed" | "positive" | "date" | "repeat";
+  kind?: "amount" | "signed" | "positive" | "date" | "repeat" | "sga";
   options?: [string, string][];
   max?: number;
 };
@@ -23,6 +23,8 @@ const fields: Record<Collection, Field[]> = {
         ["NOPR_OUT", "영업외비용"],
       ],
     },
+    // 2026-11-27 회의 7번: 엑셀(B2)과 같이 판관비 항목을 세부 항목과 따로 고른다. 목록은 공통코드 SGA_ITEM.
+    { key: "sgaItemCode", label: "판관비 항목", kind: "sga" },
     { key: "itemName", label: "세부 항목 *", max: 50 },
     { key: "amount", label: "금액 *", kind: "amount" },
     { key: "vatAmount", label: "부가세", kind: "amount" },
@@ -102,6 +104,8 @@ export type FinancialRowsPanelProps = {
   month: string;
   targets: string[];
   codes?: { code: string; name: string }[];
+  /** 사용 안 함 코드까지 포함한 판관비 항목 목록(이름 표시용). null이면 아직 못 불러옴. */
+  allCodes?: { code: string; name: string }[] | null;
   notice?: ReactNode;
   summary?: ReactNode;
   tableRows?: { key: string; cells: Record<string, ReactNode> }[];
@@ -124,6 +128,7 @@ export function FinancialRowsPanel({
   month,
   targets,
   codes = [],
+  allCodes = null,
   notice,
   summary,
   tableRows = [],
@@ -172,7 +177,18 @@ export function FinancialRowsPanel({
               v.field === field.key,
           ) || undefined,
       };
-      const set = (value: string | null) => onChange(row.key, field.key, value);
+      // 삭제되어 어느 목록에도 없는 판관비 항목은 화면에 띄우지 않고, 그 행을 고치면 값도 비운다(저장해야 DB 반영).
+      const sgaCode = row.values.sgaItemCode;
+      const sgaDeleted =
+        collection === "items" &&
+        Boolean(sgaCode) &&
+        allCodes !== null &&
+        !allCodes.some((code) => code.code === sgaCode);
+      const set = (value: string | null) => {
+        onChange(row.key, field.key, value);
+        if (sgaDeleted && field.key !== "sgaItemCode")
+          onChange(row.key, "sgaItemCode", null);
+      };
       const errors = [
         ...(row.errors ?? []).filter((error) => error.field === field.key),
         ...violations.filter(
@@ -209,12 +225,48 @@ export function FinancialRowsPanel({
             }
           />
         );
-      else if (field.options || field.key === "targetMonth") {
+      else if (field.kind === "sga") {
+        // 판관비일 때만 선택 상자를 보여 준다(영업외 행은 빈칸). 사용 안 함 코드는 이름으로 보여 주되
+        // 새로 고를 수는 없다(명세 REQ-092). 삭제된 코드는 띄우지 않는다. 코드값은 화면에 보이지 않는다.
+        const current = sgaCode;
+        if (row.values.finClass !== "SGA") return null;
+        const inactive =
+          current && !codes.some((code) => code.code === current)
+            ? allCodes?.find((code) => code.code === current)
+            : undefined;
+        control = (
+          <select
+            {...input}
+            value={current && (inactive || codes.some((code) => code.code === current)) ? current : ""}
+            onChange={(event) => set(event.target.value || null)}
+          >
+            <option value="">선택 안 함</option>
+            {inactive && (
+              <option value={inactive.code} disabled>
+                {inactive.name} (사용 안 함)
+              </option>
+            )}
+            {codes.map((code) => (
+              <option key={code.code} value={code.code}>
+                {code.name}
+              </option>
+            ))}
+          </select>
+        );
+      } else if (field.options || field.key === "targetMonth") {
         const options =
           field.options ??
           targets.map((value) => [value, value] as [string, string]);
         control = (
-          <select {...input} onChange={(event) => set(event.target.value)}>
+          <select
+            {...input}
+            onChange={(event) => {
+              set(event.target.value);
+              // 판관비가 아니면 판관비 항목은 비운다(엑셀 B2와 같은 규칙).
+              if (collection === "items" && field.key === "finClass" && event.target.value !== "SGA" && row.values.sgaItemCode)
+                onChange(row.key, "sgaItemCode", null);
+            }}
+          >
             {!row.values[field.key] && <option value="">선택</option>}
             {field.key === "targetMonth" &&
               row.values.targetMonth &&
@@ -237,21 +289,7 @@ export function FinancialRowsPanel({
             type={field.kind === "date" ? "date" : "text"}
             maxLength={field.max}
             min={field.key === "date" ? `${month}-01` : undefined}
-            list={
-              collection === "items" && field.key === "itemName"
-                ? "financial-sga-codes"
-                : undefined
-            }
-            onChange={(event) => {
-              set(event.target.value || null);
-              if (collection === "items" && field.key === "itemName")
-                onChange(
-                  row.key,
-                  "sgaItemCode",
-                  codes.find((code) => code.name === event.target.value)
-                    ?.code ?? null,
-                );
-            }}
+            onChange={(event) => set(event.target.value || null)}
           />
         );
       return (
@@ -361,13 +399,6 @@ export function FinancialRowsPanel({
         empty="등록된 항목이 없습니다."
       />
       {summary && <div className="financial-summary">{summary}</div>}
-      {collection === "items" && (
-        <datalist id="financial-sga-codes">
-          {codes.map((code) => (
-            <option key={code.code} value={code.name} />
-          ))}
-        </datalist>
-      )}
     </section>
   );
 }

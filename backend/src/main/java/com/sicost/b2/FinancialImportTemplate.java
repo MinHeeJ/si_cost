@@ -31,9 +31,16 @@ final class FinancialImportTemplate {
             String letter = column == 0 ? "A" : "B";
             range.setRefersToFormula("'재무입력목록'!$" + letter + "$1:$" + letter + "$" + Math.max(1, names.size()));
         }
+        // 판관비 항목은 구분이 판관비일 때만 목록이 펼쳐진다. 그 밖에는 빈 칸 하나(B2None)만 허용해 값을 막는다.
+        var none = workbook.createName();
+        none.setNameName("B2None");
+        none.setRefersToFormula("'재무입력목록'!$C$1");
+        String sgaName = codes.stream().filter(code -> "FIN_CLS".equals(code.groupId()) && "SGA".equals(code.code()))
+            .map(FinancialImportDtos.Code::name).findFirst().orElse("판관비").replace("\"", "\"\"");
         workbook.setSheetHidden(workbook.getSheetIndex(lists), true);
         validation(sheet, helper.createFormulaListConstraint("B2FinancialClasses"), 0, false, "구분 목록에서 선택해 주세요.");
-        validation(sheet, helper.createFormulaListConstraint("B2SgaItems"), 1, true, "사용 중인 판관비 항목 목록에서 선택해 주세요. 빈칸도 허용합니다.");
+        validation(sheet, helper.createFormulaListConstraint("IF($A2=\"" + sgaName + "\",B2SgaItems,B2None)"), 1, true,
+            "판관비일 때만 사용 중인 판관비 항목 목록에서 선택합니다. 빈칸도 허용합니다.");
         validation(sheet, helper.createExplicitListConstraint(new String[]{"Y", "N"}), 6, true, "Y 또는 N을 선택해 주세요.");
         validation(sheet, helper.createIntegerConstraint(DataValidationConstraint.OperatorType.BETWEEN, "0", "999999999999999"), 3, false, "금액은 0 이상 원 정수만 입력해 주세요.");
         validation(sheet, helper.createIntegerConstraint(DataValidationConstraint.OperatorType.BETWEEN, "0", "999999999999999"), 4, true, "부가세는 0 이상 원 정수만 입력해 주세요.");

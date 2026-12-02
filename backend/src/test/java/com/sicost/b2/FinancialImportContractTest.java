@@ -128,6 +128,12 @@ class FinancialImportContractTest {
             });
             assertThat(book.isSheetHidden(book.getSheetIndex("재무입력목록"))).isTrue();
             assertThat(book.getName("B2SgaItems").getRefersToFormula()).contains("재무입력목록");
+            assertThat(book.getName("B2None").getRefersToFormula()).isEqualTo("'재무입력목록'!$C$1");
+            // 판관비 항목(B열)은 구분(A열)이 판관비일 때만 목록이 펼쳐진다.
+            assertThat(sheet.getDataValidations()).anySatisfy(rule -> {
+                assertThat(rule.getRegions().getCellRangeAddresses()[0].getFirstColumn()).isEqualTo(1);
+                assertThat(rule.getValidationConstraint().getFormula1()).isEqualTo("IF($A2=\"판관비\",B2SgaItems,B2None)");
+            });
             assertThat(book.getSheet("재무입력목록").getRow(0).getCell(1).getStringCellValue()).isEqualTo("임대료");
             assertThat(book.getSheet("다운로드정보").getRow(5).getCell(1).getCellType()).isEqualTo(org.apache.poi.ss.usermodel.CellType.NUMERIC);
         }

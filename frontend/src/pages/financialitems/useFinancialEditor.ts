@@ -149,6 +149,8 @@ function normalized(row: api.DraftRow, collection: api.Collection): api.Values {
   for (const field of api.financialFields[collection])
     if (field !== "amount" && field !== "vatAmount")
       values[field] = values[field]?.trim() || null;
+  // 판관비 항목은 판관비일 때만 보낸다(서버·B2와 같은 규칙). 예전에 영업외 행에 남은 코드도 고쳐 저장할 때 비운다.
+  if (collection === "items" && values.finClass !== "SGA") values.sgaItemCode = null;
   return values;
 }
 export function financialPayload(

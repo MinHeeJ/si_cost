@@ -233,7 +233,7 @@
   min-width: var(--financial-table-min-width, 0px);
 }
 .financial-rows-items {
-  --financial-table-min-width: 880px;
+  --financial-table-min-width: 1010px;
 }
 .financial-rows-adjustments,
 .financial-rows-loans {
@@ -257,6 +257,9 @@
 }
 .financial-rows-items th[data-header-column="repeat"] {
   width: 80px;
+}
+.financial-rows-items th[data-header-column="sgaItemCode"] {
+  width: 130px;
 }
 .financial-rows-items th:is([data-header-column="amount"], [data-header-column="vatAmount"]) {
   width: 126px;
@@ -306,10 +309,6 @@
 .financial-editor .financial-section .sicost-table :is(input:not([type="checkbox"]), select) {
   width: 100%;
   min-width: 0;
-}
-.financial-rows-items input[list="financial-sga-codes"]::-webkit-calendar-picker-indicator {
-  /* Keep the indicator hidden when Chromium finds matching suggestions. */
-  display: none !important;
 }
 .financial-editor .financial-section td[data-column="last4"] input {
   max-width: 84px;

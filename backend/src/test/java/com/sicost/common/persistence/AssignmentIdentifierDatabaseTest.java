@@ -62,17 +62,17 @@ class AssignmentIdentifierDatabaseTest {
         db.install();
         assertThat(db.sql.queryForList("SELECT * FROM flyway_schema_history WHERE version IN ('1','2','3','4','5') ORDER BY installed_rank")).isEqualTo(applied);
         assertThat(db.sql.queryForList("SELECT * FROM tb_sy_oper_std ORDER BY std_cd,aply_bgn_ym")).isEqualTo(standards);
-        // V16, V18, V19 and V20 add codes; every seed row from V1-V5 must stay unchanged.
+        // V16, V18, V19, V20 and V21 add codes; every seed row from V1-V5 must stay unchanged.
         assertThat(db.sql.queryForList("""
             SELECT * FROM tb_sy_code
-            WHERE (code_grp_id, code) NOT IN (('FORM_TYPE', 'B12'), ('ASGN_CHG_TYPE', 'DUPRC'), ('NOTI_TYPE', 'INVC_MISS'), ('NOTI_TYPE', 'RCPT_MISS'), ('FORM_TYPE', 'B13'))
+            WHERE (code_grp_id, code) NOT IN (('FORM_TYPE', 'B12'), ('ASGN_CHG_TYPE', 'DUPRC'), ('NOTI_TYPE', 'INVC_MISS'), ('NOTI_TYPE', 'RCPT_MISS'), ('FORM_TYPE', 'B13'), ('SGA_ITEM', 'SALARY'))
             ORDER BY code_grp_id, code
             """)).isEqualTo(codes);
         assertThat(db.sql.queryForList("""
             SELECT code FROM tb_sy_code
-            WHERE (code_grp_id, code) IN (('FORM_TYPE', 'B12'), ('ASGN_CHG_TYPE', 'DUPRC'), ('NOTI_TYPE', 'INVC_MISS'), ('NOTI_TYPE', 'RCPT_MISS'), ('FORM_TYPE', 'B13'))
+            WHERE (code_grp_id, code) IN (('FORM_TYPE', 'B12'), ('ASGN_CHG_TYPE', 'DUPRC'), ('NOTI_TYPE', 'INVC_MISS'), ('NOTI_TYPE', 'RCPT_MISS'), ('FORM_TYPE', 'B13'), ('SGA_ITEM', 'SALARY'))
             ORDER BY code
-            """, String.class)).containsExactly("B12", "B13", "DUPRC", "INVC_MISS", "RCPT_MISS");
+            """, String.class)).containsExactly("B12", "B13", "DUPRC", "INVC_MISS", "RCPT_MISS", "SALARY");
     }
     @Test void initializationUsesExactNumericMaximumAndIgnoresNonNumericIds() {
         BigInteger maximum=new BigInteger("9007199254740993");

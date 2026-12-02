@@ -41,7 +41,14 @@ beforeEach(() => {
   fetcher.mockImplementation(async (url, options) => {
     const path = String(url);
     if (path.startsWith("/api/codes/"))
-      return response({ items: [{ code: "RENT", name: "임대료" }] });
+      return response({
+        items: path.includes("includeInactive=true")
+          ? [
+              { code: "RENT", name: "임대료" },
+              { code: "COMM", name: "통신비" },
+            ]
+          : [{ code: "RENT", name: "임대료" }],
+      });
     if (path.startsWith("/api/financial-history?"))
       return response({ items: [], total: 0, page: 1, size: 50 });
     if (path.startsWith("/api/financial-items/year-status"))
@@ -300,6 +307,10 @@ it("shows repeated identical notices outside the editor after the toast expires"
 it("retains both tab drafts and sends exactly one atomic add/update/delete request without audit fields", async () => {
   await ready();
   await addItem();
+  await userEvent.selectOptions(
+    screen.getByTestId("financial-items-new-1-sga-item-code"),
+    "RENT",
+  );
   await userEvent.click(screen.getByTestId("financial-tab-cash"));
   await userEvent.click(screen.getByTestId("financial-loans-add"));
   await userEvent.type(screen.getByTestId("financial-loans-new-2-amount"), "2");
@@ -319,6 +330,98 @@ it("retains both tab drafts and sends exactly one atomic add/update/delete reque
   expect(body.loans.add[0]).toMatchObject({ amount: "2", direction: "IN" });
   expect(JSON.stringify(body)).not.toMatch(/regUserId|audit|autoFill|uploadId/);
   await screen.findByText("저장했습니다. 대여금도 함께 반영했습니다.");
+});
+it("판관비 항목은 세부 항목과 따로 고르고, 세부 항목을 고쳐도 유지되며 판관비가 아니면 비운다", async () => {
+  data = financialEditorFixture({
+    items: [
+      {
+        itemSn: "1",
+        finClass: "SGA",
+        itemName: "KT 인터넷",
+        amount: "10",
+        vatAmount: "0",
+        ioDate: null,
+        repeat: "N",
+        sgaItemCode: "COMM",
+        remark: null,
+      },
+    ],
+  });
+  await ready();
+  const code = screen.getByTestId("financial-items-1-sga-item-code");
+  expect(screen.getByRole("columnheader", { name: "판관비 항목" })).toBeInTheDocument();
+  expect(code).toHaveValue("COMM");
+  expect(within(code).getByRole("option", { name: "통신비 (사용 안 함)" })).toBeDisabled();
+  expect(code).not.toHaveTextContent("COMM");
+  const name = screen.getByTestId("financial-items-1-item-name");
+  await userEvent.clear(name);
+  await userEvent.type(name, "KT 인터넷 12월");
+  expect(code).toHaveValue("COMM");
+  await userEvent.selectOptions(code, "RENT");
+  await userEvent.type(name, " 임대료");
+  expect(code).toHaveValue("RENT");
+  await userEvent.selectOptions(screen.getByTestId("financial-items-1-fin-class"), "NOPR_OUT");
+  // 판관비가 아니면 선택 상자 자체가 없다(빈칸).
+  expect(screen.queryByTestId("financial-items-1-sga-item-code")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByTestId("financial-items-add"));
+  await userEvent.type(screen.getByTestId("financial-items-new-1-item-name"), "임대료");
+  await userEvent.type(screen.getByTestId("financial-items-new-1-amount"), "5");
+  expect(screen.getByTestId("financial-items-new-1-sga-item-code")).toHaveValue("");
+  await userEvent.click(screen.getByTestId("financial-save"));
+  await waitFor(() => expect(writes()).toHaveLength(1));
+  const body = JSON.parse(String(writes()[0][1]?.body));
+  expect(body.items.update[0]).toMatchObject({ finClass: "NOPR_OUT", sgaItemCode: null, itemName: "KT 인터넷 12월 임대료" });
+  expect(body.items.add[0]).toMatchObject({ itemName: "임대료", sgaItemCode: null });
+});
+it("영업외 행은 판관비 항목 칸이 비어 있고, 예전에 남은 코드는 고쳐 저장할 때 비운다", async () => {
+  const row = (itemSn: string, itemName: string) => ({
+    itemSn,
+    finClass: "NOPR_OUT",
+    itemName,
+    amount: "10",
+    vatAmount: "0",
+    ioDate: null,
+    repeat: "N",
+    sgaItemCode: "RENT",
+    remark: null,
+  });
+  data = financialEditorFixture({ items: [row("1", "대출이자"), row("2", "그대로 둔 행")] });
+  await ready();
+  expect(screen.getByRole("columnheader", { name: "판관비 항목" })).toBeInTheDocument();
+  expect(screen.queryByTestId("financial-items-1-sga-item-code")).not.toBeInTheDocument();
+  expect(screen.queryByTestId("financial-items-2-sga-item-code")).not.toBeInTheDocument();
+  await userEvent.type(screen.getByTestId("financial-items-1-amount"), "0");
+  await userEvent.click(screen.getByTestId("financial-save"));
+  await waitFor(() => expect(writes()).toHaveLength(1));
+  const body = JSON.parse(String(writes()[0][1]?.body));
+  expect(body.items.update).toHaveLength(1);
+  expect(body.items.update[0]).toMatchObject({ itemSn: "1", finClass: "NOPR_OUT", sgaItemCode: null });
+});
+it("삭제된 판관비 항목은 화면에 띄우지 않고, 그 행을 고쳐 저장할 때만 비운다", async () => {
+  const row = (itemSn: string, itemName: string) => ({
+    itemSn,
+    finClass: "SGA",
+    itemName,
+    amount: "10",
+    vatAmount: "0",
+    ioDate: null,
+    repeat: "N",
+    sgaItemCode: "GONE",
+    remark: null,
+  });
+  data = financialEditorFixture({ items: [row("1", "고친 행"), row("2", "그대로 둔 행")] });
+  await ready();
+  for (const key of ["1", "2"]) {
+    const code = screen.getByTestId(`financial-items-${key}-sga-item-code`);
+    await waitFor(() => expect(code).toHaveValue(""));
+    expect(code).not.toHaveTextContent("GONE");
+  }
+  await userEvent.type(screen.getByTestId("financial-items-1-amount"), "0");
+  await userEvent.click(screen.getByTestId("financial-save"));
+  await waitFor(() => expect(writes()).toHaveLength(1));
+  const body = JSON.parse(String(writes()[0][1]?.body));
+  expect(body.items.update).toHaveLength(1);
+  expect(body.items.update[0]).toMatchObject({ itemSn: "1", sgaItemCode: null });
 });
 it("cancel restores saved rows and does not regenerate automatic drafts or send writes", async () => {
   data = financialEditorFixture({
