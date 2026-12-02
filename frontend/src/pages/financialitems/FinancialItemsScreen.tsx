@@ -679,16 +679,7 @@ export function FinancialItemsEditor({
     changed("transfers") ||
     changed("loans") ||
     JSON.stringify(draft.cards.map((row) => row.values)) !==
-      JSON.stringify(
-        editor.cards.map((card) => ({
-          cardName: card.cardName,
-          last4: card.last4,
-          useYn: card.useYn,
-          amount:
-            editor.cardPayments.find((p) => p.cardId === card.cardId)?.amount ??
-            "0",
-        })),
-      ) ||
+      JSON.stringify(state.baselineCards.map((row) => row.values)) ||
     Boolean(draft.cashOverride);
   const financialDirty =
     changed("items") ||

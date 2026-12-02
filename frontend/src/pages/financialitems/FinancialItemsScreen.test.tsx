@@ -648,6 +648,29 @@ it("native beforeunload uses the browser warning only for actual changes", async
   window.dispatchEvent(dirty);
   expect(dirty.defaultPrevented).toBe(true);
 });
+it("카드가 있는 달을 불러온 직후에는 카드·이체·대여금 탭에 저장 전이 뜨지 않고, 고치면 뜬다", async () => {
+  data = financialEditorFixture({
+    cards: [
+      {
+        cardId: "K-01",
+        cardName: "법인카드",
+        last4: "0001",
+        useYn: "Y",
+        manager: "홍길동",
+      },
+    ],
+    cardPayments: [
+      { cardId: "K-01", amount: "10", baseAmount: "100", addAmount: "5" },
+    ],
+  });
+  await ready();
+  expect(screen.getByTestId("financial-tab-cash")).not.toHaveTextContent("저장 전");
+  expect(screen.getByTestId("financial-tab-financial")).not.toHaveTextContent("저장 전");
+  await userEvent.click(screen.getByTestId("financial-tab-cash"));
+  expect(screen.getByTestId("financial-tab-cash")).not.toHaveTextContent("저장 전");
+  await userEvent.click(screen.getByTestId("financial-card-add"));
+  expect(screen.getByTestId("financial-tab-cash")).toHaveTextContent("저장 전");
+});
 it("card same sum direct input uses MANUAL, and explicit AUTO removes the amount property", async () => {
   data = financialEditorFixture({
     cards: [

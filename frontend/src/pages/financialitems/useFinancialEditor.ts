@@ -630,6 +630,8 @@ export function useFinancialEditor(
     loading,
     pending,
     dirty,
+    // 탭의 「저장 전」 표시가 dirty와 같은 기준(처음 불러온 값)으로 카드를 비교하도록 넘긴다.
+    baselineCards: editor ? fromEditor(editor, false).cards : [],
     refreshFailed,
     save,
     discard,
