@@ -26,7 +26,7 @@ public final class ProjectProgressInput {
         if (table!=null && !Set.of("TB_PJ_STEP","TB_PJ_WEEK_MEMO","TB_PJ_ISSUE").contains(table)) throw invalid("targetTable");
         int page=q.containsKey("page")?serial(q.getFirst("page"),Integer.MAX_VALUE,"page"):1;
         int size=q.containsKey("size")?integer(q.getFirst("size"),"size"):50;
-        if (!Set.of(20,50,100).contains(size)) throw invalid("size");
+        if (!Set.of(10,20,50,100).contains(size)) throw invalid("size");
         return new HistoryQuery(table,ProjectInputPolicy.optionalText(q.getFirst("targetKey"),100,"targetKey"),page,size);
     }
     public static Write write(JsonNode body) {

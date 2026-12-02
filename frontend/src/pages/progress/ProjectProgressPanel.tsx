@@ -2,8 +2,9 @@ import { historyTargetLabel, historyFieldLabel } from "../../shared/displayLabel
 import { useCodeNames } from "../../shared/codeNames";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { FieldHelp } from "../../shared/FieldHelp";
+import { Pagination } from "../../shared/Pagination";
 import { KpiStrip } from "../../shared/Surface";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ErrorBanner, StatusBadge, type Tone } from "../../shared/Feedback";
 import { ApiError } from "../../shared/api";
 import { formatDateTime, formatShortDate } from "../../shared/format";
@@ -28,6 +29,8 @@ export type ProjectProgressPanelProps = {
   onOpenIssues?(): void;
   onDirtyChange?(dirty: boolean): void;
 };
+const HISTORY_PAGE_SIZE = 10;
+
 const tone = (status: string): Tone =>
   status === "완료" || status === "정상"
     ? "ok"
@@ -62,6 +65,14 @@ export function ProjectProgressPanel({
     [historyLoading, setHistoryLoading] = useState(false);
   const [historyTable, setHistoryTable] = useState("");
   const [calculation, setCalculation] = useState(false);
+  const historyId = useId();
+  const historyRequest = useRef(0);
+  const historyHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!historyOpen) return;
+    historyHeading.current?.focus({ preventScroll: true });
+    historyHeading.current?.scrollIntoView?.({ block: "start" });
+  }, [historyOpen]);
   const load = useCallback(async () => {
     setLoading(true);
     setError(undefined);
@@ -82,6 +93,9 @@ export function ProjectProgressPanel({
     setError(undefined);
     setMode(undefined);
     setHistoryOpen(false);
+    setHistory(undefined);
+    setHistoryTable("");
+    setHistoryLoading(false);
     setMessage("");
     setReloadOnly(false);
     void api
@@ -97,23 +111,24 @@ export function ProjectProgressPanel({
       });
     return () => {
       live = false;
+      historyRequest.current += 1;
     };
   }, [projectId, year]);
   async function loadHistory(page = 1, table = historyTable) {
+    const current = ++historyRequest.current;
     setHistoryLoading(true);
     setHistoryError(undefined);
     try {
-      setHistory(
-        await api.getProjectProgressHistory(projectId, {
-          page,
-          size: 20,
-          ...(table ? { targetTable: table } : {}),
-        }),
-      );
+      const result = await api.getProjectProgressHistory(projectId, {
+        page,
+        size: HISTORY_PAGE_SIZE,
+        ...(table ? { targetTable: table } : {}),
+      });
+      if (current === historyRequest.current) setHistory(result);
     } catch (e) {
-      setHistoryError(e);
+      if (current === historyRequest.current) setHistoryError(e);
     } finally {
-      setHistoryLoading(false);
+      if (current === historyRequest.current) setHistoryLoading(false);
     }
   }
   async function saved(result: api.ProgressMutation) {
@@ -220,6 +235,8 @@ export function ProjectProgressPanel({
             <button
               type="button"
               data-testid="progress-history"
+              aria-expanded={historyOpen}
+              aria-controls={historyOpen ? historyId : undefined}
               onClick={() => {
                 setHistoryOpen(!historyOpen);
                 if (!historyOpen) void loadHistory();
@@ -467,22 +484,27 @@ export function ProjectProgressPanel({
             </article>
           ))}
           {historyOpen && (
-            <section data-testid="progress-history-panel">
-              <h2>진행자료 관련 변경 이력</h2>
-              <select
-                data-testid="progress-history-table"
-                aria-label="이력 대상"
-                value={historyTable}
-                onChange={(e) => {
-                  setHistoryTable(e.target.value);
-                  void loadHistory(1, e.target.value);
-                }}
-              >
-                <option value="">전체</option>
-                <option value="TB_PJ_STEP">단계</option>
-                <option value="TB_PJ_WEEK_MEMO">메모</option>
-                <option value="TB_PJ_ISSUE">이슈</option>
-              </select>
+            <section id={historyId} aria-labelledby={historyId + "-heading"} data-testid="progress-history-panel">
+              <header className="project-progress-history-header">
+                <h2 id={historyId + "-heading"} ref={historyHeading} tabIndex={-1}>
+                  진행자료 관련 변경 이력
+                </h2>
+                <select
+                  data-testid="progress-history-table"
+                  aria-label="이력 대상"
+                  value={historyTable}
+                  disabled={historyLoading}
+                  onChange={(e) => {
+                    setHistoryTable(e.target.value);
+                    void loadHistory(1, e.target.value);
+                  }}
+                >
+                  <option value="">전체</option>
+                  <option value="TB_PJ_STEP">단계</option>
+                  <option value="TB_PJ_WEEK_MEMO">메모</option>
+                  <option value="TB_PJ_ISSUE">이슈</option>
+                </select>
+              </header>
               {historyLoading && (
                 <ScreenLoading message="변경 이력을 불러오는 중입니다." />
               )}
@@ -536,30 +558,15 @@ export function ProjectProgressPanel({
                       관련 변경 이력이 없습니다.
                     </p>
                   )}
-                  <nav className="sicost-inline-pagination" aria-label="진행 변경 이력 페이지">
-                    <span>
-                      {history.total}건 · {history.page}페이지
-                    </span>
-                    <button
-                      data-testid="progress-history-previous"
-                      type="button"
-                      disabled={historyLoading || history.page === 1}
-                      onClick={() => void loadHistory(history.page - 1)}
-                    >
-                      이전
-                    </button>
-                    <button
-                      data-testid="progress-history-next"
-                      type="button"
-                      disabled={
-                        historyLoading ||
-                        history.page * history.size >= history.total
-                      }
-                      onClick={() => void loadHistory(history.page + 1)}
-                    >
-                      다음
-                    </button>
-                  </nav>
+                  <Pagination
+                    page={history.page}
+                    size={history.size}
+                    total={history.total}
+                    disabled={historyLoading}
+                    testId="progress-history"
+                    label="진행 변경 이력 페이지"
+                    onPageChange={(page) => void loadHistory(page)}
+                  />
                 </>
               )}
             </section>

@@ -92,6 +92,14 @@ class ProjectProgressContractTest {
         mvc.perform(get("/api/projects/P-0009/progress/history"))
             .andExpect(DurableOpenApi.response("GET","/api/projects/{id}/progress/history",200))
             .andExpect(jsonPath("$.data.items").isEmpty()).andExpect(jsonPath("$.data.total").value(0));
+        when(repository.history("P-0009")).thenReturn(java.util.stream.IntStream.rangeClosed(1,21)
+            .mapToObj(n->new HistoryRow(Integer.toString(n),"TB_PJ_STEP","P-0009:1","UPD","CMPL_DT",
+                null,"2026-07-01",null,"admin","관리자",created)).toList());
+        mvc.perform(get(root+"/history").param("page","2").param("size","10"))
+            .andExpect(DurableOpenApi.response("GET","/api/projects/{id}/progress/history",200))
+            .andExpect(jsonPath("$.data.page").value(2)).andExpect(jsonPath("$.data.size").value(10))
+            .andExpect(jsonPath("$.data.total").value(21)).andExpect(jsonPath("$.data.items.length()").value(10))
+            .andExpect(jsonPath("$.data.items[0].historyId").value("11"));
         mvc.perform(get("/api/projects/P-0009/progress/history").param("targetTable","TB_PJ_STEP").param("targetKey","P-0010:1"))
             .andExpect(DurableOpenApi.response("GET","/api/projects/{id}/progress/history",400))
             .andExpect(jsonPath("$.field").value("targetKey"));noWrites();

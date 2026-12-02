@@ -209,7 +209,7 @@ beforeEach(() => {
     items: [],
     total: 0,
     page: 1,
-    size: 20,
+    size: 10,
   });
   for (const fn of [
     api.createProjectProgressSteps,
@@ -648,7 +648,7 @@ it("관련 이력은 별도 API로 실제 전후값과 서버처리자를 보인
     ],
     total: 1,
     page: 1,
-    size: 20,
+    size: 10,
   });
   draw();
   await userEvent.click(
@@ -658,7 +658,31 @@ it("관련 이력은 별도 API로 실제 전후값과 서버처리자를 보인
     "완료일",
   );
   expect(screen.getByTestId("progress-history-1")).toHaveTextContent("관리자");
-  expect(screen.getByRole("button", { name: "다음" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "다음 페이지" })).toBeDisabled();
+  expect(screen.getByRole("heading", { name: "진행자료 관련 변경 이력" })).toHaveFocus();
+  expect(api.getProjectProgressHistory).toHaveBeenCalledWith(original.projectId, { page: 1, size: 10 });
+});
+
+it("관련 이력에서 페이지 번호로 이동하고 대상 변경 시 첫 페이지로 돌아간다", async () => {
+  vi.mocked(api.getProjectProgressHistory).mockImplementation(async (projectId, query) => ({
+    projectId,
+    items: [],
+    total: query?.targetTable ? 4 : 23,
+    page: query?.page ?? 1,
+    size: query?.size ?? 10,
+  }));
+  draw();
+  await userEvent.click(await screen.findByRole("button", { name: "관련 변경 이력" }));
+  await userEvent.click(await screen.findByRole("button", { name: "3 페이지" }));
+  expect(api.getProjectProgressHistory).toHaveBeenLastCalledWith(original.projectId, { page: 3, size: 10 });
+  expect(await screen.findByText("21-23 / 23건")).toBeInTheDocument();
+  const target = screen.getByRole("combobox", { name: "이력 대상" });
+  expect(target).toHaveDisplayValue("전체");
+  await userEvent.selectOptions(target, "TB_PJ_STEP");
+  expect(api.getProjectProgressHistory).toHaveBeenLastCalledWith(original.projectId, {
+    page: 1, size: 10, targetTable: "TB_PJ_STEP",
+  });
+  expect(await screen.findByRole("button", { name: "1 페이지" })).toHaveAttribute("aria-current", "page");
 });
 
 it("기한 초과 중요 이슈를 한 줄에 집계하고 턴키 경고를 원가 안내로 연결한다", async () => {

@@ -19545,6 +19545,7 @@ paths:
           type: integer
           minimum: 1
           enum:
+          - 10
           - 20
           - 50
           - 100
