@@ -13,6 +13,11 @@ import {
   getSalesPartSettlementTrend,
   type TrendResult,
 } from "./settlementCommandsApi";
+import {
+  TrendRangePicker,
+  trendMonthLabel,
+  type TrendRange,
+} from "./TrendRangePicker";
 const labels = {
   MM: "MM",
   UNIT_PRICE: "단가",
@@ -22,13 +27,21 @@ const labels = {
 };
 export function SettlementTrendPanel({
   partId,
-  month,
+  range,
+  onRangeChange,
+  baseMonth,
+  currentMonth,
   amountUnit = "천원",
 }: {
   partId: string;
-  month: string;
+  // 시작 월~끝 월. 끝 월(range.month)이 열 강조·비고 기준월이다.
+  range: TrendRange;
+  onRangeChange(range: TrendRange): void;
+  baseMonth?: string;
+  currentMonth?: string;
   amountUnit?: AmountUnit;
 }) {
+  const { fromMonth, month } = range;
   const shared = useSharedScreen("UI-19");
   const [data, setData] = useState<TrendResult>(),
     [error, setError] = useState<unknown>(),
@@ -41,14 +54,14 @@ export function SettlementTrendPanel({
   useEffect(() => {
     setPage(1);
     closeWarnings();
-  }, [partId, month]);
+  }, [partId, fromMonth, month]);
   useEffect(() => {
     const controller = new AbortController();
     setData(undefined);
     setError(undefined);
     void getSalesPartSettlementTrend(
       partId,
-      { month, page, size },
+      { fromMonth, month, page, size },
       controller.signal,
     )
       .then((result) => {
@@ -58,7 +71,7 @@ export function SettlementTrendPanel({
         if (!controller.signal.aborted) setError(reason);
       });
     return () => controller.abort();
-  }, [partId, month, page, size, retry]);
+  }, [partId, fromMonth, month, page, size, retry]);
   const warningsByMonth = new Map<string, Map<string, number>>();
   for (const issue of data?.issues ?? []) {
     const key = issue.month ?? "기간 공통";
@@ -68,6 +81,12 @@ export function SettlementTrendPanel({
   }
   return (
     <div role="tabpanel" data-testid="settlement-trend-panel">
+      <TrendRangePicker
+        range={range}
+        onChange={onRangeChange}
+        baseMonth={baseMonth}
+        currentMonth={currentMonth}
+      />
       {error != null ? (
         <ErrorBanner
           message={error instanceof Error ? error.message : "추이 조회 실패"}
@@ -79,7 +98,8 @@ export function SettlementTrendPanel({
         <>
           <div className="settlement-toolbar">
             <span>
-              {month} · {data.pagination.total}명
+              {trendMonthLabel(data.months[0] ?? fromMonth)}~
+              {trendMonthLabel(data.month)} · {data.pagination.total}명
             </span>
             {data.issues.length > 0 && (
               <button
@@ -95,7 +115,9 @@ export function SettlementTrendPanel({
           </div>
           <ChartHost
             option={seriesChartOptions({
-              categories: data.monthlyTotals.map((row) => row.month),
+              categories: data.monthlyTotals.map((row) =>
+                trendMonthLabel(row.month),
+              ),
               series: [
                 {
                   name: "파트 이익금",
@@ -127,7 +149,7 @@ export function SettlementTrendPanel({
                         m === data.month ? "settlement-base-month" : undefined
                       }
                     >
-                      {m.slice(5)}월
+                      {trendMonthLabel(m)}
                     </th>
                   ))}
                   <th>합계</th>

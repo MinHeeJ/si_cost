@@ -70,7 +70,7 @@ class SettlementTrendTest {
         var second=service.get("part",new SalesPartSettlementInput.Query(null,2,20,"name","ASC"));
         assertThat(first.items()).hasSize(1);assertThat(second.items()).isEmpty();assertThat(second.periodPartProfitAmount()).isEqualTo(first.periodPartProfitAmount());assertThat(second.monthlyTotals()).isEqualTo(first.monthlyTotals());assertThat(second.pagination().total()).isEqualTo(1);
     }
-    @ParameterizedTest @ValueSource(strings={"month=2026-13","month=202607","month=2026-02&month=2026-03","page=0","size=21","sort=name","year=2026","actor=user"})
+    @ParameterizedTest @ValueSource(strings={"month=2026-13","month=202607","month=2026-02&month=2026-03","page=0","size=21","sort=name","year=2026","actor=user","fromMonth=2026-13","fromMonth=202601","fromMonth=2026-01&fromMonth=2026-02"})
     void rejectsUnsupportedOrMalformedQueriesWithoutReadingSources(String query) throws Exception {
         mvc.perform(get("/api/sales-part-settlements/part/trend?"+query)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").exists());verifyNoInteractions(reads);
     }
@@ -99,5 +99,29 @@ class SettlementTrendTest {
         assertThat(result.periodPartProfitAmount()).isNull();
         assertThat(result.items().get(0).metrics().get(0).total()).isEqualTo("1.00");
         assertThat(result.items().get(0).metrics().get(1).total()).isNull();assertThat(result.items().get(0).metrics().get(1).remark()).contains("2026-02");
+    }
+    @Test void fromMonthCrossesYearAndEndMonthStaysBaseForRemarkAndHighlight() throws Exception {
+        when(reads.listEligibleParts(any())).thenReturn(new TabsResult("2026-03","2025-01","2026-07",List.of(),0,0,0,List.of()));
+        mvc.perform(get("/api/sales-part-settlements/part/trend?fromMonth=2025-11&month=2026-03")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.month").value("2026-03"))
+            .andExpect(jsonPath("$.data.months[0]").value("2025-11"))
+            .andExpect(jsonPath("$.data.months[2]").value("2026-01"))
+            .andExpect(jsonPath("$.data.months.length()").value(5))
+            .andExpect(jsonPath("$.data.monthlyTotals.length()").value(5));
+        verify(reads).previewSettlement("part","2025-11");verify(reads).previewSettlement("part","2025-12");
+        verify(reads,never()).previewSettlement("part","2025-10");verify(reads,never()).previewSettlement("part","2026-04");
+    }
+    @Test void defaultRangeStillStartsInJanuaryOfEndMonth() {
+        var result=service.get("part",new SalesPartSettlementInput.Query("2026-03",1,50,"name","ASC"),null);
+        assertThat(result.months()).containsExactly("2026-01","2026-02","2026-03");
+    }
+    @Test void allowsExactly24MonthsAndRejectsLongerOrReversedRanges() throws Exception {
+        when(reads.listEligibleParts(any())).thenReturn(new TabsResult("2026-03","2024-01","2026-07",List.of(),0,0,0,List.of()));
+        assertThat(service.get("part",new SalesPartSettlementInput.Query("2026-03",1,50,"name","ASC"),"2024-04").months()).hasSize(24);
+        mvc.perform(get("/api/sales-part-settlements/part/trend?fromMonth=2024-03&month=2026-03")).andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.field").value("fromMonth")).andExpect(jsonPath("$.message").value("기간 추이는 최대 24개월까지 조회할 수 있습니다."));
+        mvc.perform(get("/api/sales-part-settlements/part/trend?fromMonth=2026-04&month=2026-03")).andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.field").value("fromMonth")).andExpect(jsonPath("$.message").value("시작 월은 끝 월보다 늦을 수 없습니다."));
+        verify(reads,never()).previewSettlement(eq("part"),eq("2024-03"));
     }
 }

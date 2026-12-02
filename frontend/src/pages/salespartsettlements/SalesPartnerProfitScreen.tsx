@@ -37,6 +37,7 @@ export type SalesPartnerProfitScreenProps = {
   renderViews?(
     data: api.SettlementResult,
     query: api.SettlementQuery,
+    tabs?: api.SettlementTabsResult,
   ): ReactNode;
   renderCard?(
     data: api.SettlementResult,
@@ -652,7 +653,7 @@ export function SalesPartnerProfitScreen({
                 }}
               />
             </div>
-            {renderViews?.(data, query)}
+            {renderViews?.(data, query, tabs)}
           </>
         )}
         {person && (

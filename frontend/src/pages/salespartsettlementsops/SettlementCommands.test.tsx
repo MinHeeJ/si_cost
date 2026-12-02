@@ -14,6 +14,21 @@ import * as reads from "../salespartsettlements/salesPartSettlementsApi";
 import * as api from "./settlementCommandsApi";
 import { SettlementCardInput } from "./SettlementCardInput";
 import { SettlementTrendPanel } from "./SettlementTrendPanel";
+import { useState } from "react";
+import { defaultTrendRange, trendRangeError, type TrendRange } from "./TrendRangePicker";
+
+function TrendPanel({ initial = defaultTrendRange("2026-02") }: { initial?: TrendRange }) {
+  const [range, setRange] = useState(initial);
+  return (
+    <SettlementTrendPanel
+      partId="part"
+      range={range}
+      onRangeChange={setRange}
+      baseMonth="2025-03"
+      currentMonth="2026-07"
+    />
+  );
+}
 vi.mock("./settlementCommandsApi", async (original) => ({
   ...(await original<typeof api>()),
   saveSalesPartSettlementCard: vi.fn(),
@@ -393,7 +408,7 @@ it("trend renders five rows, null dashes, all-month totals and errors with GET r
       periodPartProfitAmount: "30",
       issues: [],
     });
-  render(<SettlementTrendPanel partId="part" month="2026-02" />);
+  render(<TrendPanel />);
   await screen.findByText("추이 실패");
   await userEvent.click(screen.getByRole("button", { name: /다시/ }));
   await screen.findByText("과거 인력");
@@ -409,7 +424,7 @@ it("trend renders five rows, null dashes, all-month totals and errors with GET r
   ).toHaveAttribute("title", "미확인 월: 2026-01");
   expect(within(panel).queryByText(/미확인 월/)).not.toBeInTheDocument();
   expect(panel.querySelectorAll(".settlement-base-month")).toHaveLength(7);
-  expect(within(panel).getByRole("columnheader", { name: "02월" })).toHaveClass(
+  expect(within(panel).getByRole("columnheader", { name: "2026.02" })).toHaveClass(
     "settlement-base-month",
   );
   expect(within(panel).queryByRole("button", { name: /경고/ })).not.toBeInTheDocument();
@@ -437,7 +452,7 @@ it("기간 추이 경고를 펼치면 월과 메시지별로 묶어 보여 주�
     periodPartProfitAmount: null,
     issues: [warning, warning, { ...warning, month: "2026-01" }],
   });
-  render(<SettlementTrendPanel partId="part" month="2026-02" />);
+  render(<TrendPanel />);
 
   const button = await screen.findByRole("button", { name: "경고 3건" });
   expect(screen.queryByText(warning.message)).not.toBeInTheDocument();
@@ -463,7 +478,7 @@ it("기간 추이의 공통 페이지 이동 바는 서버의 인원 수와 페�
     periodPartProfitAmount: null,
     issues: [],
   }));
-  render(<SettlementTrendPanel partId="part" month="2026-02" />);
+  render(<TrendPanel />);
 
   let pagination = await screen.findByRole("navigation", { name: "페이지" });
   expect(pagination).toHaveClass("sicost-pagination");
@@ -472,12 +487,54 @@ it("기간 추이의 공통 페이지 이동 바는 서버의 인원 수와 페�
 
   await screen.findByText("51-100 / 121명");
   expect(api.getSalesPartSettlementTrend).toHaveBeenLastCalledWith(
-    "part", { month: "2026-02", page: 2, size: 50 }, expect.any(AbortSignal),
+    "part", { fromMonth: "2026-01", month: "2026-02", page: 2, size: 50 }, expect.any(AbortSignal),
   );
   pagination = screen.getByRole("navigation", { name: "페이지" });
   await userEvent.selectOptions(within(pagination).getByRole("combobox", { name: "한 화면 건수" }), "20");
   await screen.findByText("1-20 / 121명");
   expect(api.getSalesPartSettlementTrend).toHaveBeenLastCalledWith(
-    "part", { month: "2026-02", page: 1, size: 20 }, expect.any(AbortSignal),
+    "part", { fromMonth: "2026-01", month: "2026-02", page: 1, size: 20 }, expect.any(AbortSignal),
   );
+});
+
+it("기간 추이는 해를 넘겨 시작 월~끝 월을 고르고 24개월을 넘거나 거꾸로면 조회하지 않는다", async () => {
+  vi.mocked(api.getSalesPartSettlementTrend).mockImplementation(async (_, query) => ({
+    partId: "part",
+    month: query.month,
+    months: [query.fromMonth ?? "2026-01", query.month],
+    items: [],
+    pagination: { page: 1, size: 50, total: 0 },
+    monthlyTotals: [],
+    periodPartProfitAmount: null,
+    issues: [],
+  }));
+  render(<TrendPanel />);
+  await screen.findByText(/2026\.01~/);
+  expect(api.getSalesPartSettlementTrend).toHaveBeenLastCalledWith(
+    "part", { fromMonth: "2026-01", month: "2026-02", page: 1, size: 50 }, expect.any(AbortSignal),
+  );
+  fireEvent.change(screen.getByTestId("settlement-trend-from"), { target: { value: "2025-11" } });
+  await waitFor(() => expect(api.getSalesPartSettlementTrend).toHaveBeenLastCalledWith(
+    "part", { fromMonth: "2025-11", month: "2026-02", page: 1, size: 50 }, expect.any(AbortSignal),
+  ));
+  expect(await screen.findByText(/2025\.11~/)).toHaveTextContent("2026.02");
+  expect(screen.getByTestId("settlement-trend-range")).toHaveTextContent("4개월 · 최대 24개월");
+  vi.mocked(api.getSalesPartSettlementTrend).mockClear();
+  fireEvent.change(screen.getByTestId("settlement-trend-to"), { target: { value: "2027-12" } });
+  expect(screen.getByTestId("settlement-trend-range-error")).toHaveTextContent("끝 월은 2026-07까지 고를 수 있습니다.");
+  fireEvent.change(screen.getByTestId("settlement-trend-to"), { target: { value: "2025-10" } });
+  expect(screen.getByTestId("settlement-trend-range-error")).toHaveTextContent("시작 월은 끝 월보다 늦을 수 없습니다.");
+  fireEvent.change(screen.getByTestId("settlement-trend-to"), { target: { value: "2026-07" } });
+  fireEvent.change(screen.getByTestId("settlement-trend-from"), { target: { value: "2024-12" } });
+  expect(screen.getByTestId("settlement-trend-range-error")).toHaveTextContent("시작 월은 2025-01 이후로 골라 주세요");
+  await waitFor(() => expect(api.getSalesPartSettlementTrend).toHaveBeenLastCalledWith(
+    "part", { fromMonth: "2025-11", month: "2026-07", page: 1, size: 50 }, expect.any(AbortSignal),
+  ));
+  expect(api.getSalesPartSettlementTrend).toHaveBeenCalledTimes(1);
+});
+
+it("기간 추이 기간 검사는 24개월까지 허용한다", () => {
+  expect(trendRangeError({ fromMonth: "2024-08", month: "2026-07" })).toBeUndefined();
+  expect(trendRangeError({ fromMonth: "2024-07", month: "2026-07" })).toBe("기간 추이는 최대 24개월까지 조회할 수 있습니다.");
+  expect(trendRangeError(defaultTrendRange("2026-02"), { baseMonth: "2026-02" })).toBeUndefined();
 });

@@ -8,12 +8,14 @@ vi.mock("./settlementCommandsApi", () => ({downloadSettlement: vi.fn()}));
 vi.mock("../apiops/FinancialHistoryPanel", () => ({FinancialHistoryPanel: ({partId, month}: {partId: string; month: string}) => <p>정산 이력 {partId} {month}</p>}));
 const query = {month: "2026-10", page: 2, size: 20 as const, sort: "profitAmount" as const, direction: "DESC" as const};
 const data = {partId: "PART-11", month: "2026-11", revision: "latest"} as SettlementResult;
-function mount(trend = false) { return render(<MemoryRouter><SettlementActions data={data} query={query} trend={trend} unit="백만원" /></MemoryRouter>); }
+function mount(trend = false) { return render(<MemoryRouter><SettlementActions data={data} query={query} trend={trend} unit="백만원" trendRange={{fromMonth: "2025-06", month: "2026-11"}} /></MemoryRouter>); }
 beforeEach(() => {vi.resetAllMocks();vi.mocked(downloadSettlement).mockResolvedValue(undefined)});
 it.each([false, true])("offers the required download for selected view (trend=%s) with loaded month and selected unit", async trend => {
   mount(trend);
   fireEvent.click(screen.getByRole("button", {name: "엑셀 다운로드"}));
-  await waitFor(() => expect(downloadSettlement).toHaveBeenCalledWith("PART-11", {...query, month: "2026-11"}, trend ? "TREND" : "MONTH", "백만원"));
+  await waitFor(() => expect(downloadSettlement).toHaveBeenCalledWith(...(trend
+    ? ["PART-11", {...query, month: "2026-11"}, "TREND", "백만원", "2025-06"]
+    : ["PART-11", {...query, month: "2026-11"}, "MONTH", "백만원"])));
 });
 it("keeps the screen usable on failed download and opens only the selected part-month history", async () => {
   vi.mocked(downloadSettlement).mockRejectedValue(new Error("파일 생성 실패"));

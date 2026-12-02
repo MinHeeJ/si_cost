@@ -258,7 +258,7 @@ export function SettlementCardInput({
               });
             }}
           >
-            기간 추이 (1월~기준월)
+            기간 추이
           </button>
         </SegmentedTabList>
       </div>

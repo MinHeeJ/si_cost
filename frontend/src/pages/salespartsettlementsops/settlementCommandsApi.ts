@@ -96,11 +96,16 @@ export const createSalesPartSettlementCancellation = (
   });
 export const getSalesPartSettlementTrend = (
   id: string,
-  query: { month: string; page: number; size: 20 | 50 | 100 },
+  query: {
+    fromMonth?: string;
+    month: string;
+    page: number;
+    size: 20 | 50 | 100;
+  },
   signal?: AbortSignal,
 ) =>
   request<TrendResult>(
-    `${path(id, "trend")}?${new URLSearchParams({ month: query.month, page: String(query.page), size: String(query.size) })}`,
+    `${path(id, "trend")}?${new URLSearchParams({ ...(query.fromMonth ? { fromMonth: query.fromMonth } : {}), month: query.month, page: String(query.page), size: String(query.size) })}`,
     { signal },
   );
 export function parseSettlementCard(input: string): string {
@@ -118,6 +123,8 @@ export async function downloadSettlement(
   query: import("../salespartsettlements/salesPartSettlementsApi").SettlementQuery,
   mode: "MONTH" | "TREND",
   amountUnit: AmountUnit,
+  // 기간 추이 시작 월(TREND만). 끝 월은 query.month다.
+  fromMonth?: string,
 ) {
   saveDownload(
     await downloadB7File("/api/exports/master-data", {
@@ -125,7 +132,12 @@ export async function downloadSettlement(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         view: "SALES_PART_SETTLEMENTS",
-        filters: { partId, month: query.month, mode },
+        filters: {
+          partId,
+          month: query.month,
+          ...(mode === "TREND" && fromMonth ? { fromMonth } : {}),
+          mode,
+        },
         sort: mode === "TREND" ? "name" : query.sort,
         direction: mode === "TREND" ? "ASC" : query.direction,
         amountUnit,

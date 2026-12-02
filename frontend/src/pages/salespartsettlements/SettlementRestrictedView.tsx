@@ -11,6 +11,12 @@ import {
   downloadSettlement,
   getSalesPartSettlementTrend,
 } from "../salespartsettlementsops/settlementCommandsApi";
+import {
+  TrendRangePicker,
+  defaultTrendRange,
+  trendMonthLabel,
+  type TrendRange,
+} from "../salespartsettlementsops/TrendRangePicker";
 import type {
   SettlementResult,
   SettlementRow,
@@ -52,14 +58,26 @@ export function SettlementRestrictedView({
     [failure, setFailure] = useState<unknown>(),
     [pending, setPending] = useState(false);
   const download = usePermission("UI-19", "DNLD");
+  // 기간 추이 시작 월~끝 월: 상세 화면과 같은 규칙(선택월이 바뀌면 그해 1월~선택월로 돌아감).
+  const [range, setRange] = useState<{ base: string; value: TrendRange }>();
+  const trendRange = data
+    ? range?.base === data.month
+      ? range.value
+      : defaultTrendRange(data.month)
+    : undefined;
   useEffect(() => {
     setMonths(undefined);
     setFailure(undefined);
-    if (!trend || !data) return;
+    if (!trend || !data || !trendRange) return;
     const controller = new AbortController();
     void getSalesPartSettlementTrend(
       data.partId,
-      { month: data.month, page: 1, size: 100 },
+      {
+        fromMonth: trendRange.fromMonth,
+        month: trendRange.month,
+        page: 1,
+        size: 100,
+      },
       controller.signal,
     )
       .then((result) => {
@@ -70,7 +88,7 @@ export function SettlementRestrictedView({
         if (!controller.signal.aborted) setFailure(reason);
       });
     return () => controller.abort();
-  }, [trend, data?.partId, data?.month]);
+  }, [trend, data?.partId, trendRange?.fromMonth, trendRange?.month]);
   const columns: Column<SettlementRow>[] = [
     { id: "name", label: "이름", sortable: true, render: (row) => row.name },
     {
@@ -185,12 +203,21 @@ export function SettlementRestrictedView({
               setPending(true);
               setFailure(undefined);
               try {
-                await downloadSettlement(
-                  data.partId,
-                  { ...query, month: data.month },
-                  trend ? "TREND" : "MONTH",
-                  "원",
-                );
+                if (trend && trendRange)
+                  await downloadSettlement(
+                    data.partId,
+                    { ...query, month: trendRange.month },
+                    "TREND",
+                    "원",
+                    trendRange.fromMonth,
+                  );
+                else
+                  await downloadSettlement(
+                    data.partId,
+                    { ...query, month: data.month },
+                    "MONTH",
+                    "원",
+                  );
               } catch (reason) {
                 setFailure(reason);
               } finally {
@@ -202,6 +229,14 @@ export function SettlementRestrictedView({
           </button>
           {trend ? (
             <div role="tabpanel" data-testid="settlement-trend-panel">
+              {trendRange && (
+                <TrendRangePicker
+                  range={trendRange}
+                  onChange={(value) => setRange({ base: data.month, value })}
+                  baseMonth={tabs?.baseMonth}
+                  currentMonth={tabs?.currentMonth}
+                />
+              )}
               {!months ? (
                 <ScreenLoading message="기간 추이를 불러오는 중입니다." />
               ) : (
@@ -222,7 +257,7 @@ export function SettlementRestrictedView({
                   <tbody>
                     {months.map((month) => (
                       <tr key={month.month}>
-                        <td>{month.month}</td>
+                        <td>{trendMonthLabel(month.month)}</td>
                         <td>{month.status}</td>
                         <td>{month.personCount}</td>
                         <td>{month.surplusPersonCount ?? "분류 미정"}</td>

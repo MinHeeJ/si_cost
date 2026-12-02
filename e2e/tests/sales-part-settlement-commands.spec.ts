@@ -130,7 +130,7 @@ test("실제 추이 API의 과거 인력·5행·전체 기간 합계를 표시�
       `/api/sales-part-settlements/${encodeURIComponent(data.partId)}/trend`,
   );
   await page
-    .getByRole("tab", { name: "기간 추이 (1월~기준월)", exact: true })
+    .getByRole("tab", { name: "기간 추이", exact: true })
     .click();
   const response = await pending;
   expect(response.status()).toBe(200);
@@ -152,7 +152,9 @@ test("실제 추이 API의 과거 인력·5행·전체 기간 합계를 표시�
     panel.locator("tfoot tr td").nth(trend.months.length),
   ).toHaveText(formatAmount(trend.periodPartProfitAmount, "원"));
   await expect(
-    panel.getByRole("columnheader", { name: `${trend.month.slice(5)}월` }),
+    panel.getByRole("columnheader", {
+      name: `${trend.month.slice(0, 4)}.${trend.month.slice(5)}`,
+    }),
   ).toHaveClass(/settlement-base-month/);
   const highlighted = panel.locator(".settlement-base-month");
   await expect(highlighted).toHaveCount(trend.items.length * 5 + 2);

@@ -9,10 +9,15 @@ import {
 } from "../salespartsettlements/SalesPartnerProfitScreen";
 import { SettlementCardInput } from "./SettlementCardInput";
 import { SettlementTrendPanel } from "./SettlementTrendPanel";
+import { defaultTrendRange, type TrendRange } from "./TrendRangePicker";
 export function SalesPartnerProfitScreen(
   props: SalesPartnerProfitScreenProps = {},
 ) {
   const [trend, setTrend] = useState(false);
+  // 기간 추이 시작 월~끝 월. 화면 선택월이 바뀌면 기본값(그해 1월~선택월)으로 돌아간다. 파트를 바꿔도 기간은 유지한다.
+  const [range, setRange] = useState<{ base: string; value: TrendRange }>();
+  const rangeFor = (month: string) =>
+    range?.base === month ? range.value : defaultTrendRange(month);
   const preferences = usePreferences();
   const [error, setError] = useState("");
   const storedUnit = preferences.get("AMT_UNIT")?.value;
@@ -45,6 +50,7 @@ export function SalesPartnerProfitScreen(
             query={query}
             trend={trend}
             unit={unit}
+            trendRange={rangeFor(data.month)}
           />
         )}
         guardNavigation={(proceed) => guard.current(proceed)}
@@ -61,12 +67,17 @@ export function SalesPartnerProfitScreen(
             onView={setTrend}
           />
         )}
-        renderViews={(data) => (
+        renderViews={(data, _query, tabs) => (
           <>
             {trend && (
               <SettlementTrendPanel
                 partId={data.partId}
-                month={data.month}
+                range={rangeFor(data.month)}
+                onRangeChange={(value) =>
+                  setRange({ base: data.month, value })
+                }
+                baseMonth={tabs?.baseMonth}
+                currentMonth={tabs?.currentMonth}
                 amountUnit={unit}
               />
             )}

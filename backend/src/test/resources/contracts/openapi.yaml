@@ -648,12 +648,18 @@ paths:
           type: string
           minLength: 1
           maxLength: 20
+      - name: fromMonth
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/SettlementMonth'
+        description: 기간 추이 시작 월. 기본은 끝 월이 속한 해의 1월. 시작 월~끝 월(month)은 최대 24개월이며 시작 월이 끝 월보다 늦거나 24개월을 넘으면 400(field=fromMonth). 운영 시작 이전 달은 BEFORE_BASE로 값 null.
       - name: month
         in: query
         required: false
         schema:
           $ref: '#/components/schemas/SettlementMonth'
-        description: 기본 서버M; BASE~M 조회. year 별도 추측/쿼리 금지.
+        description: 끝 월(기준월). 기본 서버M. 열 강조·비고 기준. year 별도 추측/쿼리 금지.
       - name: page
         in: query
         required: false
@@ -673,6 +679,7 @@ paths:
           default: 50
       x-query-validation:
         allowed:
+        - fromMonth
         - month
         - page
         - size
@@ -54616,6 +54623,9 @@ components:
           maxLength: 20
         month:
           $ref: '#/components/schemas/SettlementMonth'
+        fromMonth:
+          $ref: '#/components/schemas/SettlementMonth'
+          description: mode=TREND일 때만 허용하는 기간 추이 시작 월(화면 조회와 같은 규칙, 최대 24개월). MONTH에 보내면 400.
         mode:
           type: string
           enum:
@@ -54664,7 +54674,7 @@ components:
       - view
       - filters
       additionalProperties: false
-      description: 고정회계열 임의숨김/순서 없음·MONTH는상세정렬/TREND는이름ASC/DEV_ID ASC고정. 현재저장카드/사본/근거·전체결과 출력. page/size/선택/actor 금지.
+      description: 고정회계열 임의숨김/순서 없음·MONTH는상세정렬/TREND는이름ASC/DEV_ID ASC고정. TREND는 filters.fromMonth~month 기간(없으면 끝 월 해의 1월부터)이며 다운로드 정보에 조회 기간을 적는다. 현재저장카드/사본/근거·전체결과 출력. page/size/선택/actor 금지.
     RateRenegotiationsExportFilters:
       type: object
       properties:

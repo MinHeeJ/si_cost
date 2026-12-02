@@ -133,4 +133,31 @@ class SettlementFeatureExportTest {
         when(settlements.exportSettlement(eq("PART-001"),any())).thenReturn(result(0));doThrow(new IllegalStateException("audit failed")).when(logs).append(any(),any());
         mvc.perform(post("/api/exports/master-data").contentType("application/json").content(settlementBody("MONTH"))).andExpect(status().isInternalServerError()).andExpect(content().contentTypeCompatibleWith("application/json")).andExpect(jsonPath("$.code").value("INTERNAL_ERROR"));
     }
+    @Test void trendExportUsesSelectedRangeAndReusesMonthlyResults() throws Exception {
+        when(settlements.exportSettlement(eq("PART-001"),any())).thenReturn(result(1));
+        when(settlements.listEligibleParts("2026-11")).thenReturn(new TabsResult("2026-11","2025-01","2026-11",List.of(),0,0,0,List.of()));
+        var months=new ArrayList<String>();for(var m=java.time.YearMonth.of(2025,10);!m.isAfter(java.time.YearMonth.of(2026,11));m=m.plusMonths(1))months.add(m.toString());
+        var totals=months.stream().map(m->new SettlementTrendService.MonthTotal(m,"10","5","5",List.of())).toList();
+        Map<String,Result> monthly=new LinkedHashMap<>();for(String m:months)monthly.put(m,result(0));
+        var trend=new SettlementTrendService.Trend("PART-001","2026-11",months,List.of(),new Page(1,Integer.MAX_VALUE,0),totals,"70",List.of());
+        when(trends.compute(eq("PART-001"),any(),eq("2025-10"))).thenReturn(new SettlementTrendService.Computed(trend,monthly));
+        var response=mvc.perform(post("/api/exports/master-data").contentType("application/json")
+            .content(settlementBody("TREND").replace("\"mode\"","\"fromMonth\":\"2025-10\",\"mode\""))).andExpect(status().isOk()).andReturn().getResponse();
+        try(var book=new XSSFWorkbook(new ByteArrayInputStream(response.getContentAsByteArray()))) {
+            var header=book.getSheet("기간 추이").getRow(0);
+            assertThat(header.getCell(2).getStringCellValue()).isEqualTo("2025-10");
+            assertThat(header.getCell(15).getStringCellValue()).isEqualTo("2026-11");
+            var info=new ArrayList<String>();for(var row:book.getSheet("다운로드정보"))if(row.getCell(1)!=null)info.add(new org.apache.poi.ss.usermodel.DataFormatter().formatCellValue(row.getCell(1)));
+            assertThat(info).contains("2025-10 ~ 2026-11 (14개월)");
+        }
+        verify(settlements,never()).previewSettlement(any(),any());
+        verify(logs).append(argThat(e->e.filename().equals("영업파트이익금_PART-001_202611_추이.xlsx")),any());
+    }
+    @Test void fromMonthIsOnlyForTrendAndMustBeAMonth() throws Exception {
+        for(String body:List.of(settlementBody("MONTH").replace("\"mode\"","\"fromMonth\":\"2026-01\",\"mode\""),
+                settlementBody("TREND").replace("\"mode\"","\"fromMonth\":\"2026-1\",\"mode\""),
+                settlementBody("TREND").replace("\"mode\"","\"fromMonth\":202601,\"mode\"")))
+            mvc.perform(post("/api/exports/master-data").contentType("application/json").content(body)).andExpect(status().isBadRequest());
+        verifyNoInteractions(settlements,trends,logs,old);
+    }
 }
