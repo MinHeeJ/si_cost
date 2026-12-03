@@ -20,6 +20,8 @@ export type Column<T> = {
   id: string;
   label: ReactNode;
   help?: ReactNode;
+  /** 응답의 availableFields에 모두 있어야 이 열을 표시한다. */
+  sourceFields?: readonly string[];
   render(row: T): ReactNode;
   align?: "left" | "right" | "center";
   /** true면 열 이름을 눌러 정렬한다(onSortChange 필요). */
@@ -181,6 +183,9 @@ export function DataTable<T>({
     )
       return false;
     if (!declared) return true;
+    if (column.sourceFields) {
+      return column.sourceFields.every((field) => declared.includes(field));
+    }
     const key = aliases[column.id] ?? column.id;
     const metadataAliases: Record<string, string[]> = {
       name: ["name", "developerName", "personName"],

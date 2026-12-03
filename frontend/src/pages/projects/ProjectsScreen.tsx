@@ -303,6 +303,8 @@ export function ProjectsScreen({
   const cols: Column<api.ProjectListItem>[] = projectColumns.map((c) => {
     return {
       ...c,
+      sourceFields:
+        c.id === "contractPeriod" ? ["startDate", "endDate"] : undefined,
       sortable: c.id !== "distribution",
       align:
         c.id === "contractAmount" || c.id === "personCount"

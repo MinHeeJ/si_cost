@@ -87,6 +87,44 @@ function data(items = [row()]): api.WithdrawalsData {
     },
   };
 }
+it.each([true, false])(
+  "restores scoped withdrawal columns with complete history fields: %s",
+  async (includesEarlyWithdrawal) => {
+    const item = row("a-1", { extensionEditable: false });
+    const availableFields = Object.keys(item).filter(
+      (field) => includesEarlyWithdrawal || field !== "earlyWithdrawal",
+    );
+    vi.mocked(api.getWithdrawals).mockResolvedValue(
+      data([Object.assign(item, { availableFields })]),
+    );
+    mount();
+
+    const table = within(await screen.findByTestId("withdrawal-table"));
+    expect(await table.findByText("철수 인력")).toBeVisible();
+    for (const label of [
+      "이름",
+      "프로젝트",
+      "직무",
+      "철수일",
+      "남은 일수",
+      "연장 가능성",
+      "다음 배정",
+    ]) {
+      expect(
+        table.getByRole("columnheader", { name: new RegExp(label) }),
+      ).toBeVisible();
+    }
+    const history = table.queryByRole("columnheader", {
+      name: /연장·조기 철수/,
+    });
+    if (includesEarlyWithdrawal) {
+      expect(history).toBeVisible();
+    } else {
+      expect(history).not.toBeInTheDocument();
+    }
+    expect(table.getByLabelText("철수 인력 연장 가능성")).toBeDisabled();
+  },
+);
 function round(): api.NextPositionData {
   return {
     rcmdId: "12",

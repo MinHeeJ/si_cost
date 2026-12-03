@@ -244,8 +244,8 @@ function ExpensesContent({
     );
   }
   const columns: Column<api.ProjectExpense>[] = [
-    { id: "month", label: "월", render: (row) => row.expenseMonth },
-    { id: "item", label: "항목", render: (row) => row.itemName },
+    { id: "expenseMonth", label: "월", render: (row) => row.expenseMonth },
+    { id: "itemName", label: "항목", render: (row) => row.itemName },
     {
       id: "amount",
       label: `금액 (${amountUnit})`,
