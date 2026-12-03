@@ -264,7 +264,7 @@ function ProjectPlansEditor({
   });
   const columns: Column<api.ProjectPlan>[] = [
     {
-      id: "job",
+      id: "jobName",
       label: "직무",
       render: (row) => (
         <span
