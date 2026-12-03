@@ -55,6 +55,7 @@ public final class PermissionScopeSql {
             case "tb_bl_rcpt","tb_bl_dun_hist" -> "EXISTS(SELECT 1 FROM tb_bl_bill permission_bill WHERE permission_bill.bill_id="+row+".bill_id AND "+project("permission_bill.proj_id","permission_bill.bill_ym",scope)+")";
             case "tb_pj_asgn_hist" -> "EXISTS(SELECT 1 FROM tb_pj_asgn permission_asgn WHERE permission_asgn.asgn_id="+row+".asgn_id AND "+project("permission_asgn.proj_id",null,scope)+")";
             case "tb_hr_dev" -> "("+in(row+".part_id",scope.parts())+" OR EXISTS(SELECT 1 FROM tb_pj_asgn permission_person WHERE permission_person.dev_id="+row+".dev_id AND "+in("permission_person.proj_id",scope.projects())+"))";
+            case "tb_hr_dev_experience" -> "EXISTS(SELECT 1 FROM tb_hr_dev permission_dev WHERE permission_dev.dev_id="+row+".dev_id AND "+predicate("tb_hr_dev","permission_dev",scope)+")";
             case "tb_hr_dev_prc","tb_hr_dev_skill","tb_hr_dev_stat","tb_hr_mon_pay" -> "EXISTS(SELECT 1 FROM tb_hr_dev permission_dev WHERE permission_dev.dev_id="+row+".dev_id AND "+in("permission_dev.part_id",scope.parts())+")";
             case "tb_co_part_setl","tb_co_part_setl_dtl","tb_bs_part_std" -> in(row+".part_id",scope.parts());
             case "tb_bs_part" -> "("+in(row+".part_id",scope.parts())+" OR EXISTS(SELECT 1 FROM tb_pj_proj_part permission_reference WHERE permission_reference.part_id="+row+".part_id AND "+in("permission_reference.proj_id",scope.projects())+"))";

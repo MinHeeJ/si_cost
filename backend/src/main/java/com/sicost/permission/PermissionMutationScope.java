@@ -31,7 +31,7 @@ public final class PermissionMutationScope {
             var explicit=Pattern.compile("(?is)^\\s+(?:AS\\s+)?([a-z_][a-z0-9_]*)\\s+(?:SET|WHERE)\\b").matcher(remainder);
             if(explicit.find())alias=explicit.group(1);
         }
-        var writeScope=table.equals("tb_hr_dev")?new PermissionScopeSql.Scope(scope.all(),scope.parts(),Set.of(),scope.fromMonth(),scope.toMonth(),scope.userId()):scope;
+        var writeScope=Set.of("tb_hr_dev","tb_hr_dev_experience").contains(table)?new PermissionScopeSql.Scope(scope.all(),scope.parts(),Set.of(),scope.fromMonth(),scope.toMonth(),scope.userId()):scope;
         String predicate=PermissionScopeSql.predicate(table,alias,writeScope);
         if(predicate==null)return;
         // New projects acquire their first part row in this same transaction. The part-row
