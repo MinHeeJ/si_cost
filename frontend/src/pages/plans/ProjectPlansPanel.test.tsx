@@ -4,6 +4,7 @@ import {
   screen,
   waitFor,
   within,
+  type RenderOptions,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -12,6 +13,7 @@ import {
   type ProjectPlansPanelProps,
 } from "./ProjectPlansPanel";
 import { ApiError } from "../../shared/api";
+import { PermissionContext, ScreenPermissionContext } from "../../shared/permission/PermissionBoundary";
 import * as api from "./projectPlansApi";
 vi.mock("./projectPlansApi", async (original) => ({
   ...(await original<typeof import("./projectPlansApi")>()),
@@ -86,7 +88,7 @@ beforeEach(() => {
     };
   });
 });
-function draw(overrides: Partial<ProjectPlansPanelProps> = {}) {
+function draw(overrides: Partial<ProjectPlansPanelProps> = {}, wrapper?: RenderOptions["wrapper"]) {
   const props: ProjectPlansPanelProps = {
     projectId: "PLAN-1",
     year: 2026,
@@ -96,7 +98,7 @@ function draw(overrides: Partial<ProjectPlansPanelProps> = {}) {
     onDirtyChange: vi.fn(),
     ...overrides,
   };
-  const view = render(<ProjectPlansPanel {...props} />);
+  const view = render(<ProjectPlansPanel {...props} />, { wrapper });
   return { ...props, view };
 }
 async function input(name: string, value: string) {
@@ -123,6 +125,30 @@ it("4열과 미충원 안내·전체기간 설명·부족/초과/맞음의 개�
     screen.queryByRole("button", { name: /삭제/ }),
   ).not.toBeInTheDocument();
   expect(screen.getAllByRole("textbox")).toHaveLength(3);
+});
+it("제한 권한의 응답에서도 직무 이름과 세 개의 MM 열이 보인다", async () => {
+  vi.mocked(api.getProjectPlans).mockResolvedValue({
+    ...original,
+    items: original.items.map((item) => ({
+      ...item,
+      availableFields: ["jobCode", "jobName", "useYn", "planMm", "actualMm", "differenceMm", "source"],
+    })),
+  });
+  draw({}, ({ children }) => (
+    <PermissionContext.Provider value={{
+      screens: { "UI-01": ["INQ", "UPD"] },
+      scope: { all: false, partIds: [], projectIds: ["PLAN-1"] },
+      sensitive: false,
+    }}>
+      <ScreenPermissionContext.Provider value="UI-01">
+        {children}
+      </ScreenPermissionContext.Provider>
+    </PermissionContext.Provider>
+  ));
+  await screen.findByTestId("project-plans-row-dev");
+  expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent))
+    .toEqual(["직무", "계획 MM", "실제 MM", "차이"]);
+  expect(screen.getByTestId("project-plans-row-dev")).toHaveTextContent("개발");
 });
 it("미저장 계획은 빈칸이고 실제·차이는 입력이 아니다", async () => {
   draw();
