@@ -31,6 +31,19 @@ class PermissionScopeSqlTest {
         var unassigned=new PermissionScopeSql.Scope(false,Set.of(),Set.of(),"202601","202612","u");
         assertThat(PermissionScopeSql.predicate("tb_bl_dun_hist","h",unassigned)).contains("AND FALSE");
     }
+    @Test void externalDeveloperHistoryIsScopedByItsDeveloper() {
+        String scoped=PermissionScopeSql.rewrite(
+            "SELECT proj_nm FROM tb_hr_dev_experience e WHERE e.dev_id=? ORDER BY sort_ord",scope);
+        String developerScope=PermissionScopeSql.predicate("tb_hr_dev","permission_dev",scope);
+        assertThat(scoped).contains(
+            "permission_dev.dev_id=permission_row.dev_id AND "+developerScope,
+            ") e WHERE e.dev_id=? ORDER BY sort_ord");
+        var partOnly=new PermissionScopeSql.Scope(false,Set.of("PART-001"),Set.of(),"202601","202612","u");
+        assertThat(PermissionScopeSql.predicate("tb_hr_dev_experience","e",partOnly))
+            .contains("permission_dev.part_id IN ('PART-001')").doesNotContain("'P-001'");
+        var all=new PermissionScopeSql.Scope(true,Set.of(),Set.of(),"202601","202612","u");
+        assertThat(PermissionScopeSql.predicate("tb_hr_dev_experience","e",all)).isNull();
+    }
     @Test void allDoesNotBypassQnaNotificationAndUploadOwnership() {
         var all=new PermissionScopeSql.Scope(true,Set.of(),Set.of(),"202601","202612","u");
         assertThat(PermissionScopeSql.predicate("tb_pj_proj","p",all)).isNull();
