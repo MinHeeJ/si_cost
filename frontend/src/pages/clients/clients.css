@@ -85,6 +85,9 @@
   height: auto;
   min-height: 28px;
 }
+.clients-name-link {
+  box-shadow: none;
+}
 .clients-row-highlight {
   background: var(--primary-bg);
   outline: 2px solid var(--primary);

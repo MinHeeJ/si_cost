@@ -261,11 +261,7 @@ export function ClientsScreen({
       render: (row) => (
         <button
           type="button"
-          className={
-            highlight === row.id
-              ? "clients-row-highlight clients-link"
-              : "clients-link"
-          }
+          className={`clients-link clients-name-link${highlight === row.id ? " clients-row-highlight" : ""}`}
           data-testid={`client-${row.id}-open`}
           onClick={(event) => {
             event.stopPropagation();
@@ -560,6 +556,7 @@ export function ClientsScreen({
                 <article key={row.id} data-testid={`client-card-${row.id}`}>
                   <button
                     type="button"
+                    className="clients-name-link"
                     data-testid={`client-card-open-${row.id}`}
                     onClick={() => open(row)}
                   >
