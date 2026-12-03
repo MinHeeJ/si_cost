@@ -47,9 +47,11 @@ public class PermissionService {
             if(row.upload())actions.add("UPLD");if(row.download())actions.add("DNLD");if(row.confirmation())actions.add("CNFM");
             screens.put(row.screenId(),Set.copyOf(actions));
         }
+        boolean operator=roles.stream().anyMatch(role->isOperatorRole(role.roleId()));
         boolean all=roles.stream().anyMatch(role->"ALL".equals(role.scope()));
         if(!all)for(String screen:Set.of("UI-07","UI-08","UI-09","UI-10","UI-14","UI-18","UI-21"))screens.remove(screen);
         if(roles.stream().noneMatch(role->role.roleId().equals("ADMIN"))) {screens.remove("UI-24");screens.remove("UI-25");}
+        if(!operator && screens.containsKey("UI-23"))screens.put("UI-23",Set.of("INQ"));
         boolean part=roles.stream().anyMatch(role->"PART".equals(role.scope()));
         boolean project=roles.stream().anyMatch(role->"PROJ".equals(role.scope()));
         String month=YearMonth.now(clock.withZone(TimeConfiguration.SEOUL)).toString().replace("-","");
@@ -67,7 +69,7 @@ public class PermissionService {
         if(candidateRate(roles)) {developerFields.add("monthlyRate");assignmentFields.addAll(Set.of("billingUnitPrice","appliedUnitPrice","defaultUnitPrice","salesAmount"));}
         if(sensitive)developerFields.add("monthlyPay");
         if(screens.getOrDefault("UI-02",Set.of()).contains("INQ"))developerFields.add("email");
-        return new Capabilities(Collections.unmodifiableMap(screens),scope,sensitive,Map.of("UI-33",Set.copyOf(candidateFields),"UI-32",Set.copyOf(renegotiationFields),"UI-02",Set.copyOf(developerFields),"UI-12",Set.copyOf(assignmentFields)),Map.of("automationLogs",all && administrator,"analysisPanel",screens.getOrDefault("UI-26",Set.of()).contains("INQ"),"userAccessLogs",administrator && screens.containsKey("UI-23"),"roleStop",administrator && screens.getOrDefault("UI-24",Set.of()).contains("UPD"),"managePartners",roles.stream().anyMatch(role->Set.of("ADMIN","FIN").contains(role.roleId()))),Set.copyOf(pcOnlyScreens));
+        return new Capabilities(Collections.unmodifiableMap(screens),scope,sensitive,Map.of("UI-33",Set.copyOf(candidateFields),"UI-32",Set.copyOf(renegotiationFields),"UI-02",Set.copyOf(developerFields),"UI-12",Set.copyOf(assignmentFields)),Map.of("automationLogs",all && administrator,"analysisPanel",screens.getOrDefault("UI-26",Set.of()).contains("INQ"),"userAccessLogs",administrator && screens.containsKey("UI-23"),"roleStop",administrator && screens.getOrDefault("UI-24",Set.of()).contains("UPD"),"managePartners",operator),Set.copyOf(pcOnlyScreens));
     }
     private int compareMenus(PermissionMapper.Menu left,PermissionMapper.Menu right,Map<String,PermissionMapper.Menu> rows) {
         var a=menuPath(left,rows);var b=menuPath(right,rows);
@@ -95,6 +97,7 @@ public class PermissionService {
     public boolean activeUser(String id) {return latest(()->mapper.active(id));}
     public void require(String screen,String action) {if(!allows(screen,action))throw denied();}
     public void requireAll() {if(!capabilities().scope().all())throw denied();}
+    private static boolean isOperatorRole(String role) {return "ADMIN".equals(role)||"FIN".equals(role);}
     public void requireSensitive() {if(!capabilities().sensitive())throw denied();}
     public boolean hasRole(String role) {return latest(()->mapper.roles(userId()).stream().anyMatch(row->role.equals(row.roleId())));}
     public Map<String,Set<String>> menuActions() {

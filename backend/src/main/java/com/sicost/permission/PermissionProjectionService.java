@@ -20,6 +20,7 @@ public class PermissionProjectionService {
         String normalized=key.replace("_","").toLowerCase(Locale.ROOT);
         if(!billingRate && Set.of("monthlyrate","billingunitprice","appliedunitprice","defaultunitprice","newunitprice","dailyunitprice","dailyunitprices","newdailyunitprice","unitprice","salesamount","newuprc").contains(normalized))return true;
         if(sensitive)return false;
+        if(PayrollDataPolicy.report(screen) && PayrollDataPolicy.field(normalized))return true;
         if(Set.of("UI-01","UI-31").contains(screen) && Set.of("costusage","costusagerate","costusageratio","costusagepercent","costprogressgap").contains(normalized))return false;
         if(screen.equals("UI-19") && normalized.equals("profitstatus"))return false;
         if(screen.equals("UI-32") && Set.of("marginrate","targetunitprice","requiredincreaserate","annualgain").contains(normalized))return false;

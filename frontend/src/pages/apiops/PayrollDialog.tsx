@@ -2,6 +2,7 @@ import { SegmentedTabList } from "../../shared/SegmentedTabs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../shared/api";
 import { DataTable, type Column } from "../../shared/DataTable";
+import { useSensitivePermission } from "../../shared/permission/PermissionBoundary";
 import { Dialog } from "../../shared/Dialog";
 import { ErrorBanner, StatusBadge } from "../../shared/Feedback";
 import { validMonth } from "../../shared/format";
@@ -533,6 +534,8 @@ export function PayrollActions({
   onDirtyChange?(dirty: boolean): void;
 }) {
   const [open, setOpen] = useState(false);
+  const canReadPayroll = useSensitivePermission();
+  if (!canReadPayroll) return null;
   return (
     <span className="payroll-actions" data-testid="payroll-actions">
       <button

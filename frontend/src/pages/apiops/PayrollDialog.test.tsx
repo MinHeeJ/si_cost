@@ -8,6 +8,8 @@ import {
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import { PermissionContext } from "../../shared/permission/PermissionBoundary";
 import { PayrollActions, PayrollDialog } from "./PayrollDialog";
 import { DeveloperPoolScreen } from "../developers/DeveloperPoolScreen";
 import { ApiError } from "../../shared/api";
@@ -19,6 +21,17 @@ vi.mock("./payrollApi");
 vi.mock("../shared/sharedApi");
 vi.mock("../developers/peopleClient");
 vi.mock("../uploadsops/uploadIssuesApi");
+function FinanceSurface({ children }: { children: ReactNode }) {
+  return (
+    <PermissionContext.Provider value={{
+      screens: { "UI-02": ["INQ", "REG", "UPLD", "DNLD"] },
+      scope: { all: true, partIds: [], projectIds: [] },
+      sensitive: true,
+    }}>
+      <MemoryRouter>{children}</MemoryRouter>
+    </PermissionContext.Provider>
+  );
+}
 const row: api.PayrollRow = {
   month: "2026-07",
   developerId: "D-PAY",
@@ -340,7 +353,7 @@ it("모바일은 월내역만 조회하고 업로드·다운로드를 숨긴다"
 it("급여 양식은 월별 급여 창에서 내려받고 닫으면 필터와 포커스를 유지한다", async () => {
   const template = { blob: new Blob(), filename: "payroll-template.xlsx" };
   vi.mocked(api.getPayrollTemplate).mockResolvedValue(template);
-  render(<DeveloperPoolScreen />, { wrapper: MemoryRouter });
+  render(<DeveloperPoolScreen />, { wrapper: FinanceSurface });
   await screen.findByText("조건에 맞는 결과가 없습니다.");
   expect(screen.getByTestId("b8-upload-button")).toHaveTextContent("개발자 등록 엑셀 업로드");
   expect(screen.queryByRole("button", { name: "양식 내려받기" })).not.toBeInTheDocument();
@@ -367,10 +380,24 @@ it("기간 조회 실패는 오류와 재조회 제공, 업무 API를 임의 월
   vi.mocked(shared.getPeriodContext).mockRejectedValueOnce(
     new Error("기간 실패"),
   );
-  render(<PayrollActions />);
+  render(<PayrollActions />, { wrapper: FinanceSurface });
   await userEvent.click(screen.getByTestId("payroll-open"));
   await screen.findByText("기간 실패");
   expect(api.getPayroll).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("button", { name: "다시 조회" }));
   await screen.findByText(row.developerName);
+});
+
+it("급여 원본 권한이 없으면 월별 급여 창을 열거나 조회하지 않는다", () => {
+  render(
+    <PermissionContext.Provider value={{
+      screens: { "UI-02": ["INQ", "DNLD"] },
+      scope: { all: true, partIds: [], projectIds: [] },
+      sensitive: false,
+    }}>
+      <PayrollActions />
+    </PermissionContext.Provider>,
+  );
+  expect(screen.queryByTestId("payroll-open")).not.toBeInTheDocument();
+  expect(api.getPayroll).not.toHaveBeenCalled();
 });

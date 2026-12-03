@@ -65,6 +65,42 @@ class PermissionServiceTest {
             .isInstanceOfSatisfying(ApiException.class, error -> assertThat(error.status()).isEqualTo(403));
     }
 
+    @Test void userAdministrationRequiresAnOperatorWithoutChangingExistingSensitiveReadGrants() {
+        when(mapper.menus("real-user")).thenReturn(List.of(
+            menu("user",null,"UI-23","Y",1,true,true,true),
+            menu("people",null,"UI-02","Y",2,true,true,true),
+            menu("profit",null,"UI-08","Y",3,true,false,false)));
+        for(String role:List.of("ADMIN","FIN","EXEC","CUSTOM_SENSITIVE","PM")) {
+            boolean sensitive=!role.equals("PM");
+            when(mapper.roles("real-user")).thenReturn(List.of(new PermissionMapper.Role(role,"ALL",sensitive?"Y":"N")));
+            assertThat(policy.allows("UI-23","INQ")).isTrue();
+            assertThat(policy.allows("UI-23","UPD")).isEqualTo(Set.of("ADMIN","FIN").contains(role));
+            assertThat(policy.capabilities().fields().get("UI-02").contains("monthlyPay")).isEqualTo(sensitive);
+            assertThat(policy.allows("UI-08","INQ")).isTrue();
+            if(sensitive)assertThatCode(policy::requireSensitive).doesNotThrowAnyException();
+            else assertThatThrownBy(policy::requireSensitive)
+                .isInstanceOfSatisfying(ApiException.class,error->assertThat(error.status()).isEqualTo(403));
+        }
+    }
+
+    @Test void nonsensitiveReportsDoNotExposeRawPayrollInDiagnosticsOrExcel() throws Exception {
+        var projection=new PermissionProjectionService(policy);
+        var json=new ObjectMapper();
+        var excel=new PermissionExportProjection(projection,policy,null);
+        for(String role:List.of("EXEC","PM")) {
+            boolean sensitive=role.equals("EXEC");
+            when(mapper.roles("real-user")).thenReturn(List.of(new PermissionMapper.Role(role,"ALL",sensitive?"Y":"N")));
+            var report=json.readTree("""
+                {"pay":"8100000","issues":[{"message":"확인 필요","sourceAmount":"7500000"}],"knownPersonalRevenue":"9290000"}
+                """);
+            var visible=projection.publicView("UI-03",report);
+            assertThat(visible.has("pay")).isEqualTo(sensitive);
+            assertThat(visible.path("issues").get(0).has("sourceAmount")).isEqualTo(sensitive);
+            assertThat(visible.path("knownPersonalRevenue").asText()).isEqualTo("9290000");
+            assertThat(excel.allowed("UI-03","pay","급여")).isEqualTo(sensitive);
+        }
+    }
+
     @Test void administratorAndAllDoNotInventAMissingMenuGrant() {
         when(mapper.roles("real-user")).thenReturn(List.of(new PermissionMapper.Role("ADMIN","ALL","Y")));
         assertThat(policy.capabilities().screens()).isEmpty();assertThat(policy.allows("UI-23","UPD")).isFalse();assertThatThrownBy(()->policy.require("UI-23","INQ")).isInstanceOf(ApiException.class);

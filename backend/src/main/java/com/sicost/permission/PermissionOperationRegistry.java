@@ -66,6 +66,9 @@ public class PermissionOperationRegistry implements HandlerInterceptor {
             return true;
         }
         permissions.require(operation.policy(),operation.action());
+        if("UI-23".equals(operation.policy()) && !"INQ".equals(operation.action()))permissions.requireRole("ADMIN","FIN");
+        if(path.equals("/api/payroll") || path.equals("/api/payroll/uploads") || path.startsWith("/api/excel/B1/"))
+            permissions.requireSensitive();
         rows.check(request,request.getAttribute(PermissionBusinessPolicy.BODY) instanceof com.fasterxml.jackson.databind.JsonNode body?body:null);
         if(path.startsWith("/api/assignment-candidates/{id}/"))permissions.require("UI-29","UPD");
         if(operation.action().equals("UPLD")) {
@@ -85,6 +88,9 @@ public class PermissionOperationRegistry implements HandlerInterceptor {
         if(path.endsWith("/account")) {permissions.requireRole("ADMIN","FIN");permissions.requireSensitive();}
         if((path.endsWith("/confirm") || path.endsWith("/cancel")) && operation.policy().equals("UI-19"))permissions.requireRole("ADMIN","FIN");
 
+        if(PayrollDataPolicy.report(operation.policy()) && request.getParameter("sort")!=null
+                && PayrollDataPolicy.field(request.getParameter("sort")) && !permissions.capabilities().sensitive())
+            throw new ApiException(400,"FIELD_NOT_EDITABLE","조회할 수 없는 항목으로 정렬할 수 없습니다.","sort",null);
         if(!operation.policy().equals("UI-32") && !permissions.capabilities().sensitive() && request.getParameter("sort")!=null && request.getParameter("sort").matches("(?i).*(pay|salary|cost|profit|margin|insurance|retirement).*") || !permissions.candidateRateAllowed() && Set.of("monthlyRate","billingUnitPrice").contains(request.getParameter("sort")==null?"":request.getParameter("sort")))
             throw new ApiException(400,"FIELD_NOT_EDITABLE","조회할 수 없는 항목으로 정렬할 수 없습니다.","sort",null);
         if(operation.policy().equals("UI-19") && !permissions.capabilities().sensitive() && request.getParameter("sort")!=null && !Set.of("name","mm","unitPrice").contains(request.getParameter("sort")))

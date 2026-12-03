@@ -24,6 +24,7 @@ public class PermissionExportProjection {
         return new Plan(List.copyOf(visible),List.copyOf(indexes));
     }
     public boolean allowed(String screen,String id,String title) {
+        if(PayrollDataPolicy.report(screen) && !fields.sensitive() && (PayrollDataPolicy.field(id) || PayrollDataPolicy.label(title)))return false;
         if(fields.sensitive())return true;
         if(screen.equals("UI-19"))return Set.of("name","projectNames","mm","unitPrice","profitStatus","month","personCount","surplusPersonCount","deficitPersonCount").contains(id);
         if(screen.equals("UI-32"))return Set.of("metric","formula").contains(id)
@@ -37,7 +38,7 @@ public class PermissionExportProjection {
     }
 
     public boolean privateMetadata(String screen,String text) {
-        if(privateText(text))return true;
+        if(privateText(text) || PayrollDataPolicy.report(screen) && !fields.sensitive() && PayrollDataPolicy.label(text))return true;
         if(text==null)return false;
         var names=java.util.regex.Pattern.compile("[A-Za-z][A-Za-z0-9_]*").matcher(text);
         while(names.find())if(fields.forbidden(screen,names.group()))return true;
@@ -51,6 +52,8 @@ public class PermissionExportProjection {
     public Runnable guard(Specification specification,HttpServletRequest request) {
         permissions.require(specification.screenId(),"DNLD");
         if(Set.of("UI-07","UI-08","UI-09","UI-10","UI-18","UI-21").contains(specification.screenId()))permissions.requireAll();
+        boolean payrollExport=Set.of("월별급여","급여_등록양식","급여_업로드검사").contains(specification.kind());
+        if(payrollExport)permissions.requireSensitive();
         var proof=authentication.capture(request);var scope=permissions.capabilities().scope();boolean sensitive=fields.sensitive(),rate=fields.billingRate();
         boolean referenceNames = Set.of("개발자_등록양식", "프로젝트_등록양식").contains(specification.kind())
             && scope.all() && permissions.allows("UI-15", "INQ");
@@ -59,6 +62,7 @@ public class PermissionExportProjection {
             if(forbidden)throw new ApiException(400,"FIELD_NOT_EDITABLE","조회할 수 없는 항목으로 정렬할 수 없습니다.","sort",null);
         }
         return ()->{authentication.checkpoint(proof);permissions.require(specification.screenId(),"DNLD");
+            if(payrollExport)permissions.requireSensitive();
             if(!scope.equals(permissions.capabilities().scope()) || sensitive && !fields.sensitive() || rate && !fields.billingRate()
                 || referenceNames && !permissions.allows("UI-15", "INQ"))throw PermissionService.denied();};
     }
