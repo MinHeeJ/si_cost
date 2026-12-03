@@ -77,7 +77,7 @@ export type CandidatesScreenProps = {
   onDirtyChange?(dirty: boolean): void;
   columnView?: { order: string[]; hidden: string[] };
   onColumnsChange?(): void;
-  onDensityChange?(): void;
+
 };
 export const candidateColumnOrder = [
   "name",
@@ -109,7 +109,7 @@ export function CandidatesScreen({
   onDirtyChange,
   columnView,
   onColumnsChange,
-  onDensityChange,
+
 }: CandidatesScreenProps) {
   const canRate = useFieldPermission("UI-33", "desiredRate");
   const canRegister = usePermission("UI-33", "REG"),
@@ -628,12 +628,6 @@ export function CandidatesScreen({
             <button data-testid="candidate-columns" onClick={onColumnsChange}>
               <TableControlIcon name="columns" />
               열 설정
-            </button>
-          )}
-          {onDensityChange && (
-            <button data-testid="candidate-density" onClick={onDensityChange}>
-              <TableControlIcon name="rows" />
-              {dense ? "넓게 보기" : "좁게 보기"}
             </button>
           )}
           {!mobile && (

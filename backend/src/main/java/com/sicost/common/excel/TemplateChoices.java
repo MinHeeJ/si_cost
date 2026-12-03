@@ -21,6 +21,9 @@ final class TemplateChoices {
         for (var cell : header) {
             List<String> values = choices.getOrDefault(cell.getStringCellValue().replaceFirst("\\*$", ""), List.of());
             if (values.isEmpty()) continue;
+            int column = cell.getColumnIndex();
+            int width = values.stream().mapToInt(WorkbookTableLayout::textWidth).max().orElse(0) * 256;
+            if (width > sheet.getColumnWidth(column)) sheet.setColumnWidth(column, width);
             for (int i = 0; i < values.size(); i++) {
                 var row = lists.getRow(i);
                 if (row == null) row = lists.createRow(i);
@@ -32,7 +35,7 @@ final class TemplateChoices {
             String letter = CellReference.convertNumToColString(listColumn++);
             range.setRefersToFormula("'입력 목록'!$" + letter + "$1:$" + letter + "$" + values.size());
             var rule = helper.createValidation(helper.createFormulaListConstraint(name),
-                new CellRangeAddressList(1, 5000, cell.getColumnIndex(), cell.getColumnIndex()));
+                new CellRangeAddressList(1, 5000, column, column));
             rule.setEmptyCellAllowed(true);
             rule.setShowErrorBox(true);
             rule.setErrorStyle(DataValidation.ErrorStyle.WARNING);

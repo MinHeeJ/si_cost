@@ -11,7 +11,6 @@ import {
   type AmountUnit,
 } from "../../shared/format";
 import { SharedScreenFrame } from "../shared/FollowUpScreen";
-import { ScreenTitleActions } from "../../shared/ScreenTitleActions";
 import { Dialog } from "../../shared/Dialog";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { DashboardMetricCard } from "./DashboardMetricCard";
@@ -147,12 +146,8 @@ export function DashboardScreen({
   const [error, setError] = useState<unknown>();
   const [loading, setLoading] = useState(true),
     [revision, setRevision] = useState(0);
-  const [exporting, setExporting] = useState(false),
-    [downloadError, setDownloadError] = useState<unknown>();
-  const [notice, setNotice] = useState(""),
-    [mobile, setMobile] = useState(() => window.innerWidth < 768);
-  const activeExport = useRef(false),
-    navigate = useNavigate(),
+  const [notice, setNotice] = useState("");
+  const navigate = useNavigate(),
     { menus } = useSharedScreen("UI-16");
   const money = (value: string | null) => formatAmount(value, amountUnit);
   const closeProgress = data?.closeProgress;
@@ -183,8 +178,7 @@ export function DashboardScreen({
       if (detail?.screenId === "UI-16" && detail.value.type === "YEAR_MONTH")
         setMonth(detail.value.value);
     };
-    const changed = () => setRevision((n) => n + 1),
-      resize = () => setMobile(window.innerWidth < 768);
+    const changed = () => setRevision((n) => n + 1);
     window.addEventListener("sicost:screen-period-changed", period);
     const focus = () => {
       if (
@@ -206,14 +200,12 @@ export function DashboardScreen({
     window.addEventListener("beforeprint", beforePrint);
     window.addEventListener("afterprint", afterPrint);
     window.addEventListener("focus", focus);
-    window.addEventListener("resize", resize);
     events.forEach((name) => window.addEventListener(name, changed));
     return () => {
       window.removeEventListener("sicost:screen-period-changed", period);
       window.removeEventListener("focus", focus);
       window.removeEventListener("beforeprint", beforePrint);
       window.removeEventListener("afterprint", afterPrint);
-      window.removeEventListener("resize", resize);
       events.forEach((name) => window.removeEventListener(name, changed));
     };
   }, []);
@@ -269,22 +261,6 @@ export function DashboardScreen({
         ...extra,
       },
     });
-  }
-  async function download() {
-    if (!data || activeExport.current || mobile || loading || error) return;
-    activeExport.current = true;
-    setExporting(true);
-    setDownloadError(undefined);
-    setNotice("");
-    try {
-      await api.getDashboardExport(data.selectedMonth);
-      setNotice("엑셀 다운로드가 완료됐습니다.");
-    } catch (e) {
-      setDownloadError(e);
-    } finally {
-      activeExport.current = false;
-      setExporting(false);
-    }
   }
   const failure = (e: unknown) => (
     <ErrorBanner
@@ -415,20 +391,6 @@ export function DashboardScreen({
         data-testid="dashboard-screen"
         aria-busy={loading}
       >
-        <ScreenTitleActions>
-          <div className="dashboard-toolbar">
-            {!mobile && (
-              <button
-                className="sicost-download-button"
-                data-testid="dashboard-export"
-                disabled={loading || exporting || !data || !!error}
-                onClick={() => void download()}
-              >
-                {exporting ? "파일 생성 중…" : "엑셀 다운로드"}
-              </button>
-            )}
-          </div>
-        </ScreenTitleActions>
         {loading &&
           (data ? (
             <ScreenLoading inline message="갱신 중…" />
@@ -447,18 +409,6 @@ export function DashboardScreen({
           </p>
         )}
         {error != null && !data && failure(error)}
-        {downloadError != null && (
-          <ErrorBanner
-            message={
-              downloadError instanceof Error
-                ? dashboardMessage(
-                    downloadError.message,
-                    "다운로드하지 못했습니다.",
-                  )
-                : "다운로드하지 못했습니다."
-            }
-          />
-        )}
         {notice && <p role="status">{notice}</p>}
         {data && (
           <>

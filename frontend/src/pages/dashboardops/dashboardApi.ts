@@ -1,5 +1,4 @@
 import { request } from "../../shared/api";
-import { downloadB7File, saveDownload } from "../b7/b7Api";
 export type DashboardLink = { screenId: string; linkKey: string | null };
 export type DashboardBasis = {
   basisMonth: string | null;
@@ -164,10 +163,3 @@ export const getDashboard = async (month?: string, signal?: AbortSignal) => {
   }
   return data;
 };
-export async function getDashboardExport(month: string) {
-  saveDownload(
-    await downloadB7File(
-      `/api/dashboard/export?${new URLSearchParams({ month })}`,
-    ),
-  );
-}

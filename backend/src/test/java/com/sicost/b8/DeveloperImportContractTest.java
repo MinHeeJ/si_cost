@@ -73,13 +73,21 @@ class DeveloperImportContractTest {
     @Test void publicTemplateIsActual17ColumnWorkbookGuideTextStylesLastInfoAndDnld() throws Exception {
         when(sharedCodes.codes("JOB", false)).thenReturn(List.of(
             new com.sicost.shared.SharedQueryDtos.CodeLookup("BE","백엔드 개발",null,null,null,null,null)));
+        when(mapper.companies()).thenReturn(List.of(
+            new Company("V1","협력사 가","1234567890"),
+            new Company("V2","중복 협력사","1234567891"),
+            new Company("V3","중복 협력사","1234567892")));
         var r=mvc.perform(get("/api/excel/B8/template")).andExpect(status().isOk()).andExpect(content().contentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).andReturn();
         assertThat(r.getResponse().getHeader("Content-Disposition")).contains("20260615_090000.xlsx");
         try(var book=new XSSFWorkbook(new ByteArrayInputStream(r.getResponse().getContentAsByteArray()))) {
             var s=book.getSheetAt(0);assertThat(s.getRow(0).getLastCellNum()).isEqualTo((short)17);assertThat(s.getPhysicalNumberOfRows()).isEqualTo(1);
-            assertThat(s.getDataValidations()).hasSize(2);
+            assertThat(s.getDataValidations()).hasSize(4);
             assertThat(s.getDataValidations().stream().map(rule -> rule.getRegions().getCellRangeAddresses()[0].getFirstColumn()))
-                .containsExactly(5,6);
+                .containsExactly(3,5,6,9);
+            var choices = book.getSheet("입력 목록");
+            assertThat(choices.getRow(0).getCell(0).getStringCellValue()).isEqualTo("자사");
+            assertThat(choices.getRow(1).getCell(0).getStringCellValue()).isEqualTo("협력사 가");
+            assertThat(choices.getLastRowNum()).isEqualTo(1);
             List<String> titles=new ArrayList<>();for(var c:s.getRow(0))titles.add(c.getStringCellValue());
             assertThat(titles).containsExactly("관리번호","이름*","직원구분*","소속*","등급","주 직무*","보조 직무","직위","직접/간접*","영업 파트*","입사일","월 단가","월 급여·지급액","보유 스킬","거주지 시·도","거주지 시·군·구","거주지 동");
             for(int i:new int[]{0,3,10,14,15,16})assertThat(s.getColumnStyle(i).getDataFormatString()).isEqualTo("@");
@@ -87,7 +95,7 @@ class DeveloperImportContractTest {
             assertThat(guide.toString()).contains("기본 직위", "사업자등록번호", "최종 발급 번호", "경고", "관리번호", "월 급여");
             assertThat(book.getSheetName(book.getNumberOfSheets()-1)).isEqualTo("다운로드정보");assertThat(book.getSheet("다운로드정보").getRow(1).getCell(1).getStringCellValue()).isEqualTo("관리자");
         }
-        verify(logs).append(argThat(e->e.action().equals("DNLD")&&e.screenId().equals("UI-02")&&e.count()==0),any());verifyNoInteractions(mapper,ids,history);
+        verify(logs).append(argThat(e->e.action().equals("DNLD")&&e.screenId().equals("UI-02")&&e.count()==0),any());verify(mapper).companies();verify(mapper).parts();verifyNoMoreInteractions(mapper);verifyNoInteractions(ids,history);
     }
     @ParameterizedTest @ValueSource(strings={"actor","regUserId","targetMonth","projectId"})
     void templateRejectsUnknownQueryBeforeGeneratingFile(String key) throws Exception {

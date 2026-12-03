@@ -17,7 +17,12 @@ import static com.sicost.b9.B9Dtos.*;
 public class B9Controller {
     private final B9Service service;
     private final ExcelExportService exports;
-    public B9Controller(B9Service service,ExcelExportService exports){this.service=service;this.exports=exports;}
+    private final B9ImportDefinition definition;
+    public B9Controller(B9Service service, ExcelExportService exports, B9ImportDefinition definition) {
+        this.service = service;
+        this.exports = exports;
+        this.definition = definition;
+    }
     @GetMapping("/api/excel/B9/template")
     public void getB9Template(HttpServletRequest request,HttpServletResponse response) throws IOException {
         allow(request.getParameterMap().keySet(),Set.of());
@@ -30,7 +35,9 @@ public class B9Controller {
         var specification=new ExcelExportService.Specification("프로젝트_등록양식",null,columns,"프로젝트 신규 등록","원","UI-01");
         try(var download=exports.generateTemplateWithChoices(specification,B9ImportDefinition.GUIDE,request, () -> Map.of(
             "계약유형", exports.activeCodeNames("CTRT_TYPE", Set.of()),
-            "상태", exports.activeCodeNames("PROJ_STAT", Set.of("ING", "PRE"))))) {
+            "상태", exports.activeCodeNames("PROJ_STAT", Set.of("ING", "PRE")),
+            "고객사", exports.referenceNames(definition::templateCustomerNames),
+            "영업 파트", exports.referenceNames(definition::templatePartNames)))) {
             response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
             response.setHeader("Content-Disposition",ContentDisposition.attachment().filename(download.filename(),StandardCharsets.UTF_8).build().toString());
             response.setContentLengthLong(download.size());download.transferTo(response.getOutputStream());

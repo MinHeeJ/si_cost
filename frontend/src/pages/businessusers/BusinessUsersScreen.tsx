@@ -19,7 +19,7 @@ export type BusinessUsersScreenProps = {
   columnView?: { order: string[]; hidden: string[] };
   pageSize?: 20 | 50 | 100;
   onColumnsChange?(): void;
-  onDensityChange?(): void;
+
   onPageSizeChange?(size: 20 | 50 | 100): void | Promise<void>;
   onDirtyChange?(dirty: boolean): void;
   onCommitted?(): void | Promise<void>;
@@ -31,7 +31,7 @@ export function BusinessUsersScreen({
   columnView,
   pageSize = 50,
   onColumnsChange,
-  onDensityChange,
+
   onPageSizeChange,
   onDirtyChange,
   onCommitted,
@@ -363,15 +363,6 @@ export function BusinessUsersScreen({
               >
                 <TableControlIcon name="columns" />
                 열 설정
-              </button>
-            )}
-            {onDensityChange && (
-              <button
-                data-testid="business-users-density"
-                onClick={onDensityChange}
-              >
-                <TableControlIcon name="rows" />
-                {dense ? "넓게 보기" : "좁게 보기"}
               </button>
             )}
           </div>

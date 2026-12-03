@@ -8,8 +8,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import org.apache.poi.ss.usermodel.FillPatternType;
-import org.apache.poi.ss.usermodel.IndexedColors;
 import org.springframework.http.ContentDisposition;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
@@ -32,17 +30,7 @@ public class B1Controller {
             "관리번호는 텍스트로 입력하고 앞자리 0과 대소문자를 보존하세요. 이름은 빈칸 허용, 입력하면 현재 이름과 같아야 합니다.",
             "급여·보험·세금·외주 공급가는 원 단위 정수입니다. 직원구분과 파생값은 현재 서버 기준으로 계산합니다.",
             "대상월은 화면에서 선택합니다. 선택월 전체를 교체하며 파일에서 빠진 인력의 해당월 급여는 제거됩니다.",
-            "검사 후 같은 파일과 업로드 번호로 전량교체를 확인해 주세요. 다른월·개발자·가격·상태는 변경하지 않습니다."),request,workbook -> {
-            var sheet = workbook.getSheetAt(0);
-            int columnWidth = sheet.getDefaultColumnWidth() * 2 * 256;
-            var headerStyle = workbook.createCellStyle();
-            headerStyle.setFillForegroundColor(IndexedColors.LIGHT_CORNFLOWER_BLUE.getIndex());
-            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
-            for (var cell : sheet.getRow(0)) {
-                sheet.setColumnWidth(cell.getColumnIndex(), columnWidth);
-                cell.setCellStyle(headerStyle);
-            }
-        })) {
+            "검사 후 같은 파일과 업로드 번호로 전량교체를 확인해 주세요. 다른월·개발자·가격·상태는 변경하지 않습니다."),request)) {
             response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
             response.setHeader("Content-Disposition",ContentDisposition.attachment().filename(download.filename(),StandardCharsets.UTF_8).build().toString());
             response.setContentLengthLong(download.size());download.transferTo(response.getOutputStream());

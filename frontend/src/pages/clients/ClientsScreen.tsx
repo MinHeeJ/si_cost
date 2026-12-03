@@ -37,7 +37,7 @@ export type ClientsScreenProps = {
   columnView?: { order: string[]; hidden: string[] };
   pageSize?: 20 | 50 | 100;
   onColumnsChange?(): void;
-  onDensityChange?(): void;
+
   onDirtyChange?(dirty: boolean): void;
   onUpload?(): void;
   onExport?(filters: ClientFilters): void;
@@ -50,7 +50,7 @@ export function ClientsScreen({
   columnView,
   pageSize = 50,
   onColumnsChange,
-  onDensityChange,
+
   onDirtyChange,
   onUpload,
   onExport,
@@ -261,11 +261,7 @@ export function ClientsScreen({
       render: (row) => (
         <button
           type="button"
-          className={
-            highlight === row.id
-              ? "clients-row-highlight clients-link"
-              : "clients-link"
-          }
+          className={`clients-link clients-name-link${highlight === row.id ? " clients-row-highlight" : ""}`}
           data-testid={`client-${row.id}-open`}
           onClick={(event) => {
             event.stopPropagation();
@@ -532,16 +528,6 @@ export function ClientsScreen({
                   열 설정
                 </button>
               )}
-              {onDensityChange && (
-                <button
-                  type="button"
-                  data-testid="clients-density"
-                  onClick={onDensityChange}
-                >
-                  <TableControlIcon name="rows" />
-                  목록 밀도
-                </button>
-              )}
               {!mobile && canDownload && onExport && (
                 <button
                   className="sicost-download-button"
@@ -570,6 +556,7 @@ export function ClientsScreen({
                 <article key={row.id} data-testid={`client-card-${row.id}`}>
                   <button
                     type="button"
+                    className="clients-name-link"
                     data-testid={`client-card-open-${row.id}`}
                     onClick={() => open(row)}
                   >

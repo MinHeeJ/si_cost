@@ -17,7 +17,12 @@ import static com.sicost.b8.B8Dtos.*;
 public class B8Controller {
     private final B8Service service;
     private final ExcelExportService exports;
-    public B8Controller(B8Service service,ExcelExportService exports){this.service=service;this.exports=exports;}
+    private final B8ImportDefinition definition;
+    public B8Controller(B8Service service, ExcelExportService exports, B8ImportDefinition definition) {
+        this.service = service;
+        this.exports = exports;
+        this.definition = definition;
+    }
     @GetMapping("/api/excel/B8/template")
     public void getB8Template(HttpServletRequest request,HttpServletResponse response) throws IOException {
         allow(request.getParameterMap().keySet(),Set.of());
@@ -34,7 +39,9 @@ public class B8Controller {
             "주 직무", exports.activeCodeNames("JOB", Set.of()),
             "보조 직무", exports.activeCodeNames("JOB", Set.of()),
             "직위", exports.activeCodeNames("JBPS", Set.of()),
-            "직접/간접", exports.activeCodeNames("DRCT_CLS", Set.of())))) {
+            "직접/간접", exports.activeCodeNames("DRCT_CLS", Set.of()),
+            "소속", exports.referenceNames(definition::templateCompanyNames),
+            "영업 파트", exports.referenceNames(definition::templatePartNames)))) {
             response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
             response.setHeader("Content-Disposition",ContentDisposition.attachment().filename(download.filename(),StandardCharsets.UTF_8).build().toString());
             response.setContentLengthLong(download.size());download.transferTo(response.getOutputStream());

@@ -88,16 +88,12 @@ export function RateRenegotiationsScreen({
   const [employees, setEmployees] = useState<SharedCodeLookup[]>([]);
   const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
   const [person, setPerson] = useState<string>();
-  const [dense, setDense] = useState(false),
-    [unit, setUnit] = useState<AmountUnit>("천원");
+  const [unit, setUnit] = useState<AmountUnit>("천원");
   const storedUnit = preferences.get("AMT_UNIT")?.value;
   useEffect(() => {
     if (storedUnit === "원" || storedUnit === "천원" || storedUnit === "백만원")
       setUnit(storedUnit);
   }, [storedUnit]);
-  useEffect(() => {
-    setDense(shared.dense ?? false);
-  }, [shared.dense]);
   useEffect(() => {
     if (shared.pageSize)
       setQuery((q) =>
@@ -634,20 +630,6 @@ export function RateRenegotiationsScreen({
           <TableControlIcon name="columns" />
           열 설정
         </button>
-        <button
-          data-testid="renegotiation-density"
-          type="button"
-          aria-pressed={dense}
-          onClick={() => {
-            void preferences
-              .put("DENSE", "*", dense ? "넓게" : "좁게")
-              .then(() => setDense(!dense))
-              .catch(setError);
-          }}
-        >
-          <TableControlIcon name="rows" />
-          좁게 보기
-        </button>
         <label>
           단위
           <select
@@ -681,7 +663,7 @@ export function RateRenegotiationsScreen({
         rowKey={(r) => r.assignmentId}
         onRowAction={(r) => openPerson(r.developerId)}
         testId="renegotiation-table"
-        dense={dense}
+        dense={shared.dense}
         empty="조건에 맞는 재협상 대상이 없습니다"
         loading={loading}
         loadingMessage="조회 중입니다."

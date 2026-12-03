@@ -3,13 +3,6 @@
   gap: 16px;
   min-width: 0;
 }
-.dashboard-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0;
-}
-.dashboard-toolbar small,
 .dashboard-dates {
   color: var(--text-sub);
   font-size: 12px;
@@ -646,9 +639,6 @@
   }
   .dashboard-row-target,
   .dashboard-row-icon {
-    display: none;
-  }
-  .dashboard-toolbar {
     display: none;
   }
   .dashboard-content {

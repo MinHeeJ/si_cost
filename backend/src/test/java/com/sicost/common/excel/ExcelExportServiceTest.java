@@ -23,6 +23,52 @@ import static org.mockito.Mockito.*;
 import static com.sicost.common.excel.ExcelExportService.*;
 
 class ExcelExportServiceTest {
+    @Test void templateAndExportHeadersUseSharedLayoutWithValueAwareWidth() throws Exception {
+        var columns = List.of(
+            new Column("month", "연월", CellType.TEXT),
+            new Column("projectName", "프로젝트명", CellType.TEXT),
+            new Column("amount", "금액 (원)", CellType.NUMBER));
+        var spec = new Specification("프로젝트", null, columns, "", "원", "UI-01");
+        String project = "긴 프로젝트 이름을 포함한 금융 차세대 시스템 이관 및 재구축";
+        var output = new ByteArrayOutputStream();
+        try (var download = service.generateWorkbook(spec, () -> new WorkbookData(List.of(
+                new Sheet("프로젝트", columns, sink -> sink.accept(List.of("2026-12", project, 10000))),
+                new Sheet("상세", columns, sink -> {})), List.of(), 1, "2026"), request)) {
+            download.transferTo(output);
+        }
+        var template = new ByteArrayOutputStream();
+        try (var download = service.generateTemplate(
+                new Specification("프로젝트_등록양식", null, columns, "", "원", "UI-01"), List.of(), request)) {
+            download.transferTo(template);
+        }
+        try (var book = new XSSFWorkbook(new ByteArrayInputStream(output.toByteArray()));
+                var form = new XSSFWorkbook(new ByteArrayInputStream(template.toByteArray()))) {
+            for (var sheet : List.of(book.getSheetAt(0), book.getSheetAt(1), form.getSheetAt(0))) {
+                assertThat(sheet.getRow(0).getHeightInPoints()).isEqualTo(28f);
+                for (var cell : sheet.getRow(0)) {
+                    var style = (org.apache.poi.xssf.usermodel.XSSFCellStyle) cell.getCellStyle();
+                    assertThat(style.getFillForegroundXSSFColor().getARGBHex()).isEqualTo("FFEFF6FF");
+                    assertThat(style.getAlignment()).isEqualTo(org.apache.poi.ss.usermodel.HorizontalAlignment.CENTER);
+                    assertThat(style.getVerticalAlignment()).isEqualTo(org.apache.poi.ss.usermodel.VerticalAlignment.CENTER);
+                }
+                assertThat(sheet.getColumnWidth(1)).isGreaterThan(sheet.getColumnWidth(0));
+            }
+            assertThat(book.getSheetAt(0).getColumnWidth(1)).isBetween(form.getSheetAt(0).getColumnWidth(1) + 1, 48 * 256);
+            assertThat(book.getSheetAt(0).getRow(1).getCell(2).getNumericCellValue()).isEqualTo(10000);
+        }
+    }
+
+    @Test void referenceListsRequirePermissionAndStayShortWithoutAmbiguousNames() {
+        var permission = mock(com.sicost.permission.PermissionExportProjection.class);
+        service.setProjection(permission);
+        assertThat(service.referenceNames(() -> { throw new AssertionError("unauthorized lookup"); })).isEmpty();
+
+        when(permission.canIncludeReferenceNames()).thenReturn(true);
+        assertThat(service.referenceNames(() -> List.of("정확한 상호", "동일 이름", "동일 이름"))).containsExactly("정확한 상호");
+        var longList = java.util.stream.IntStream.rangeClosed(1, 51).mapToObj(i -> "거래처 " + i).toList();
+        assertThat(service.referenceNames(() -> longList)).isEmpty();
+    }
+
     @Test void analysisWorkbookPreservesUnrepresentableDecimalStringsAndKeepsNormalNegativeAmountsNumeric()throws Exception {
         var columns=List.of(new Column("name","대상",CellType.TEXT),new Column("amount","금액 (원)",CellType.NUMBER));var output=new ByteArrayOutputStream();
         try(var file=service.generateWorkbook(new Specification("AI분석",null,columns,"저장된 질문","원","UI-26"),()->new WorkbookData(List.of(new Sheet("결과1",columns,sink->{sink.accept(List.of("=SUM(1,1)","-12"));sink.accept(List.of("큰 합계","9007199254740993"));})),List.of(),2,"202611"),request)){file.transferTo(output);}

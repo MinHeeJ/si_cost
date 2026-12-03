@@ -615,43 +615,19 @@ it("resets applied withdrawal filters from inside an empty table", async () => {
   expect(screen.getByTestId("withdrawal-extension-filter")).toHaveValue("ALL");
 });
 
-it("persists density and keeps the saved density if preference saving fails", async () => {
-  const saveDense = vi
-    .fn()
-    .mockResolvedValueOnce(undefined)
-    .mockRejectedValueOnce(new Error("밀도 저장 실패"));
+it("uses the shared density without a local density control", async () => {
   render(
     <MemoryRouter>
       <SharedScreenContext.Provider
-        value={{
-          menus: [],
-          favorites: [],
-          star: vi.fn(),
-          pending: false,
-          dense: false,
-          saveDense,
-        }}
+        value={{ menus: [], favorites: [], star: vi.fn(), pending: false, dense: true }}
       >
         <WithdrawalContent year={2026} />
       </SharedScreenContext.Provider>
     </MemoryRouter>,
   );
   await screen.findByText("00012");
-  fireEvent.click(screen.getByTestId("withdrawal-density"));
-  await waitFor(() =>
-    expect(screen.getByTestId("withdrawal-density")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    ),
-  );
-  expect(saveDense).toHaveBeenLastCalledWith(true);
-  fireEvent.click(screen.getByTestId("withdrawal-density"));
-  expect(await screen.findByRole("alert")).toHaveTextContent("밀도 저장 실패");
-  expect(screen.getByTestId("withdrawal-density")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  expect(saveDense).toHaveBeenLastCalledWith(false);
+  expect(screen.queryByRole("button", { name: /좁게 보기|넓게 보기/ })).not.toBeInTheDocument();
+  expect(screen.getByRole("table")).toHaveClass("sicost-dense");
 });
 
 it("a page preference failure keeps the last page size and shows an error instead of an unhandled rejection", async () => {

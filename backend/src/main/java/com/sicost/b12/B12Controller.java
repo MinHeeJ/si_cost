@@ -4,6 +4,7 @@ import com.sicost.b9.B9Dtos.Result;
 import com.sicost.b9.B9Dtos.Validation;
 import com.sicost.common.api.ApiResponse;
 import com.sicost.common.excel.ExcelExportService;
+import com.sicost.common.excel.WorkbookTableLayout;
 import com.sicost.common.validation.ProjectInputPolicy;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -35,6 +36,7 @@ public class B12Controller {
             var projects=definition.templateProjects();
             var sheet=workbook.createSheet("프로젝트 목록");
             var header=sheet.createRow(0);header.createCell(0).setCellValue("고객사");header.createCell(1).setCellValue("프로젝트명");
+            new WorkbookTableLayout(workbook).apply(header);
             int line=1;
             for(var project:projects) {
                 var row=sheet.createRow(line++);

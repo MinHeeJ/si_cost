@@ -26,7 +26,8 @@ public class B6Controller {
         var headers=B6ImportDefinition.headers(project);
         for(int i=0;i<headers.size();i++)columns.add(new ExcelExportService.Column("b6Field"+i,headers.get(i),ExcelExportService.CellType.TEXT));
         var specification=new ExcelExportService.Specification("턴키배분표_등록양식",null,columns,"B6 · "+project.id(),"원","UI-01");
-        try(var download=exports.generateTemplate(specification,B6ImportDefinition.GUIDE,request)) {
+        try(var download=exports.generateTemplateWithChoices(specification,B6ImportDefinition.GUIDE,request,
+            () -> Map.of("구분", List.of("사람", "항목")))) {
             response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
             response.setHeader("Content-Disposition",ContentDisposition.attachment().filename(download.filename(),StandardCharsets.UTF_8).build().toString());
             response.setContentLengthLong(download.size());download.transferTo(response.getOutputStream());

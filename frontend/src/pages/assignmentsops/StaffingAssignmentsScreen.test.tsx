@@ -191,11 +191,11 @@ beforeEach(() => {
     warnings: [],
     protectedMonths: [],
   });
-  vi.mocked(shared.getSharedCodes).mockResolvedValue({
+  vi.mocked(shared.getSharedCodes).mockImplementation(async (group) => ({
     items: [
       {
-        code: "ETC",
-        name: "기타",
+        code: group === "CTRT_TYPE" ? "MO" : group === "PROJ_STAT" ? "ING" : "ETC",
+        name: group === "CTRT_TYPE" ? "월단위" : group === "PROJ_STAT" ? "진행" : "기타",
         addVal1: null,
         addVal2: null,
         addVal3: null,
@@ -203,7 +203,7 @@ beforeEach(() => {
         unitNm: null,
       },
     ],
-  });
+  }));
   vi.mocked(shared.getPeriodContext).mockResolvedValue(context);
   vi.mocked(shared.getSharedPreferences).mockResolvedValue({ items: [] });
   vi.mocked(people.getDeveloper).mockResolvedValue({
@@ -363,7 +363,7 @@ it("시작월 월 단가가 없을 때만 청구 단가 칸 아래 안내한다"
       />
     </PermissionContext.Provider>,
   );
-  await screen.findByRole("option", { name: `${row.projectName} · MO · ING` });
+  await screen.findByRole("option", { name: `${row.projectName} · 월단위 · 진행` });
   fireEvent.change(screen.getByTestId("assignment-project"), {
     target: { value: row.projectId },
   });
@@ -837,7 +837,7 @@ it("신규폼 SUB 계약상 인력은 실제 변경시 지우며 숨긴 단가�
       onSaved={vi.fn()}
     />,
   );
-  await screen.findByRole("option", { name: "실제 프로젝트 · MO · ING" });
+  await screen.findByRole("option", { name: "실제 프로젝트 · 월단위 · 진행" });
   fireEvent.change(screen.getByTestId("assignment-project"), {
     target: { value: "P-101" },
   });
@@ -883,7 +883,7 @@ it.each([
         onSaved={vi.fn()}
       />,
     );
-    await screen.findByRole("option", { name: "실제 프로젝트 · MO · ING" });
+    await screen.findByRole("option", { name: "실제 프로젝트 · 월단위 · 진행" });
     await userEvent.click(
       within(screen.getByRole("dialog", { name: "신규 배정" })).getByRole(
         "button",
@@ -925,7 +925,7 @@ it("신규폼 빈 저장의 여러 칸 거절은 칸마다 한 번씩만 보이�
       onSaved={vi.fn()}
     />,
   );
-  await screen.findByRole("option", { name: "실제 프로젝트 · MO · ING" });
+  await screen.findByRole("option", { name: "실제 프로젝트 · 월단위 · 진행" });
   await userEvent.click(
     within(screen.getByRole("dialog", { name: "신규 배정" })).getByRole(
       "button",
@@ -1004,7 +1004,7 @@ it.each(["ADD", "FREE"])(
         }}
       />,
     );
-    await screen.findByRole("option", { name: "실제 프로젝트 · MO · ING" });
+    await screen.findByRole("option", { name: "실제 프로젝트 · 월단위 · 진행" });
     fireEvent.change(screen.getByTestId("assignment-kind"), {
       target: { value: kind },
     });

@@ -94,6 +94,10 @@ class DistributionImportContractTest {
         try(var book=new XSSFWorkbook(new ByteArrayInputStream(r.getResponse().getContentAsByteArray()))) {
             var sheet=book.getSheetAt(0);List<String> columns=new ArrayList<>();for(var cell:sheet.getRow(0))columns.add(cell.getStringCellValue());
             assertThat(columns).containsExactly("구분","관리번호","이름","항목명","2026-06","2026-07","합계");assertThat(sheet.getPhysicalNumberOfRows()).isEqualTo(1);
+            assertThat(book.getSheetAt(0).getDataValidations()).hasSize(1);
+            assertThat(book.getSheetAt(0).getDataValidations().get(0).getRegions().getCellRangeAddresses()[0].getFirstColumn()).isZero();
+            assertThat(book.getSheet("입력 목록").getRow(0).getCell(0).getStringCellValue()).isEqualTo("사람");
+            assertThat(book.getSheet("입력 목록").getRow(1).getCell(0).getStringCellValue()).isEqualTo("항목");
             assertThat(book.getSheet("입력안내")).isNotNull();assertThat(book.getSheet("다운로드정보").getRow(4).getCell(1).getStringCellValue()).isEqualTo("원");
             assertThat(book.getSheet("다운로드정보").getRow(1).getCell(1).getStringCellValue()).isEqualTo("관리자");
         }

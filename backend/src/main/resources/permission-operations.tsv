@@ -62,7 +62,6 @@ GET	/api/current-user	DYNAMIC	INQ	SharedQueriesController.getCurrentUser
 GET	/api/current-user/capabilities	OWN	INQ	AuthenticationController.capabilities
 GET	/api/current-user/permission-settings	OWN	INQ	PermissionSettingsController.getCurrentUserPermissionSettings
 GET	/api/dashboard	UI-16	INQ	DashboardController.getDashboard
-GET	/api/dashboard/export	UI-16	DNLD	DashboardExportController.getDashboardExport
 GET	/api/developers	UI-02	INQ	DeveloperController.getDevelopers
 GET	/api/developers/selection	UI-02	INQ	DeveloperActionsController.getDeveloperSelection
 GET	/api/developers/{id}	UI-02	INQ	DeveloperController.getDeveloper

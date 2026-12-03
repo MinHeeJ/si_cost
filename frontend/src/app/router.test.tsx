@@ -2336,13 +2336,11 @@ describe("공식 진입점 합성", () => {
         stored: false,
       });
       preferences.find((p) => p.type === "PAGE_SIZE")!.value = 20;
-      if (isDeveloper) {
-        Object.assign(preferences.find((p) => p.type === "DENSE")!, {
-          value: "좁게",
-          revision: "saved-density",
-          stored: true,
-        });
-      }
+      Object.assign(preferences.find((p) => p.type === "DENSE")!, {
+        value: "좁게",
+        revision: "saved-density",
+        stored: true,
+      });
       open(`/${id}`);
       await screen.findByTestId(
         isDeveloper ? "developers-screen" : "candidates-screen",
@@ -2382,34 +2380,21 @@ describe("공식 진입점 합성", () => {
         },
         null,
       );
-      if (isDeveloper) {
-        expect(screen.queryByRole("button", { name: "좁게 보기" })).toBeNull();
-        const table = within(screen.getByTestId("developers-screen")).getByRole("table");
-        expect(table).toHaveClass("sicost-dense");
-        await userEvent.click(screen.getByRole("button", { name: "임시 관리자" }));
-        await userEvent.click(screen.getByRole("button", { name: "화면 설정" }));
-        const density = within(
-          screen.getByRole("dialog", { name: "화면 설정" }),
-        ).getByLabelText("목록 밀도");
-        expect(density).toHaveValue("좁게");
-        await userEvent.selectOptions(density, "넓게");
-        await waitFor(() =>
-          expect(prefs.putPreference).toHaveBeenCalledWith(
-            "DENSE", "*", "넓게", "saved-density",
-          ),
-        );
-        await waitFor(() => expect(table).not.toHaveClass("sicost-dense"));
-        return;
-      }
-      await userEvent.click(screen.getByTestId("candidate-density"));
-      await waitFor(() =>
-        expect(prefs.putPreference).toHaveBeenCalledWith(
-          "DENSE",
-          "*",
-          "좁게",
-          null,
-        ),
-      );
+      const table = within(
+        screen.getByTestId(isDeveloper ? "developers-screen" : "candidates-screen"),
+      ).getByRole("table");
+      expect(table).toHaveClass("sicost-dense");
+      expect(screen.queryByRole("button", { name: /좁게 보기|넓게 보기/ })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "임시 관리자" }));
+      await userEvent.click(screen.getByRole("button", { name: "화면 설정" }));
+      const density = within(screen.getByRole("dialog", { name: "화면 설정" }))
+        .getByLabelText("목록 밀도");
+      expect(density).toHaveValue("좁게");
+      await userEvent.selectOptions(density, "넓게");
+      await waitFor(() => expect(prefs.putPreference).toHaveBeenCalledWith(
+        "DENSE", "*", "넓게", "saved-density",
+      ));
+      await waitFor(() => expect(table).not.toHaveClass("sicost-dense"));
     },
   );
 });

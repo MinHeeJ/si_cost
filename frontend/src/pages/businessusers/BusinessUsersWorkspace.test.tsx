@@ -85,16 +85,13 @@ it("사용자 열 설정은 공유 모달에서 필수열을 잠그고 서버 �
     ).not.toBeInTheDocument(),
   );
 });
-it("밀도 저장 실패는 기존 밀도를 보존하고 실패 안내를 표시한다", async () => {
-  vi.mocked(api.putPreference).mockRejectedValue(new Error("설정 저장 실패"));
-  render(
-    <PreferencesProvider api={api}>
-      <BusinessUsersWorkspace />
-    </PreferencesProvider>,
-  );
+it("저장된 목록 밀도를 적용하고 목록 안에서는 변경할 수 없다", async () => {
+  vi.mocked(api.getPreferences).mockResolvedValue({ items: [
+    { type: "DENSE", key: "*", value: "좁게", revision: "saved-density", stored: true },
+  ] });
+  render(<PreferencesProvider api={api}><BusinessUsersWorkspace /></PreferencesProvider>);
   await screen.findByText("조회된 사용자가 없습니다.");
-  await userEvent.click(screen.getByRole("button", { name: "좁게 보기" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("설정 저장 실패");
-  expect(screen.getByRole("table")).not.toHaveClass("sicost-dense");
-  expect(api.putPreference).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("button", { name: /좁게 보기|넓게 보기/ })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("table")).toHaveClass("sicost-dense"));
+  expect(api.putPreference).not.toHaveBeenCalled();
 });

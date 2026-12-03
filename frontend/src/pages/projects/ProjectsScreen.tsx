@@ -59,7 +59,7 @@ export type ProjectsScreenProps = {
   registration?: ProjectsRegistration;
   onDirtyChange?(dirty: boolean): void;
   onColumnsChange?(): void;
-  onDensityChange?(): void;
+
   onPageSizeChange?(size: 20 | 50 | 100): Promise<void> | void;
 };
 export function ProjectsScreen({
@@ -74,7 +74,7 @@ export function ProjectsScreen({
   registration,
   onDirtyChange,
   onColumnsChange,
-  onDensityChange,
+
   onPageSizeChange,
 }: ProjectsScreenProps) {
   const [mobile, setMobile] = useState(
@@ -599,16 +599,6 @@ export function ProjectsScreen({
                 >
                   <TableControlIcon name="columns" />
                   열 설정
-                </button>
-              )}
-              {onDensityChange && (
-                <button
-                  type="button"
-                  data-testid="project-density"
-                  onClick={onDensityChange}
-                >
-                  <TableControlIcon name="rows" />
-                  {dense ? "넓게 보기" : "좁게 보기"}
                 </button>
               )}
               {!mobile && (
