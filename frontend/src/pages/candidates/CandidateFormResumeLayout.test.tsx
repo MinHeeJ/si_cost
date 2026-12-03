@@ -92,9 +92,13 @@ it("discards a new resume-assisted draft on cancel, including an upload still pe
       );
       expect(screen.getByTestId("candidate-name")).toHaveValue("추출 이름");
     }
+    expect(screen.queryByRole("button", { name: "입력을 버리고 나가기" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "취소" }));
     if (!pending) {
       expect(onSaved).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "계속 작성" }));
+      expect(screen.getByTestId("candidate-name")).toHaveValue("추출 이름");
+      fireEvent.click(screen.getByRole("button", { name: "취소" }));
       fireEvent.click(screen.getByRole("button", { name: "나가기" }));
     }
     expect(onSaved).toHaveBeenCalledWith("", "", false);

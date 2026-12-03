@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { recommendationEntryUrl } from "../workforcerecommendationsops/recommendationBrowseApi";
 import {
-  errorOutsideFields,
+  fieldErrorFeedback,
   useFieldErrorFocus,
 } from "../../shared/FieldErrors";
 import { sanitizeNumber } from "../../shared/NumericInput";
 import { Dialog } from "../../shared/Dialog";
+import { ErrorBanner } from "../../shared/Feedback";
 import { ApiError } from "../../shared/api";
 import { useCommitRefresh } from "../../shared/useCommitRefresh";
 import {
@@ -405,6 +406,12 @@ export function AssignmentCreateForm({
       )}
     </label>
   );
+  const formError = error instanceof ApiError
+    ? fieldErrorFeedback(error, (key) =>
+        createFieldsWithMessage.has(key) &&
+        (key !== "billingUnitPrice" || Boolean(paid && canRate)),
+      )
+    : undefined;
   return (
     <>
       <Dialog
@@ -426,11 +433,9 @@ export function AssignmentCreateForm({
             후 직접 수정하지 않습니다.
           </p>
           <div className="assignment-create-wide">
-            <AssignmentError
-              error={errorOutsideFields(error, (key) =>
-                createFieldsWithMessage.has(key),
-              )}
-            />
+            {error instanceof ApiError
+              ? formError && <ErrorBanner {...formError} />
+              : <AssignmentError error={error} />}
           </div>
           {message && (
             <p role="status" className="assignment-create-wide">

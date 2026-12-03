@@ -326,9 +326,8 @@ it("등록은 빈 파트장으로 시작하고 유효 입력만 한 번 전송�
   await waitFor(() =>
     expect(screen.getByLabelText(/이익 배분율/)).toHaveValue("40"),
   );
-  expect(
-    screen.getByRole("button", { name: "파트장: 선택해 주세요" }),
-  ).toBeInTheDocument();
+  const leaderSelect = screen.getByRole("combobox", { name: "파트장" });
+  expect(leaderSelect).toHaveValue("");
   fireEvent.change(screen.getByTestId("sales-part-name-input"), {
     target: { value: "신규파트" },
   });
@@ -337,13 +336,7 @@ it("등록은 빈 파트장으로 시작하고 유효 입력만 한 번 전송�
     await screen.findByText("파트장을 선택해 주세요."),
   ).toBeInTheDocument();
   expect(api.createSalesPart).not.toHaveBeenCalled();
-  await userEvent.click(
-    screen.getByRole("button", { name: "파트장: 선택해 주세요" }),
-  );
-  await userEvent.selectOptions(
-    await screen.findByLabelText("파트장"),
-    "leader",
-  );
+  await userEvent.selectOptions(leaderSelect, "leader");
   fireEvent.change(screen.getByLabelText(/공통관리비 \(자사/), {
     target: { value: "999,999,999,999,999원" },
   });

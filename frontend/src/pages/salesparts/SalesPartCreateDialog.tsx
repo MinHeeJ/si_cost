@@ -123,6 +123,7 @@ export function SalesPartCreateDialog({
       <Dialog
         open
         title="영업 파트 추가"
+        noValidate
         className="sales-part-create-modal"
         pending={pending}
         confirmLabel="등록"

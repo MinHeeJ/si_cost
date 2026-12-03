@@ -162,3 +162,26 @@ it("refresh replaces the displayed permission settings without writing", async (
   expect(screen.queryByText("latest-revision")).not.toBeInTheDocument();
   expect(api.getCurrentUserPermissionSettings).toHaveBeenCalledTimes(2);
 });
+
+it("embedded refresh sits in the provided footer and moves to the error banner on failure", async () => {
+  const footer = document.createElement("footer");
+  document.body.append(footer);
+  try {
+    vi.mocked(api.getCurrentUserPermissionSettings).mockRejectedValueOnce(
+      new Error("저장 권한을 조회하지 못했습니다."),
+    );
+    const { rerender, unmount } = render(<PermissionSettingsPanel embedded />);
+    rerender(<PermissionSettingsPanel embedded refreshTarget={footer} />);
+    const banner = await screen.findByRole("alert");
+    expect(within(footer).queryByRole("button")).not.toBeInTheDocument();
+    fireEvent.click(within(banner).getByRole("button", { name: "다시 조회" }));
+    expect(await screen.findByText("db-administrator")).toBeInTheDocument();
+    expect(within(footer).getByRole("button", { name: "다시 조회" })).toBeEnabled();
+    expect(within(screen.getByTestId("permission-settings-panel")).queryByRole("button", {
+      name: "다시 조회",
+    })).not.toBeInTheDocument();
+    unmount();
+  } finally {
+    footer.remove();
+  }
+});

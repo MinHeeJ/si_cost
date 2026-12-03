@@ -41,6 +41,7 @@ export function PermissionsScreen({
 }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyActionTarget, setHistoryActionTarget] = useState<HTMLDivElement | null>(null);
+  const [refreshTarget, setRefreshTarget] = useState<HTMLSpanElement | null>(null);
   const closeSettings = () => setSettingsOpen(false);
   return (
     <SharedScreenFrame
@@ -72,8 +73,15 @@ export function PermissionsScreen({
         confirmLabel="닫기"
         onConfirm={closeSettings}
         onCancel={closeSettings}
+        footerStart={
+          <span ref={setRefreshTarget} className="permission-settings-refresh-slot" />
+        }
       >
-        <PermissionSettingsPanel key={settingsVersion} embedded />
+        <PermissionSettingsPanel
+          key={settingsVersion}
+          embedded
+          refreshTarget={refreshTarget}
+        />
       </Dialog>
     </SharedScreenFrame>
   );

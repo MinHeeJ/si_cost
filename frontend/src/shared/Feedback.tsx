@@ -89,6 +89,7 @@ export function ErrorBanner({
   onRetry,
   pending = false,
   retryTestId,
+  retryLabel = "다시 조회",
   onDismiss,
   focusOnShow = false,
 }: {
@@ -98,6 +99,7 @@ export function ErrorBanner({
   onRetry?: () => void;
   pending?: boolean;
   retryTestId?: string;
+  retryLabel?: string;
   onDismiss?: () => void;
   focusOnShow?: boolean;
 }) {
@@ -109,7 +111,7 @@ export function ErrorBanner({
       title={heading}
       action={onRetry && (
         <button type="button" data-testid={retryTestId} disabled={pending} onClick={onRetry}>
-          다시 조회
+          {retryLabel}
         </button>
       )}
       onDismiss={onDismiss}

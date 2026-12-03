@@ -154,9 +154,10 @@ it("stale offers read-only latest refresh and keeps error field messages", async
   const refresh = vi.fn().mockResolvedValue(undefined);
   const dialog = await open(refresh);
   await userEvent.click(within(dialog).getByRole("button", { name: "중지" }));
-  expect(
-    await within(dialog).findByText("role: 최신값 필요"),
-  ).toBeInTheDocument();
+  const failure = await within(dialog).findByRole("alert");
+  expect(failure).toHaveTextContent("다른 사용자가 변경했습니다. · 최신값 필요");
+  expect(failure.textContent?.match(/다른 사용자가 변경했습니다\./g)).toHaveLength(1);
+  expect(within(failure).getByRole("button", { name: "최신값 다시 조회" })).toBeVisible();
   await userEvent.click(
     within(dialog).getByRole("button", { name: "최신값 다시 조회" }),
   );

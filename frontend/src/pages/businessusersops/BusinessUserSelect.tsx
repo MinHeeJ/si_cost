@@ -4,7 +4,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { CodeSelect } from "../../shared/CodeSelect";
 import { ApiError } from "../../shared/api";
 import { ErrorBanner } from "../../shared/Feedback";
-import { Icon } from "../../shared/Icon";
 import {
   businessUsersCommittedEvent,
   getBusinessUserOptions,
@@ -59,7 +58,7 @@ export function BusinessUserSelect({
     };
   }, []);
   useEffect(() => {
-    if (!open || disabled) return;
+    if ((!open && !withFieldLabel) || disabled) return;
     const controller = new AbortController();
     setLoading(true);
     setError(undefined);
@@ -75,7 +74,7 @@ export function BusinessUserSelect({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [open, purpose, version, refreshKey, disabled]);
+  }, [open, purpose, version, refreshKey, disabled, withFieldLabel]);
   const current = items.find((item) => item.userId === value);
   const display = current?.label ?? selectedLabel ?? value;
   function register() {
@@ -90,34 +89,60 @@ export function BusinessUserSelect({
         },
       });
   }
+  const options = [
+    ...(!current && value
+      ? [{ code: value, name: display, disabled: true }]
+      : []),
+    ...items.map((item) => ({ code: item.userId, name: item.label })),
+  ];
+  const fieldTestId = `${purpose.toLowerCase().replace("_", "-")}-user-field`;
+  if (withFieldLabel) {
+    return (
+      <section className="business-user-select" data-testid={fieldTestId}>
+        <CodeSelect
+          label={label}
+          value={value}
+          required={required}
+          disabled={disabled || loading || Boolean(error)}
+          error={fieldError}
+          options={options}
+          onChange={onChange}
+        />
+        {!disabled && loading && <ScreenLoading inline message="불러오는 중입니다." />}
+        {!disabled && error != null && (
+          <ErrorBanner
+            message={error instanceof Error ? error.message : "사용자를 불러오지 못했습니다."}
+            requestId={error instanceof ApiError ? error.body.requestId : undefined}
+            onRetry={() => setVersion((old) => old + 1)}
+          />
+        )}
+        {!disabled && !loading && !error && items.length === 0 && (
+          <button
+            data-testid={`${purpose.toLowerCase().replace("_", "-")}-user-register`}
+            type="button"
+            onClick={register}
+          >
+            사용자 등록
+          </button>
+        )}
+      </section>
+    );
+  }
   return (
     <section
-      className={`business-user-select${withFieldLabel ? " sicost-field business-user-select-labeled" : ""}`}
-      data-testid={`${purpose.toLowerCase().replace("_", "-")}-user-field`}
+      className="business-user-select"
+      data-testid={fieldTestId}
     >
-      {withFieldLabel && (
-        <label htmlFor={buttonId}>
-          {label}
-          {required && <span aria-hidden="true"> *</span>}
-        </label>
-      )}
       <button
         id={buttonId}
         data-testid={`${purpose.toLowerCase().replace("_", "-")}-user-open`}
         type="button"
         aria-expanded={open && !disabled}
         aria-controls={panelId}
-        aria-label={
-          withFieldLabel ? `${label}: ${display || "선택해 주세요"}` : undefined
-        }
         disabled={disabled}
         onClick={() => setOpen((previous) => !previous)}
       >
-        {!withFieldLabel && `${label}: `}
-        {display || "선택해 주세요"}
-        {withFieldLabel && (
-          <Icon name={open ? "caretUp" : "caretDown"} size={14} />
-        )}
+        {label}: {display || "선택해 주세요"}
       </button>
       {fieldError && (
         <p role="alert" className="sicost-field-error">
@@ -156,15 +181,7 @@ export function BusinessUserSelect({
               label={label}
               value={value}
               required={required}
-              options={[
-                ...(!current && value
-                  ? [{ code: value, name: display, disabled: true }]
-                  : []),
-                ...items.map((item) => ({
-                  code: item.userId,
-                  name: item.label,
-                })),
-              ]}
+              options={options}
               onChange={(id) => {
                 if (id === "" || items.some((item) => item.userId === id))
                   onChange(id);

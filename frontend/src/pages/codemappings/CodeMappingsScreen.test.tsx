@@ -168,6 +168,7 @@ describe("엑셀 표기 대응", () => {
       ),
     );
     expect(within(dialog).getByLabelText(/엑셀 표기/)).toHaveValue(" 새 표기 ");
+    expect(within(dialog).getAllByText("이미 등록된 표기입니다.")).toHaveLength(1);
     expect(api.createCodeMapping).toHaveBeenCalledTimes(1);
     expect(api.getCodeMappings).toHaveBeenCalledTimes(1);
   });

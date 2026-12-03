@@ -405,6 +405,18 @@ button:disabled {
   padding: 4px 24px 16px;
   color: var(--text-sub);
 }
+.sicost-dialog-reason-fields {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.sicost-dialog-reason-fields > p {
+  margin: 0;
+}
+.sicost-dialog-reason-fields textarea {
+  padding: 8px 12px;
+  resize: vertical;
+}
 .sicost-dialog footer {
   display: flex;
   justify-content: flex-end;

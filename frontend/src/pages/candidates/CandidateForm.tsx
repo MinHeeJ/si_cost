@@ -265,6 +265,7 @@ export function CandidateForm({
       <Dialog
         open={open}
         wide
+        className="candidate-form-dialog"
         title={candidate ? "외부 인력 후보 수정" : "외부 인력 후보 등록"}
         pending={pending}
         onConfirm={save}
@@ -281,18 +282,18 @@ export function CandidateForm({
         }}
         confirmLabel={candidate ? "저장" : "등록"}
         confirmDisabled={!canSave || Boolean(lookupError) || resume.pending}
-        footerStart={
-          !candidate ? (
-            <ResumeUploadButton state={resume} disabled={pending} />
-          ) : undefined
-        }
       >
         <div
           className="candidate-form"
           data-testid="candidate-form"
           data-screen-id="SCR-UI-33"
         >
-          {!candidate && <ResumeExtractionFeedback state={resume} />}
+          {!candidate && (
+            <div className="candidate-form-wide candidate-resume-tools">
+              <ResumeUploadButton state={resume} disabled={pending} />
+              <ResumeExtractionFeedback state={resume} />
+            </div>
+          )}
           {lookupError != null && (
             <ErrorBanner
               message="선택 항목과 서버 날짜를 불러오지 못했습니다."
@@ -308,18 +309,18 @@ export function CandidateForm({
             error={fields.sourceCode}
             disabled={pending}
           />
-          <CodeSelect
-            label="구분 *"
-            onSelectionConfirmed={() => resume.touch("employeeType")}
-            value={form.employeeType}
-            options={(codes.EMP_TYPE ?? []).filter((c) =>
-              ["FL", "OS"].includes(c.code),
-            )}
-            onChange={(v) => change("employeeType", v)}
-            disabled={pending}
-          />
-          {form.employeeType === "OS" && (
-            <div className="sicost-field">
+          <div className="candidate-form-wide candidate-employment">
+            <CodeSelect
+              label="구분 *"
+              onSelectionConfirmed={() => resume.touch("employeeType")}
+              value={form.employeeType}
+              options={(codes.EMP_TYPE ?? []).filter((c) =>
+                ["FL", "OS"].includes(c.code),
+              )}
+              onChange={(v) => change("employeeType", v)}
+              disabled={pending}
+            />
+            {form.employeeType === "OS" && (
               <ClientSelect
                 purpose="VENDOR"
                 label="소속 업체"
@@ -327,11 +328,11 @@ export function CandidateForm({
                 value={form.companyId ?? ""}
                 selectedLabel={candidate?.companyName ?? undefined}
                 disabled={pending}
+                error={fields.companyId}
                 onChange={(v) => change("companyId", v || null)}
               />
-              {fields.companyId && <p role="alert">{fields.companyId}</p>}
-            </div>
-          )}
+            )}
+          </div>
           {text("phone", "전화번호")}
           {text("email", "이메일")}
           <div className="candidate-form-wide">
@@ -395,7 +396,7 @@ export function CandidateForm({
             />
           )}
           {text("availableDate", "투입 가능일 *")}
-          <div className="candidate-collaboration">
+          <div className="candidate-form-wide candidate-collaboration">
             <CodeSelect
               label="우리 회사 협업 이력"
               value={form.workedWithCompany ? "yes" : "no"}
@@ -406,10 +407,19 @@ export function CandidateForm({
               }}
               disabled={pending}
             />
-            <button type="button" aria-haspopup="dialog"
-              disabled={!form.workedWithCompany || pending} onClick={() => setProjectPickerOpen(true)}
-            >프로젝트 검색</button>
-            {selectedProjects.length > 0 && <small>선택된 프로젝트 {selectedProjects.length}건</small>}
+            <div className="candidate-collaboration-actions">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                disabled={!form.workedWithCompany || pending}
+                onClick={() => setProjectPickerOpen(true)}
+              >
+                프로젝트 검색
+              </button>
+              {selectedProjects.length > 0 && (
+                <small>선택된 프로젝트 {selectedProjects.length}건</small>
+              )}
+            </div>
             {fields.projectIds && <small className="sicost-field-error" role="alert">{fields.projectIds}</small>}
           </div>
           <div className="candidate-form-wide">
@@ -445,16 +455,6 @@ export function CandidateForm({
                 }
               />
             </div>
-          )}
-          {changed.current && (
-            <button
-              type="button"
-              data-testid="candidate-discard"
-              disabled={pending}
-              onClick={() => setLeaving(true)}
-            >
-              입력을 버리고 나가기
-            </button>
           )}
         </div>
       </Dialog>

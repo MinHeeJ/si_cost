@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ApiError } from "../../shared/api";
 import { CodeSelect } from "../../shared/CodeSelect";
 import { Dialog } from "../../shared/Dialog";
+import { fieldErrorFeedback } from "../../shared/FieldErrors";
 import { ErrorBanner } from "../../shared/Feedback";
 import { Text } from "../../shared/Text";
 import {
@@ -29,7 +30,7 @@ export function MappingCreateDialog({
   const [codes, setCodes] = useState<MappingCode[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saveError, setSaveError] = useState<ApiError | null>(null);
+  const [saveError, setSaveError] = useState<ReturnType<typeof fieldErrorFeedback>>();
   const [fields, setFields] = useState<Record<string, string>>({});
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -56,7 +57,7 @@ export function MappingCreateDialog({
     };
   }, [groupId, attempt]);
   const submit = async () => {
-    setSaveError(null);
+    setSaveError(undefined);
     const next: Record<string, string> = {};
     if (!sourceText.trim() || [...sourceText.trim()].length > 100)
       next.sourceText = "엑셀 표기는 1~100자로 입력해 주세요.";
@@ -68,11 +69,11 @@ export function MappingCreateDialog({
     try {
       await onConfirm({ sourceText: sourceText.trim(), groupId, code });
     } catch (e) {
-      if (e instanceof ApiError) {
-        setFields(e.fieldMessages);
-        setSaveError(e);
-      }
-      throw e;
+      if (!(e instanceof ApiError)) throw e;
+      setFields(e.fieldMessages);
+      setSaveError(fieldErrorFeedback(e, (field) =>
+        ["sourceText", "groupId", "code"].includes(field),
+      ));
     }
   };
   return (
@@ -124,12 +125,7 @@ export function MappingCreateDialog({
             onRetry={() => setAttempt((v) => v + 1)}
           />
         )}
-        {saveError && (
-          <ErrorBanner
-            message={saveError.message}
-            requestId={saveError.body.requestId}
-          />
-        )}
+        {saveError && <ErrorBanner {...saveError} />}
         <p>
           필수 항목을 입력해 주세요. 같은 표기와 그룹은 중복 등록할 수 없습니다.
         </p>

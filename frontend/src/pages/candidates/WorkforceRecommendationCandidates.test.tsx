@@ -226,7 +226,7 @@ it("exclusion removes only that card and never renumbers remaining rows", async 
   );
   await userEvent.click(screen.getByTestId("recommendation-exclude-3"));
   await screen.findByRole("option", { name: "일정" });
-  await userEvent.selectOptions(screen.getByLabelText("제외 사유*"), "SCHD");
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "제외 사유" }), "SCHD");
   await userEvent.click(
     within(screen.getByRole("dialog")).getByRole("button", { name: "제외" }),
   );
@@ -257,17 +257,17 @@ it("field validation remains beside reason and keeps modal input", async () => {
   render(<WorkforceRecommendationCandidates {...props} />);
   await userEvent.click(screen.getByRole("button", { name: "제외" }));
   await screen.findByRole("option", { name: "일정" });
-  await userEvent.selectOptions(screen.getByLabelText("제외 사유*"), "SCHD");
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "제외 사유" }), "SCHD");
   await userEvent.click(
     within(screen.getByRole("dialog")).getByRole("button", { name: "제외" }),
   );
   await waitFor(() =>
-    expect(screen.getByLabelText("제외 사유*")).toHaveAttribute(
+    expect(screen.getByRole("combobox", { name: "제외 사유" })).toHaveAttribute(
       "aria-invalid",
       "true",
     ),
   );
-  expect(screen.getByLabelText("제외 사유*")).toHaveValue("SCHD");
+  expect(screen.getByRole("combobox", { name: "제외 사유" })).toHaveValue("SCHD");
   expect(screen.getByRole("dialog")).toBeInTheDocument();
 });
 it("shows current server warnings before mutation confirmation and sends current seat", async () => {

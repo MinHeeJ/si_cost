@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { ApiError } from "./api";
-import { errorOutsideFields } from "./FieldErrors";
+import { errorOutsideFields, fieldErrorFeedback } from "./FieldErrors";
 
 function apiError(field?: string, violations: string[] = []) {
   return new ApiError(400, {
@@ -30,4 +30,11 @@ it.each([
 });
 it("오류가 없으면 그대로 없음", () => {
   expect(errorOutsideFields(undefined, shown)).toBeUndefined();
+});
+
+it("혼합 서버 오류는 보이는 칸의 문구를 띠에서 빼고 다른 오류와 문의 번호를 보존한다", () => {
+  expect(fieldErrorFeedback(apiError("projectId", ["year"]), shown)).toEqual({
+    message: "줄 문구",
+    requestId: "req-1",
+  });
 });

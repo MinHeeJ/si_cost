@@ -154,6 +154,7 @@ export function SalesPartStandardDialog({
         open
         wide
         title={confirm ? "영업 파트 기준 변경 확인" : "영업 파트 기준 변경"}
+        noValidate
         pending={pending}
         confirmDisabled={loading || !detail || !!saved}
         confirmLabel={confirm ? "확인 후 저장" : "변경 확인"}
@@ -202,6 +203,7 @@ export function SalesPartStandardDialog({
                   />
                   <BusinessUserSelect
                     purpose="PART_LEADER"
+                    withFieldLabel
                     value={leader}
                     selectedLabel={
                       detail.standards.find(

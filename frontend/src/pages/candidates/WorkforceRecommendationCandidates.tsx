@@ -7,8 +7,9 @@ import {
 } from "../../shared/format";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../shared/api";
+import { fieldErrorFeedback } from "../../shared/FieldErrors";
 import { Dialog } from "../../shared/Dialog";
-import { StatusBadge } from "../../shared/Feedback";
+import { ErrorBanner, StatusBadge } from "../../shared/Feedback";
 import { useCommitRefresh } from "../../shared/useCommitRefresh";
 import { getSharedCodes, type SharedCodeLookup } from "../shared/sharedApi";
 import { AssignmentCreateForm } from "../assignmentsops/AssignmentCreateForm";
@@ -108,6 +109,9 @@ export function WorkforceRecommendationCandidates(
   const [codesLoading, setCodesLoading] = useState(false);
   const [error, setError] = useState<unknown>();
   const [fieldError, setFieldError] = useState("");
+  const exclusionError = error instanceof ApiError
+    ? fieldErrorFeedback(error, (field) => field === "reasonCode" && Boolean(fieldError))
+    : undefined;
   const [notice, setNotice] = useState("");
   const [hidden, setHidden] = useState<number[]>([]);
   const [chosen, setChosen] = useState<
@@ -665,17 +669,22 @@ export function WorkforceRecommendationCandidates(
         >
           <div
             data-screen-id="SCR-UI-30-M1"
+            className="sicost-dialog-reason-fields"
             data-testid="recommendation-exclusion-modal"
           >
             <p>
               {target.name} · {name("JOB", excluding.jobCode)}
             </p>
-            <label>
-              제외 사유*
+            <div className="sicost-field">
+              <label htmlFor="recommendation-exclusion-reason">
+                제외 사유 <span aria-hidden="true">*</span>
+              </label>
               <select
+                id="recommendation-exclusion-reason"
                 data-testid="recommendation-exclusion-reason"
                 value={reason}
                 aria-invalid={!!fieldError}
+                aria-describedby={fieldError ? "recommendation-exclusion-reason-error" : undefined}
                 onChange={(e) => {
                   setReason(e.target.value);
                   setFieldError("");
@@ -692,10 +701,16 @@ export function WorkforceRecommendationCandidates(
                   </option>
                 ))}
               </select>
-            </label>
-            {codesLoading && <ScreenLoading message="사유를 불러오는 중입니다." />}
-            {fieldError && <p role="alert">{fieldError}</p>}
-            <AssignmentError error={error} />
+              {fieldError && (
+                <span id="recommendation-exclusion-reason-error" role="alert" className="sicost-field-error">
+                  {fieldError}
+                </span>
+              )}
+            </div>
+            {codesLoading && <ScreenLoading inline message="사유를 불러오는 중입니다." />}
+            {error instanceof ApiError
+              ? exclusionError && <ErrorBanner {...exclusionError} />
+              : <AssignmentError error={error} />}
             <p>같은 대상·적용 직무에서 다시 추천해도 제외됩니다.</p>
           </div>
         </Dialog>
