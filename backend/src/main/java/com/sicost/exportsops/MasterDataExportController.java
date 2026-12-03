@@ -47,6 +47,7 @@ public class MasterDataExportController {
                 default -> throw new com.sicost.common.api.ApiException(400,"INVALID_FIELD","다운로드 대상을 확인해 주세요.","view",null);
             };
             permissions.require(screen,"DNLD");
+            if(PayrollExportService.handles(body))permissions.requireSensitive();
 
             request.setAttribute(com.sicost.permission.PermissionOperationRegistry.OPERATION,new com.sicost.permission.PermissionOperationRegistry.Operation("POST","/api/exports/master-data",screen,"DNLD","MasterDataExportController.createMasterDataExport"));
         }
