@@ -453,6 +453,7 @@ function BillsContent({
     {
       // 2026-11-27 회의 2번: 미리 등록한 청구의 세금계산서 발행 여부를 목록에서 바로 본다.
       id: "taxInvoice",
+      sourceFields: ["taxInvoiceNo", "cancelled", "billingDate"],
       label: "세금계산서",
       render: (b) =>
         b.cancelled ? (

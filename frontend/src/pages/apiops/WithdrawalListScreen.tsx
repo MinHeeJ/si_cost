@@ -209,6 +209,7 @@ export function WithdrawalContent({ year }: { year: number }) {
   const columns: Column<api.WithdrawalRow>[] = [
     {
       id: "name",
+      sourceFields: ["assignmentId", "developer"],
       label: "이름",
       sortable: true,
       render: (row) => (
@@ -246,6 +247,7 @@ export function WithdrawalContent({ year }: { year: number }) {
     },
     {
       id: "job",
+      sourceFields: ["jobCode"],
       label: "직무",
       align: "center",
       sortable: true,
@@ -254,6 +256,7 @@ export function WithdrawalContent({ year }: { year: number }) {
     },
     {
       id: "date",
+      sourceFields: ["withdrawalDate"],
       label: "철수일",
       align: "center",
       sortable: true,
@@ -261,6 +264,7 @@ export function WithdrawalContent({ year }: { year: number }) {
     },
     {
       id: "days",
+      sourceFields: ["remainingDays"],
       label: "남은 일수",
       align: "center",
       sortable: true,
@@ -282,6 +286,7 @@ export function WithdrawalContent({ year }: { year: number }) {
     },
     {
       id: "history",
+      sourceFields: ["extensionCount", "earlyWithdrawal"],
       label: "연장·조기 철수",
       align: "center",
       sortable: true,
@@ -296,6 +301,12 @@ export function WithdrawalContent({ year }: { year: number }) {
     },
     {
       id: "extension",
+      sourceFields: [
+        "assignmentId",
+        "developer",
+        "extensionPossibility",
+        "extensionEditable",
+      ],
       label: "연장 가능성",
       align: "center",
       sortable: true,
@@ -328,6 +339,7 @@ export function WithdrawalContent({ year }: { year: number }) {
     },
     {
       id: "next",
+      sourceFields: ["assignmentId", "remainingDays", "nextAssignments"],
       label: "다음 배정",
       sortable: true,
       render: (row) => (

@@ -390,7 +390,7 @@ function DeveloperAssignments({ id }: { id: string }) {
       onPageChange={setPage}
       columns={[
         { id: "project", label: "프로젝트", render: (r) => r.projectName },
-        { id: "job", label: "직무", render: (r) => r.jobName },
+        { id: "jobName", label: "직무", render: (r) => r.jobName },
         { id: "start", label: "시작일", render: (r) => r.startDate },
         { id: "end", label: "종료일", render: (r) => r.endDate },
         { id: "mm", label: "계약 MM", render: (r) => r.contractMm },

@@ -128,10 +128,11 @@ export function DeveloperStatesPanel({
         row.state === "LEAVE" ? (row.endDate ?? "복직일 미정") : "—",
     },
     { id: "reason", label: "사유", render: (row) => row.reason ?? "—" },
-    { id: "actor", label: "등록자", render: (row) => row.actorName },
+    { id: "actorName", label: "등록자", render: (row) => row.actorName },
     {
       id: "actions",
       label: "허용 작업",
+      sourceFields: ["allowedActions"],
       render: (row) => (
         <div className="developer-state-actions">
           {row.allowedActions.includes("EDIT_END") && (
