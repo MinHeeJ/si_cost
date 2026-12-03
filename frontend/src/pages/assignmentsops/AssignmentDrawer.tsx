@@ -12,6 +12,7 @@ import {
 } from "./AssignmentDialogs";
 import * as api from "./assignmentActionsApi";
 import { useCodeNames } from "../../shared/codeNames";
+import "./assignments.css";
 /** 단가가 비는 이유를 말로 보여 준다(요구서 4절): 무상지원·턴키 배분표·내부 매출 없음. 그 밖의 빈 값은 null. */
 export function unitPriceNote(
   inputType: string,
@@ -270,7 +271,10 @@ export function AssignmentDrawer({
           />
         </section>
       ) : (
-        <section data-testid="assignment-history-panel">
+        <section
+          className="sicost-review-table assignment-history-panel"
+          data-testid="assignment-history-panel"
+        >
           <label className="assignment-control assignment-history-filter">
             종류
             <select
@@ -339,15 +343,23 @@ export function AssignmentDrawer({
               },
               {
                 id: "reason",
-                label: "사유/메모",
-                render: (h) =>
-                  `${name("ASGN_CHG_RSN", h.reasonCode)} / ${h.memo ?? "–"}`,
+                label: "사유 / 메모",
+                render: (h) => (
+                  <>
+                    <span className="sicost-cell-line">{name("ASGN_CHG_RSN", h.reasonCode)}</span>
+                    {h.memo && <span className="sicost-cell-line">{h.memo}</span>}
+                  </>
+                ),
               },
               {
                 id: "actor",
-                label: "입력자/시각",
-                render: (h) =>
-                  `${h.actor} / ${formatShortDateTime(h.registeredAt)}`,
+                label: "입력자 / 시각",
+                render: (h) => (
+                  <>
+                    <span className="sicost-cell-line">{h.actor}</span>
+                    <span className="sicost-cell-line">{formatShortDateTime(h.registeredAt)}</span>
+                  </>
+                ),
               },
               {
                 id: "badge",

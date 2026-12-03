@@ -63,6 +63,7 @@ export function SalesOpportunityDetail({
   );
   return (
     <DetailDrawer
+      wide={tab === "quote"}
       title={detail?.name ?? "영업 기회 상세"}
       subtitle={
         detail && (

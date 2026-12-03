@@ -206,16 +206,19 @@ function BusinessPlanImportSession({
 }
 function TargetChanges({ changes }: { changes: api.ImportChange[] }) {
   return (
-    <div className="business-plan-import-scroll">
+    <div
+      className="business-plan-import-scroll sicost-review-table"
+      role="region"
+      aria-label="월별 목표 변경 비교"
+      tabIndex={0}
+    >
       <table className="sicost-table">
         <thead>
           <tr>
             <th>연월</th>
             <th>마감</th>
-            <th>기존 매출 목표</th>
-            <th>신규 매출 목표</th>
-            <th>기존 영업이익 목표</th>
-            <th>신규 영업이익 목표</th>
+            <th scope="col">매출 목표</th>
+            <th scope="col">영업이익 목표</th>
             <th>변경</th>
           </tr>
         </thead>
@@ -227,13 +230,25 @@ function TargetChanges({ changes }: { changes: api.ImportChange[] }) {
             >
               <td>{change.month}</td>
               <td>{change.closed ? "마감" : "미마감"}</td>
-              <td>{formatAmount(change.before?.salesTargetAmt, "원")}</td>
-              <td>{formatAmount(change.after.salesTargetAmt, "원")}</td>
               <td>
-                {formatAmount(change.before?.operatingProfitTargetAmt, "원")}
+                <span className="business-plan-target-value">
+                  <small>기존</small>
+                  <span>{formatAmount(change.before?.salesTargetAmt, "원")}</span>
+                </span>
+                <span className="business-plan-target-value">
+                  <small>신규</small>
+                  <span>{formatAmount(change.after.salesTargetAmt, "원")}</span>
+                </span>
               </td>
               <td>
-                {formatAmount(change.after.operatingProfitTargetAmt, "원")}
+                <span className="business-plan-target-value">
+                  <small>기존</small>
+                  <span>{formatAmount(change.before?.operatingProfitTargetAmt, "원")}</span>
+                </span>
+                <span className="business-plan-target-value">
+                  <small>신규</small>
+                  <span>{formatAmount(change.after.operatingProfitTargetAmt, "원")}</span>
+                </span>
               </td>
               <td>{change.changed ? "변경" : "동일"}</td>
             </tr>

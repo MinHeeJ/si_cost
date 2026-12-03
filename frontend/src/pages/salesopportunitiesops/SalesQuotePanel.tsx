@@ -93,7 +93,12 @@ export function SalesQuotePanel({
               {issue.reason}
             </p>
           ))}
-          <div className="sicost-table-viewport">
+          <div
+            className="sicost-table-viewport sicost-review-table sales-quote-table"
+            role="region"
+            aria-label="견적 이익 점검 표"
+            tabIndex={0}
+          >
             <table className="sicost-table">
               <thead>
                 <tr>
@@ -128,14 +133,18 @@ export function SalesQuotePanel({
                     <td>{money(r.revenue)}</td>
                     <td>{money(r.cost)}</td>
                     <td>
-                      {r.costBasisMonth ?? "–"} /{" "}
-                      {r.cohort === "JOB_GRADE"
-                        ? "주직무+등급"
-                        : r.cohort === "GRADE"
-                          ? "등급 전체"
-                          : "미확인"}{" "}
-                      / {r.cohortCount}명 / {r.fallbackUsed ? "보완" : "없음"}
-                      {r.unknownReason && ` · ${r.unknownReason}`}
+                      <span className="sicost-cell-line">{r.costBasisMonth ?? "–"}</span>
+                      <span className="sicost-cell-line">
+                        {r.cohort === "JOB_GRADE"
+                          ? "주직무+등급"
+                          : r.cohort === "GRADE"
+                            ? "등급 전체"
+                            : "미확인"} · {r.cohortCount}명
+                      </span>
+                      <span className="sicost-cell-line">
+                        {r.fallbackUsed ? "보완" : "없음"}
+                        {r.unknownReason && ` · ${r.unknownReason}`}
+                      </span>
                     </td>
                   </tr>
                 ))}

@@ -1016,6 +1016,9 @@ button.sicost-download-button::before {
   border-radius: 10px 0 0 10px;
   overflow: hidden;
 }
+.sicost-drawer.sicost-drawer-wide {
+  width: min(920px, 100%);
+}
 .sicost-drawer-header {
   padding: 20px 16px 16px 24px;
   background: var(--bg);

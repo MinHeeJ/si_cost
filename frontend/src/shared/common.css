@@ -169,6 +169,19 @@ button:disabled {
   text-align: left;
   white-space: nowrap;
 }
+.sicost-review-table {
+  max-width: 100%;
+  min-width: 0;
+}
+.sicost-review-table .sicost-table :is(th, td) {
+  padding: 6px 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.sicost-review-table .sicost-table :is(th, td) > .sicost-cell-line {
+  display: block;
+}
 .sicost-table th {
   font-weight: 600;
   background: var(--head-bg);

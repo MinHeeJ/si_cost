@@ -33,7 +33,6 @@ import {
 import { AssignmentCreateForm } from "./AssignmentCreateForm";
 import { AssignmentDrawer, kindName, unitPriceNote } from "./AssignmentDrawer";
 import * as api from "./assignmentActionsApi";
-import "./assignments.css";
 import { B5Actions } from "../b5/B5UploadDialog";
 import { AssignmentCandidatesPanel } from "../assignmentcandidatesops/AssignmentCandidatesPanel";
 

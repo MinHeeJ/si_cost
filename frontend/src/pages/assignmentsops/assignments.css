@@ -322,3 +322,24 @@ button.assignment-candidate-exclude:hover:not(:disabled) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.assignment-history-panel .sicost-table {
+  min-width: 520px;
+  table-layout: fixed;
+}
+.assignment-history-panel th[data-header-column="date"] {
+  width: 82px;
+}
+.assignment-history-panel th[data-header-column="actor"] {
+  width: 90px;
+}
+.assignment-history-panel th:is(
+  [data-header-column="type"],
+  [data-header-column="badge"],
+  [data-header-column="correct"]
+) {
+  width: 53px;
+}
+.assignment-history-panel th:is([data-header-column="before"], [data-header-column="after"]) {
+  width: 62px;
+}

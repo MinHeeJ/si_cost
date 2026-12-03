@@ -125,7 +125,12 @@ export function HistoricalProfitLossImportDialog({
             </p>
           ))}
           {checked && (
-            <div className="migration-changes">
+            <div
+              className="migration-changes sicost-review-table"
+              role="region"
+              aria-label="월별 전년 손익 업로드 결과"
+              tabIndex={0}
+            >
               <table className="sicost-table">
                 <thead>
                   <tr>
@@ -157,7 +162,7 @@ export function HistoricalProfitLossImportDialog({
                         "grossPrftAmt",
                         "netPrftAmt",
                       ].map((key) => (
-                        <td key={key}>
+                        <td key={key} className="migration-amount">
                           {formatAmount(change.after[key], "원")}
                         </td>
                       ))}
