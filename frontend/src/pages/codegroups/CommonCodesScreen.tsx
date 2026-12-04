@@ -720,7 +720,7 @@ export function CommonCodesScreen({
                   <p>
                     <strong>{group?.name}</strong>{" "}
                     <span>
-                      {group?.groupId}
+                      {group?.groupId === "BILL_HOL" ? "올해" : group?.groupId}
                       {data ? ` · ${data.total}개` : ""}
                     </span>
                   </p>

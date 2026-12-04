@@ -7,7 +7,7 @@ import static com.sicost.codegroups.CodeGroupDtos.*;
 
 @Mapper
 public interface CodeGroupMapper {
-    List<Group> groups();
+    List<Group> groups(@Param("billingYear") String billingYear);
     StoredGroup group(@Param("group") String group, @Param("lock") boolean lock);
     List<StoredCode> codes(@Param("group") String group, @Param("lock") boolean lock);
     void lockGroups();
