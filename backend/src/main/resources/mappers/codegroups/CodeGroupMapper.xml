@@ -4,7 +4,8 @@
   <select id="groups" resultType="com.sicost.codegroups.CodeGroupDtos$Group">
     SELECT g.code_grp_id AS "groupId", g.code_grp_nm AS name, g.sys_code_yn AS "sysCodeYn",
       g.val_code_yn AS "valCodeYn", g.use_yn AS "useYn", g.sort_ord AS "sortOrder",
-      (SELECT count(*) FROM tb_sy_code c WHERE c.code_grp_id=g.code_grp_id AND c.del_yn='N') AS "codeCount"
+      (SELECT count(*) FROM tb_sy_code c WHERE c.code_grp_id=g.code_grp_id AND c.del_yn='N'
+        AND (g.code_grp_id &lt;&gt; 'BILL_HOL' OR c.code BETWEEN (#{billingYear} || '0101') AND (#{billingYear} || '1231'))) AS "codeCount"
     FROM tb_sy_code_grp g ORDER BY g.sort_ord,g.code_grp_id
   </select>
   <select id="group" resultType="com.sicost.codegroups.CodeGroupDtos$StoredGroup">

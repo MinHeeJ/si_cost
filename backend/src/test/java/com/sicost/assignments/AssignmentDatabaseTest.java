@@ -95,7 +95,9 @@ class AssignmentDatabaseTest {
             INSERT INTO tb_sy_code(code_grp_id,code,code_nm,sort_ord,use_yn,del_yn,reg_user_id) VALUES
             ('BILL_HOL','20800708','수동 지정',1,'Y','N','admin'),
             ('BILL_HOL','20800723','수동 사용 중지',2,'N','N','admin'),
-            ('BILL_HOL','20800724','수동 삭제',3,'Y','Y','admin')
+            ('BILL_HOL','20800724','수동 삭제',3,'Y','Y','admin'),
+            ('BILL_HOL','20791225','지난해 공휴일',4,'Y','N','admin'),
+            ('BILL_HOL','20810101','내년 공휴일',5,'Y','N','admin')
             """);
         var feed = Map.of(LocalDate.of(2080, 7, 8), "다른 명칭", LocalDate.of(2080, 7, 22), "7월 공휴일",
             LocalDate.of(2080, 7, 23), "사용 중지된 날짜", LocalDate.of(2080, 7, 24), "삭제된 날짜",
@@ -109,7 +111,11 @@ class AssignmentDatabaseTest {
         assertThat(CompletableFuture.supplyAsync(sync).get(20, TimeUnit.SECONDS)).isZero();
 
         assertThat(sql.queryForList("SELECT code_nm FROM tb_sy_code WHERE code_grp_id='BILL_HOL' ORDER BY code", String.class))
-            .containsExactly("수동 지정", "7월 공휴일", "수동 사용 중지", "수동 삭제", "8월 공휴일", "9월 공휴일");
+            .containsExactly("지난해 공휴일", "수동 지정", "7월 공휴일", "수동 사용 중지", "수동 삭제", "8월 공휴일", "9월 공휴일", "내년 공휴일");
+        assertThat(service.groups().items().stream().filter(group -> group.groupId().equals("BILL_HOL")))
+            .singleElement().satisfies(group -> assertThat(group.codeCount()).isEqualTo(5));
+        assertThat(service.page("BILL_HOL", 1, 20).items()).extracting(code -> code.name())
+            .containsExactly("수동 지정", "수동 사용 중지", "7월 공휴일", "8월 공휴일", "9월 공휴일");
         assertThat(sql.queryForObject("SELECT input_day_cnt FROM tb_pj_asgn_mon WHERE asgn_id=? AND input_ym='208007'", Integer.class, id))
             .isEqualTo(julyDays - 1);
         assertThat(sql.queryForMap("SELECT * FROM tb_pj_asgn_mon WHERE asgn_id=? AND input_ym='208008'", id)).isEqualTo(august);

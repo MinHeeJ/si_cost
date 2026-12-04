@@ -63,7 +63,7 @@ class CodeGroupWriteContractTest {
         verify(history).insert(argThat(e->e.tableName().equals("TB_SY_CODE_GRP") && e.type().equals("NEW")
             && e.before()==null && e.userId().equals("admin")));
         verify(invalidation).afterCommit("code-groups");
-        when(mapper.groups()).thenReturn(List.of(new Group("NEW_GROUP","신규 그룹","N","N","Y",1,0)));
+        when(mapper.groups("2026")).thenReturn(List.of(new Group("NEW_GROUP","신규 그룹","N","N","Y",1,0)));
         mvc.perform(get("/api/code-groups")).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.items[0].groupId").value("NEW_GROUP"))
             .andExpect(jsonPath("$.data.items[0].codeCount").value(0));

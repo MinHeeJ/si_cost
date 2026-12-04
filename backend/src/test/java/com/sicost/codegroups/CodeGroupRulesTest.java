@@ -6,6 +6,8 @@ import com.sicost.common.concurrent.*;
 import com.sicost.common.context.CurrentUserProvider;
 import com.sicost.common.history.ChangeHistoryWriter;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +33,8 @@ class CodeGroupRulesTest {
     @Autowired ObjectMapper json;
     @Autowired RevisionService revisions;
     @MockBean CodeGroupMapper mapper;
+    @MockBean Clock clock;
+    @MockBean com.sicost.common.assignments.AssignmentMonthlyService assignmentMonths;
     @MockBean CurrentUserProvider users;
     @MockBean ChangeHistoryWriter history;
     @MockBean CommitInvalidation invalidation;
@@ -60,6 +64,23 @@ class CodeGroupRulesTest {
         return mvc.perform(put("/api/code-groups/"+group.groupId()+"/codes").contentType("application/json").content(body));
     }
     void unchanged() {verify(mapper,never()).updateCode(any());verify(mapper,never()).insertCode(any());verifyNoInteractions(history,invalidation);}
+
+    @Test void holidayReadAndSaveResponsesOnlyShowTheCurrentKoreanYear() throws Exception {
+        when(clock.instant()).thenReturn(Instant.parse("2026-12-31T15:00:00Z"));
+        configure("BILL_HOL", "N", "N", List.of(
+            code("BILL_HOL", "20261225", "지난해", 1, "Y", "N", null, null, null, null),
+            code("BILL_HOL", "20270101", "올해", 2, "Y", "N", null, null, null, null),
+            code("BILL_HOL", "20280101", "내년", 3, "Y", "N", null, null, null, null)));
+        mvc.perform(get("/api/code-groups/BILL_HOL/codes")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.total").value(1))
+            .andExpect(jsonPath("$.data.items[0].code").value("20270101"))
+            .andExpect(jsonPath("$.data.groupRevision").value(token()));
+        putChanges("[{\"code\":\"20270101\",\"isNew\":false,\"name\":\"신정\"}]")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.items.length()").value(1))
+            .andExpect(jsonPath("$.data.items[0].name").value("신정"));
+        assertThat(rows).extracting(StoredCode::code).containsExactlyInAnyOrder("20261225", "20270101", "20280101");
+    }
 
     @Test void listIncludesStoppedNotDeletedAndCountIsWholeGroup() throws Exception {
         configure("EDUCATION","N","N",List.of(rows.get(0),code("EDUCATION","B","중지",2,"N","N",null,null,null,null),code("EDUCATION","C","삭제",3,"Y","Y",null,null,null,null)));

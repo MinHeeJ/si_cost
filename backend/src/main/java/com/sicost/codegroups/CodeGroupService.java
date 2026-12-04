@@ -1,15 +1,17 @@
 package com.sicost.codegroups;
 
 import com.fasterxml.jackson.databind.node.TextNode;
+import com.sicost.common.TimeConfiguration;
 import com.sicost.common.api.ApiException;
 import com.sicost.common.concurrent.*;
 import com.sicost.common.context.CurrentUserProvider;
 import com.sicost.common.history.ChangeHistoryWriter;
 import com.sicost.common.validation.InputValidator;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -26,19 +28,20 @@ public class CodeGroupService {
     private final ChangeHistoryWriter history;
     private final CurrentUserProvider users;
     private final CommitInvalidation invalidation;
+    private final Clock clock;
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     private com.sicost.common.assignments.AssignmentMonthlyService assignmentMonths;
     public CodeGroupService(CodeGroupMapper mapper, CodeGroupValidator validator, RevisionService revisions,
-                            ChangeHistoryWriter history, CurrentUserProvider users, CommitInvalidation invalidation) {
+                            ChangeHistoryWriter history, CurrentUserProvider users, CommitInvalidation invalidation, Clock clock) {
         this.mapper=mapper; this.validator=validator; this.revisions=revisions;
-        this.history=history; this.users=users; this.invalidation=invalidation;
+        this.history=history; this.users=users; this.invalidation=invalidation; this.clock=clock;
     }
     @Transactional(readOnly=true)
-    public Groups groups() { users.currentUser(); return new Groups(mapper.groups()); }
+    public Groups groups() { users.currentUser(); return new Groups(mapper.groups(billingYear())); }
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
     public Page page(String group,int page,int size) {
         users.currentUser(); InputValidator.page(page); InputValidator.size(size);
-        Snapshot snapshot=snapshot(group,false); List<Code> all=views(snapshot.codes());
+        Snapshot snapshot=snapshot(group,false); List<Code> all=views(snapshot);
         int start=(int)Math.min((long)(page-1)*size,all.size());
         return new Page(all.subList(start,Math.min(start+size,all.size())),all.size(),page,size,revisions.revision(snapshot));
     }
@@ -121,7 +124,7 @@ public class CodeGroupService {
             invalidation.afterCommit("codes:"+group);
         }
         Snapshot after=changed?snapshot(group,false):before;
-        return new SaveResult(changed,changed?"저장했습니다.":"바뀐 내용이 없습니다.",revisions.revision(after),views(after.codes()));
+        return new SaveResult(changed,changed?"저장했습니다.":"바뀐 내용이 없습니다.",revisions.revision(after),views(after));
     }
     @Transactional
     public void delete(String group,String code,String expectedRevision) {
@@ -161,8 +164,16 @@ public class CodeGroupService {
     private Map<String,StoredCode> index(List<StoredCode> rows) {
         Map<String,StoredCode> result=new LinkedHashMap<>(); rows.forEach(row -> result.put(row.code(),row)); return result;
     }
-    private List<Code> views(List<StoredCode> rows) {
-        return rows.stream().filter(row -> "N".equals(row.delYn())).sorted(Comparator.comparingInt(StoredCode::sortOrder).thenComparing(StoredCode::code)).map(StoredCode::view).toList();
+    private String billingYear() {
+        return Integer.toString(clock.instant().atZone(TimeConfiguration.SEOUL).getYear());
+    }
+    private List<Code> views(Snapshot snapshot) {
+        boolean holidays = BILLING_HOLIDAYS.equals(snapshot.group().groupId());
+        String year = holidays ? billingYear() : null;
+        return snapshot.codes().stream()
+            .filter(row -> "N".equals(row.delYn()) && (year == null || row.code().startsWith(year)))
+            .sorted(Comparator.comparingInt(StoredCode::sortOrder).thenComparing(StoredCode::code))
+            .map(StoredCode::view).toList();
     }
     private boolean same(StoredCode a,StoredCode b) {
         return Objects.equals(a.name(),b.name()) && Objects.equals(a.useYn(),b.useYn()) && Objects.equals(a.addVal1(),b.addVal1())
