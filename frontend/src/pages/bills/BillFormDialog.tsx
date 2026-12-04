@@ -427,7 +427,7 @@ export function BillFormDialog({
             </p>
           ) : (
             <>
-              <div className="sicost-field">
+              <div className="sicost-field bill-form-row-start">
                 <label htmlFor="bill-project">프로젝트 *</label>
                 <select
                   id="bill-project"
@@ -452,7 +452,6 @@ export function BillFormDialog({
                   <span role="alert">{fields.projectId}</span>
                 )}
               </div>
-              {!projects.length && <p>신규 청구 가능한 프로젝트가 없습니다.</p>}
               <div className="sicost-field">
                 <label htmlFor="bill-month">청구월 *</label>
                 <input
@@ -468,6 +467,7 @@ export function BillFormDialog({
                   <span role="alert">{fields.billingMonth}</span>
                 )}
               </div>
+              {!projects.length && <p>신규 청구 가능한 프로젝트가 없습니다.</p>}
             </>
           )}
           {dueDateReset && (
@@ -496,7 +496,7 @@ export function BillFormDialog({
             ] as const
           ).map((key) => (
             <div
-              className="sicost-field"
+              className={`sicost-field${key === "vatRate" || key === "dueDate" ? "" : " bill-form-row-start"}`}
               key={key}
               data-testid={`bill-form-field-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`}
             >

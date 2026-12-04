@@ -232,7 +232,7 @@ export function BillCopyDialog({
             ] as const
           ).map(([key, label, type]) => (
             <div
-              className="sicost-field"
+              className={`sicost-field${key === "vatRate" || key === "dueDate" ? "" : " bill-form-row-start"}`}
               key={key}
               data-testid={`bill-copy-field-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`}
             >
