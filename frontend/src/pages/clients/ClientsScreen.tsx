@@ -1,3 +1,4 @@
+import { UNSAVED_TITLE } from "../../shared/UnsavedDialog";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { TableControlIcon } from "../../shared/Icon";
 import { usePermission, useSensitivePermission } from "../../shared/permission/PermissionBoundary";
@@ -680,7 +681,7 @@ export function ClientsScreen({
       )}
       <Dialog
         open={nextTab !== undefined}
-        title="저장하지 않은 내용이 있습니다."
+        title={UNSAVED_TITLE}
         cancelLabel="계속 작성"
         confirmLabel="나가기"
         onCancel={() => setNextTab(undefined)}

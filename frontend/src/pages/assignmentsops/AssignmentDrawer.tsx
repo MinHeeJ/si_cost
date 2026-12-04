@@ -327,7 +327,10 @@ export function AssignmentDrawer({
                 id: "before",
                 label: "이전",
                 render: (h) => (
-                  <span title={h.before ?? undefined}>
+                  <span
+                    className={["UPRC", "DUPRC", "RATE"].includes(h.type) ? "assignment-history-number" : undefined}
+                    title={h.before ?? undefined}
+                  >
                     {value(h.type, h.before)}
                   </span>
                 ),
@@ -336,7 +339,10 @@ export function AssignmentDrawer({
                 id: "after",
                 label: "이후",
                 render: (h) => (
-                  <span title={h.after ?? undefined}>
+                  <span
+                    className={["UPRC", "DUPRC", "RATE"].includes(h.type) ? "assignment-history-number" : undefined}
+                    title={h.after ?? undefined}
+                  >
                     {value(h.type, h.after)}
                   </span>
                 ),

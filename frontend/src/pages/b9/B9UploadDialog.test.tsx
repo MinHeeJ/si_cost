@@ -237,7 +237,7 @@ it("닫기는 dirty 확인만 수행하고 CHECKED 삭제·반영 요청을 하�
   expect(onDirtyChange).toHaveBeenCalledWith(true);
   await userEvent.click(screen.getByRole("button", { name: "취소" }));
   expect(
-    screen.getByText("저장하지 않은 내용이 있습니다."),
+    screen.getByRole("dialog", { name: "저장하지 않고 나갈까요?" }),
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "나가기" }));
   expect(onClose).toHaveBeenCalledTimes(1);

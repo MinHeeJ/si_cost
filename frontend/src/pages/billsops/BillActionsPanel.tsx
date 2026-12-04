@@ -205,6 +205,7 @@ export function BillActionsPanel({
         {showCancel && (
           <button
             type="button"
+            className="sicost-danger-outline"
             data-testid="bill-cancel-open"
             disabled={blocked || !canCancel}
             aria-describedby={

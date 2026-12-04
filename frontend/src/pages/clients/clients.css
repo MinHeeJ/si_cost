@@ -253,14 +253,6 @@ body:has(.sicost-sidebar.folded)
   gap: 8px;
   margin: 0 0 8px;
 }
-.clients-stop-button {
-  color: var(--bad);
-  border-color: var(--bad);
-}
-.clients-stop-button:hover:not(:disabled) {
-  background: var(--bad-bg);
-}
-
 .clients-tabs button {
   height: 34px;
   min-height: 34px;

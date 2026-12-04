@@ -88,7 +88,7 @@ it("dirty editor requires saving or cancelling draft first", () => {
 it("confirm sends saved role revision once then refreshes and hides stopped action", async () => {
   const refresh = vi.fn().mockResolvedValue(undefined);
   const dialog = await open(refresh);
-  await userEvent.click(within(dialog).getByRole("button", { name: "사용 중지" }));
+  await userEvent.click(within(dialog).getByRole("button", { name: "중지" }));
   await waitFor(() =>
     expect(api.saveRoleStop).toHaveBeenCalledWith(role.roleId, role.revision),
   );
@@ -108,7 +108,7 @@ it("pending prevents duplicate confirm and cancellation", async () => {
     }),
   );
   const dialog = await open();
-  const confirm = within(dialog).getByRole("button", { name: "사용 중지" });
+  const confirm = within(dialog).getByRole("button", { name: "중지" });
   fireEvent.click(confirm);
   fireEvent.click(confirm);
   expect(api.saveRoleStop).toHaveBeenCalledTimes(1);
@@ -130,7 +130,7 @@ it.each(["ROLE_IN_USE", "SYSTEM_ROLE_PROTECTED"])(
     );
     const refresh = vi.fn();
     const dialog = await open(refresh);
-    await userEvent.click(within(dialog).getByRole("button", { name: "사용 중지" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "중지" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       "role-request",
     );
@@ -153,11 +153,10 @@ it("stale offers read-only latest refresh and keeps error field messages", async
   );
   const refresh = vi.fn().mockResolvedValue(undefined);
   const dialog = await open(refresh);
-  await userEvent.click(within(dialog).getByRole("button", { name: "사용 중지" }));
-  const failure = await within(dialog).findByRole("alert");
-  expect(failure).toHaveTextContent("다른 사용자가 변경했습니다. · 최신값 필요");
-  expect(failure.textContent?.match(/다른 사용자가 변경했습니다\./g)).toHaveLength(1);
-  expect(within(failure).getByRole("button", { name: "최신값 다시 조회" })).toBeVisible();
+  await userEvent.click(within(dialog).getByRole("button", { name: "중지" }));
+  expect(
+    await within(dialog).findByText("role: 최신값 필요"),
+  ).toBeInTheDocument();
   await userEvent.click(
     within(dialog).getByRole("button", { name: "최신값 다시 조회" }),
   );
@@ -170,7 +169,7 @@ it("committed refresh failure never replays stop; explicit retry only reads", as
     .mockRejectedValueOnce(new Error("조회 실패"))
     .mockResolvedValue(undefined);
   const dialog = await open(refresh);
-  await userEvent.click(within(dialog).getByRole("button", { name: "사용 중지" }));
+  await userEvent.click(within(dialog).getByRole("button", { name: "중지" }));
   const warning = (await screen.findByText(/저장은 완료됐지만/)).closest('[role="alert"]');
   expect(warning).toHaveClass("sicost-tone-warn");
   expect(warning).toHaveTextContent("저장 완료 · 화면 갱신 실패");
@@ -182,7 +181,7 @@ it("changing selection after a committed stop permits the next additional role",
   const refresh = vi.fn().mockResolvedValue(undefined);
   const view = render(<RoleStopAction role={role} onRefresh={refresh} />);
   await userEvent.click(screen.getByRole("button", { name: "사용 중지" }));
-  await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "사용 중지" }));
+  await userEvent.click(screen.getByRole("button", { name: "중지" }));
   await screen.findByText("저장했습니다.");
   view.rerender(
     <RoleStopAction role={{ ...role, roleId: "R-802" }} onRefresh={refresh} />,

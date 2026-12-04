@@ -1,3 +1,4 @@
+import { UNSAVED_TITLE } from "../../shared/UnsavedDialog";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useEffect, useRef, useState } from "react";
@@ -334,7 +335,7 @@ export function ProjectIssueDialog(props: ProjectIssueDialogProps) {
       </Dialog>
       <Dialog
         open={leaving}
-        title="저장하지 않은 내용이 있습니다."
+        title={UNSAVED_TITLE}
         onCancel={() => setLeaving(false)}
         onConfirm={onClose}
         cancelLabel="계속 작성"

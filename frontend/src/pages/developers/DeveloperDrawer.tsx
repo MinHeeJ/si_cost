@@ -1,3 +1,4 @@
+import { UNSAVED_TITLE } from "../../shared/UnsavedDialog";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DetailDrawer } from "../../shared/DetailDrawer";
@@ -338,7 +339,7 @@ export function DeveloperDrawer({
       )}
       <ConfirmDialog
         open={Boolean(leave)}
-        title="작성 중인 내용을 나갈까요?"
+        title={UNSAVED_TITLE}
         confirmLabel="나가기"
         cancelLabel="계속 작성"
         onCancel={() => setLeave(undefined)}

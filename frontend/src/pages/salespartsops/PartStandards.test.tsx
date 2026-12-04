@@ -178,7 +178,7 @@ it("dirty 취소는 계속 작성 또는 나가기를 확인한다", async () =>
   });
   await userEvent.click(screen.getByRole("button", { name: "취소" }));
   expect(
-    screen.getByText("저장하지 않은 내용이 있습니다."),
+    screen.getByRole("dialog", { name: "저장하지 않고 나갈까요?" }),
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "계속 작성" }));
   expect(onClose).not.toHaveBeenCalled();

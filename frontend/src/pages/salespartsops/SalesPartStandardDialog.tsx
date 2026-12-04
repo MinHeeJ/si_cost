@@ -1,3 +1,4 @@
+import { UNSAVED_TITLE } from "../../shared/UnsavedDialog";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../shared/Dialog";
@@ -282,7 +283,7 @@ export function SalesPartStandardDialog({
       {leaving && (
         <Dialog
           open
-          title="저장하지 않은 내용이 있습니다."
+          title={UNSAVED_TITLE}
           confirmLabel="나가기"
           cancelLabel="계속 작성"
           onConfirm={() => {

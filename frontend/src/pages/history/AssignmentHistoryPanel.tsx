@@ -1,4 +1,3 @@
-import { UnsavedDialog } from "../../shared/UnsavedDialog";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../shared/api";
 import { formatShortDateTime } from "../../shared/format";
@@ -362,16 +361,21 @@ function AssignmentHistoryContent({
           {formError && <ErrorBanner message={formError} />}
         </div>
       </Dialog>
-      <UnsavedDialog
+      <Dialog
         open={discard}
-        onContinue={() => setDiscard(false)}
-        onLeave={() => {
+        title="작성 중인 내용을 나가시겠습니까?"
+        onCancel={() => setDiscard(false)}
+        cancelLabel="계속 작성"
+        confirmLabel="나가기"
+        onConfirm={() => {
           setDiscard(false);
           setSelected(undefined);
           setContent("");
           setReason("");
         }}
-      />
+      >
+        <p>자동 저장하지 않습니다.</p>
+      </Dialog>
     </section>
   );
 }

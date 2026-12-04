@@ -138,6 +138,13 @@ button:disabled {
   font-size: 12px;
   color: var(--bad);
 }
+.sicost-danger-outline {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+.sicost-danger-outline:hover:not(:disabled) {
+  background: var(--bad-bg);
+}
 .sicost-danger {
   background: var(--bad);
   border-color: var(--bad);

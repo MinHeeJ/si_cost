@@ -1,3 +1,4 @@
+import { UNSAVED_TITLE } from "../../shared/UnsavedDialog";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import {
   useCallback,
@@ -750,7 +751,7 @@ export function ProjectsScreen({
       )}
       <Dialog
         open={Boolean(pendingLeave)}
-        title="저장하지 않은 내용이 있습니다."
+        title={UNSAVED_TITLE}
         onCancel={() => setPendingLeave(undefined)}
         onConfirm={() => {
           setForm(undefined);

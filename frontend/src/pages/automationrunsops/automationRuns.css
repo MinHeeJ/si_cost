@@ -3,8 +3,9 @@
   table-layout: fixed;
 }
 .automation-runs-content th[data-header-column="date"],
-.automation-runs-content td[data-column="date"] {
-  width: 83px;
+.automation-runs-content .sicost-table td[data-column="date"] {
+  width: 96px;
+  white-space: nowrap;
 }
 .automation-runs-content th[data-header-column="job"] {
   width: 85px;

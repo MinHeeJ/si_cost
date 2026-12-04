@@ -184,16 +184,6 @@ export function ReceiptDetailDrawer({
         testId="receipt-detail-drawer"
         onClose={close}
         pending={Boolean(action)}
-        actions={bill && onEdit && (
-          <button
-            type="button"
-            data-testid="receipt-bill-edit"
-            disabled={locked || bill.cancelled}
-            onClick={() => onEdit(bill)}
-          >
-            수정
-          </button>
-        )}
       >
         <section
           data-screen-id="SCR-UI-13"
@@ -244,33 +234,6 @@ export function ReceiptDetailDrawer({
                 hidden={tab !== "bill"}
                 data-testid="receipt-info-panel"
               >
-                <div className="receipt-actions">
-                  {onCancelBill && (
-                    <button
-                      type="button"
-                      data-testid="receipt-bill-cancel"
-                      disabled={
-                        locked ||
-                        bill.cancelled ||
-                        Boolean(detail.receipts.normalCount)
-                      }
-                      onClick={() => onCancelBill(bill)}
-                    >
-                      청구 취소
-                    </button>
-                  )}
-                  {!readonly && !bill.cancelled && bill.status !== "PAID" && (
-                    <button
-                      type="button"
-                      className="sicost-primary"
-                      data-testid="receipt-create-open"
-                      disabled={locked}
-                      onClick={() => setAction("create")}
-                    >
-                      입금 등록
-                    </button>
-                  )}
-                </div>
                 <dl className="receipt-summary">
                   {[
                     ["프로젝트", bill.projectName],
@@ -332,6 +295,43 @@ export function ReceiptDetailDrawer({
                     {bill.cancelReason ?? "–"}
                   </p>
                 )}
+                <div className="receipt-actions">
+                  {onEdit && (
+                    <button
+                      type="button"
+                      data-testid="receipt-bill-edit"
+                      disabled={locked || bill.cancelled}
+                      onClick={() => onEdit(bill)}
+                    >
+                      수정
+                    </button>
+                  )}
+                  {onCancelBill && (
+                    <button
+                      type="button"
+                      data-testid="receipt-bill-cancel"
+                      disabled={
+                        locked ||
+                        bill.cancelled ||
+                        Boolean(detail.receipts.normalCount)
+                      }
+                      onClick={() => onCancelBill(bill)}
+                    >
+                      청구 취소
+                    </button>
+                  )}
+                  {!readonly && !bill.cancelled && bill.status !== "PAID" && (
+                    <button
+                      type="button"
+                      className="sicost-primary"
+                      data-testid="receipt-create-open"
+                      disabled={locked}
+                      onClick={() => setAction("create")}
+                    >
+                      입금 등록
+                    </button>
+                  )}
+                </div>
               </div>
               <div
                 role="tabpanel"

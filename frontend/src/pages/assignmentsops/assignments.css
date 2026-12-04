@@ -324,7 +324,7 @@ button.assignment-candidate-exclude:hover:not(:disabled) {
 }
 
 .assignment-history-panel .sicost-table {
-  min-width: 520px;
+  min-width: 564px;
   table-layout: fixed;
 }
 .assignment-history-panel th[data-header-column="date"] {
@@ -341,5 +341,24 @@ button.assignment-candidate-exclude:hover:not(:disabled) {
   width: 53px;
 }
 .assignment-history-panel th:is([data-header-column="before"], [data-header-column="after"]) {
-  width: 62px;
+  width: 85px;
+}
+.assignment-history-panel .sicost-table td:is(
+  [data-column="date"],
+  [data-column="correct"]
+),
+.assignment-history-panel td[data-column="correct"] button,
+.assignment-history-panel .assignment-history-number {
+  white-space: nowrap;
+}
+.assignment-history-panel .assignment-history-number {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.assignment-history-panel .sicost-table td[data-column="correct"] {
+  text-align: center;
+}
+.assignment-history-panel td[data-column="correct"] button {
+  padding-inline: 6px;
 }

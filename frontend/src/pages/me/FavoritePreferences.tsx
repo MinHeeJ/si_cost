@@ -178,7 +178,6 @@ export function FavoritePreferences({
       pending={p.pending}
       onCancel={onClose}
       onConfirm={onClose}
-      hideCancel
       confirmLabel="닫기"
     >
       <div data-screen-id="SCR-UI-16-M2">

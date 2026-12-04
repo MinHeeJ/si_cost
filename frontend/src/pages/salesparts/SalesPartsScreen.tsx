@@ -1,3 +1,4 @@
+import { UNSAVED_TITLE } from "../../shared/UnsavedDialog";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { useFeaturePermission, usePermission } from "../../shared/permission/PermissionBoundary";
 import { SegmentedTabList } from "../../shared/SegmentedTabs";
@@ -621,12 +622,13 @@ function SalesPartDetailDialog({
                   이름 수정
                 </button>
                 <button
+                  className={detail.part.useYn === "Y" ? "sicost-danger-outline" : undefined}
                   data-testid="sales-part-status-change"
                   type="button"
                   disabled={pending}
                   onClick={() => setConfirmStatus(true)}
                 >
-                  {detail.part.useYn === "Y" ? "중지" : "재개"}
+                  {detail.part.useYn === "Y" ? "사용 중지" : "다시 사용"}
                 </button>
               </>
             )}
@@ -755,7 +757,7 @@ function SalesPartDetailDialog({
       </Dialog>
       <Dialog
         open={Boolean(leave)}
-        title="저장하지 않은 내용이 있습니다."
+        title={UNSAVED_TITLE}
         confirmLabel="나가기"
         cancelLabel="계속 작성"
         onCancel={() => setLeave(undefined)}

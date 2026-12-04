@@ -9,8 +9,9 @@
   min-width: 540px;
   table-layout: fixed;
 }
-.migration-changes :is(th, td):first-child {
-  width: 68px;
+.migration-changes .sicost-table :is(th, td):first-child {
+  width: 76px;
+  white-space: nowrap;
 }
 .migration-changes :is(th, td):last-child {
   width: 46px;

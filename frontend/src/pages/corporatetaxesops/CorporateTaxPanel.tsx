@@ -231,22 +231,11 @@ export function CorporateTaxPanel({
         <Dialog
           open
           title="저장 전 변경을 먼저 처리해 주세요"
-          cancelLabel="계속 작성"
           onCancel={() => setRequested(undefined)}
           onConfirm={() => resolve(true)}
           pending={pending}
           confirmLabel="먼저 저장"
           confirmDisabled={!onSaveDraft}
-          footerStart={
-            <button
-              type="button"
-              data-testid="tax-discard-draft"
-              disabled={pending || !onDiscardDraft}
-              onClick={() => void resolve(false)}
-            >
-              변경 버리기
-            </button>
-          }
         >
           <div data-testid="tax-resolve-draft">
             <p>
@@ -258,6 +247,14 @@ export function CorporateTaxPanel({
                 {error instanceof Error ? error.message : "저장 실패"}
               </p>
             )}
+            <button
+              type="button"
+              data-testid="tax-discard-draft"
+              disabled={pending || !onDiscardDraft}
+              onClick={() => void resolve(false)}
+            >
+              변경 버리기
+            </button>
           </div>
         </Dialog>
       )}

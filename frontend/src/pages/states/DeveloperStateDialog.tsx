@@ -1,3 +1,4 @@
+import { UNSAVED_TITLE } from "../../shared/UnsavedDialog";
 import { useEffect, useRef, useState } from "react";
 import { Dialog, ConfirmDialog } from "../../shared/Dialog";
 import { ErrorBanner } from "../../shared/Feedback";
@@ -282,7 +283,7 @@ export function DeveloperStateDialog({
       </Dialog>
       <ConfirmDialog
         open={discard}
-        title="작성 중인 내용이 있습니다"
+        title={UNSAVED_TITLE}
         onConfirm={onClose}
         onCancel={() => setDiscard(false)}
         confirmLabel="나가기"

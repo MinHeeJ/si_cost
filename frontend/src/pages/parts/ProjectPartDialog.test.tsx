@@ -312,7 +312,7 @@ it("dirty를 shell에 전달하고 계속 작성/나가기를 구별한다", asy
   expect(p.onDirtyChange).toHaveBeenLastCalledWith(true);
   await userEvent.click(screen.getByRole("button", { name: "취소" }));
   const guard = screen.getByRole("dialog", {
-    name: "저장하지 않은 내용이 있습니다.",
+    name: "저장하지 않고 나갈까요?",
   });
   await userEvent.click(
     within(guard).getByRole("button", { name: "계속 작성" }),

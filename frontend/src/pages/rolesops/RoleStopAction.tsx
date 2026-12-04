@@ -28,7 +28,6 @@ export function RoleStopAction({
   const command = useCommitRefresh();
   const protectedRole = role.systemRole || defaultRoles.has(role.roleId);
   const busy = pending || command.pending || refreshing;
-  const stale = error instanceof ApiError && error.body.code === "STALE_WRITE";
   async function confirm() {
     if (!target || busy || committed) return;
     setError(undefined);
@@ -124,8 +123,7 @@ export function RoleStopAction({
           setError(undefined);
         }}
         onConfirm={confirm}
-        danger
-        confirmLabel="사용 중지"
+        confirmLabel="중지"
         testId="role-stop-dialog"
         confirmTestId="R-STOP-SAVE"
         cancelTestId="R-STOP-CANCEL"
@@ -145,24 +143,37 @@ export function RoleStopAction({
           중지된 역할은 다음 요청부터 권한 합집합에서 제외됩니다.
         </p>
         {error != null && (
-          <ErrorBanner
-            title="사용 중지 실패"
-            message={
-              error instanceof ApiError
-                ? [...new Set([error.message, ...Object.values(error.fieldMessages)])].join(" · ")
-                : error instanceof Error
+          <>
+            <ErrorBanner
+              message={
+                error instanceof Error
                   ? error.message
                   : "사용 중지하지 못했습니다."
-            }
-            requestId={error instanceof ApiError ? error.body.requestId : undefined}
-            onRetry={stale ? () => {
-              setTarget(undefined);
-              void refresh();
-            } : undefined}
-            pending={busy}
-            retryLabel="최신값 다시 조회"
-            retryTestId="R-LATEST"
-          />
+              }
+              requestId={
+                error instanceof ApiError ? error.body.requestId : undefined
+              }
+            />
+            {error instanceof ApiError &&
+              Object.entries(error.fieldMessages).map(([field, message]) => (
+                <p key={field} className="sicost-field-error">
+                  {field}: {message}
+                </p>
+              ))}
+            {error instanceof ApiError && error.body.code === "STALE_WRITE" && (
+              <button
+                type="button"
+                data-testid="R-LATEST"
+                disabled={busy}
+                onClick={() => {
+                  setTarget(undefined);
+                  void refresh();
+                }}
+              >
+                최신값 다시 조회
+              </button>
+            )}
+          </>
         )}
       </Dialog>
     </section>

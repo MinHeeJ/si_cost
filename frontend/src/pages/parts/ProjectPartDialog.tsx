@@ -1,3 +1,4 @@
+import { UNSAVED_TITLE } from "../../shared/UnsavedDialog";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog } from "../../shared/Dialog";
@@ -341,7 +342,7 @@ export function ProjectPartDialog({
       </Dialog>
       <Dialog
         open={leaving}
-        title="저장하지 않은 내용이 있습니다."
+        title={UNSAVED_TITLE}
         onCancel={() => setLeaving(false)}
         onConfirm={onClose}
         confirmLabel="나가기"
