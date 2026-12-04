@@ -5,23 +5,43 @@
   border-radius: 8px;
   margin-block: 12px;
 }
-.business-plan-import-scroll table {
-  min-width: 780px;
-  width: 100%;
-  font-size: 13px;
+.business-plan-import-scroll .sicost-table {
+  table-layout: fixed;
 }
-.business-plan-import-scroll th,
-.business-plan-import-scroll td {
-  height: 40px;
-  padding: 0 12px;
+.business-plan-import-scroll .sicost-table :is(th, td):first-child {
+  width: 72px;
   white-space: nowrap;
+}
+.business-plan-import-scroll :is(th, td):nth-child(2),
+.business-plan-import-scroll :is(th, td):last-child {
+  width: 44px;
+  text-align: center;
+}
+.business-plan-target-value {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 6px;
+  align-items: baseline;
+}
+.business-plan-target-value > small {
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+.business-plan-target-value > span {
   text-align: right;
 }
-.business-plan-import-scroll th {
-  background: var(--head-bg, #f3f4f6);
-  font-weight: 600;
-}
-.business-plan-import-scroll th:first-child,
-.business-plan-import-scroll td:first-child {
-  text-align: left;
+@media (max-width: 480px) {
+  .business-plan-import-scroll .sicost-table :is(th, td) {
+    padding-inline: 4px;
+  }
+  .business-plan-import-scroll :is(th, td):nth-child(2),
+  .business-plan-import-scroll :is(th, td):last-child {
+    width: 36px;
+  }
+  .business-plan-target-value {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .business-plan-target-value > span {
+    white-space: nowrap;
+  }
 }

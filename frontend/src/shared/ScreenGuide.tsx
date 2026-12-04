@@ -29,6 +29,7 @@ export function ScreenGuide({
       </button>
       <Dialog
         open={open}
+        headerDivider
         title={`${screenName} 화면 안내`}
         onConfirm={close}
         onCancel={close}

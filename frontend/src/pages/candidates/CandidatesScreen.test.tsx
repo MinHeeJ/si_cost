@@ -173,8 +173,8 @@ it("외주에서만 소속 업체가 필수이며 프리랜서 전환 시 값을
   await fill();
   expect(screen.queryByTestId("vendor-client-open")).not.toBeInTheDocument();
   await userEvent.selectOptions(screen.getByLabelText("구분 *"), "OS");
-  expect(screen.getByTestId("vendor-client-open")).toHaveTextContent(
-    "소속 업체 *",
+  expect(screen.getByTestId("vendor-client-open")).toHaveAccessibleName(
+    "소속 업체",
   );
   await userEvent.click(screen.getByRole("button", { name: "등록" }));
   expect(
@@ -182,6 +182,16 @@ it("외주에서만 소속 업체가 필수이며 프리랜서 전환 시 값을
   ).toBeVisible();
   expect(api.createCandidate).not.toHaveBeenCalled();
   await userEvent.click(screen.getByTestId("vendor-client-open"));
+  const search = screen.getByTestId("vendor-client-search");
+  expect(search.closest("form")).toBe(screen.getByRole("dialog", {
+    name: "외부 인력 후보 등록",
+  }));
+  await userEvent.type(search, "등록업체{Enter}");
+  await waitFor(() => expect(request).toHaveBeenCalledWith(
+    expect.stringContaining("q=%EB%93%B1%EB%A1%9D%EC%97%85%EC%B2%B4"),
+    expect.anything(),
+  ));
+  expect(api.createCandidate).not.toHaveBeenCalled();
   await userEvent.selectOptions(
     await screen.findByTestId("vendor-client-select"),
     "C-901",

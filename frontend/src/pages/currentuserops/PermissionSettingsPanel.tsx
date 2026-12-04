@@ -1,6 +1,7 @@
 import { roleLabel } from "../../shared/displayLabels";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { ApiError } from "../../shared/api";
 import { ErrorBanner, StatusBadge } from "../../shared/Feedback";
 import {
@@ -20,7 +21,13 @@ const actions: { key: keyof Omit<MenuPermission, "menuId">; label: string }[] =
     { key: "confirm", label: "확정" },
   ];
 
-export function PermissionSettingsPanel({ embedded = false }: { embedded?: boolean }) {
+export function PermissionSettingsPanel({
+  embedded = false,
+  refreshTarget,
+}: {
+  embedded?: boolean;
+  refreshTarget?: HTMLElement | null;
+}) {
   const [settings, setSettings] = useState<CurrentPermissionSettings>();
   const [error, setError] = useState<unknown>();
   const [pending, setPending] = useState(true);
@@ -45,6 +52,17 @@ export function PermissionSettingsPanel({ embedded = false }: { embedded?: boole
       active = false;
     };
   }, [refresh]);
+  const reload = () => setRefresh((value) => value + 1);
+  const reloadButton = (
+    <button
+      type="button"
+      data-testid="permission-settings-refresh"
+      disabled={pending}
+      onClick={reload}
+    >
+      다시 조회
+    </button>
+  );
   return (
     <section
       className="roles-self-permissions"
@@ -53,17 +71,14 @@ export function PermissionSettingsPanel({ embedded = false }: { embedded?: boole
       data-testid="permission-settings-panel"
       aria-busy={pending}
     >
-      <div className="roles-toolbar">
-        {!embedded && <h2>현재 사용자 저장 권한</h2>}
-        <button
-          type="button"
-          data-testid="permission-settings-refresh"
-          disabled={pending}
-          onClick={() => setRefresh((value) => value + 1)}
-        >
-          다시 조회
-        </button>
-      </div>
+      {!embedded && (
+        <div className="roles-toolbar">
+          <h2>현재 사용자 저장 권한</h2>
+          {error == null && reloadButton}
+        </div>
+      )}
+      {embedded && refreshTarget && error == null &&
+        createPortal(reloadButton, refreshTarget)}
       <p className="sicost-banner sicost-tone-info" role="note">
         저장된 역할·메뉴 권한과 담당 범위를 적용합니다.
       </p>
@@ -84,6 +99,9 @@ export function PermissionSettingsPanel({ embedded = false }: { embedded?: boole
             requestId={
               error instanceof ApiError ? error.body.requestId : undefined
             }
+            onRetry={reload}
+            pending={pending}
+            retryTestId="permission-settings-refresh"
           />
           {error instanceof ApiError &&
             Object.entries(error.fieldMessages).map(([field, message]) => (

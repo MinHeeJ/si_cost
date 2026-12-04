@@ -1,3 +1,4 @@
+import { UnsavedDialog } from "../../shared/UnsavedDialog";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { SegmentedTabList } from "../../shared/SegmentedTabs";
 import { useEffect, useState } from "react";
@@ -498,16 +499,12 @@ export function ProjectCostDetailPanel({
           )}
         </section>
       </DetailDrawer>
-      <Dialog
+      <UnsavedDialog
         open={leaving}
-        title="계산하지 않은 입력이 있습니다."
-        onCancel={() => setLeaving(false)}
-        onConfirm={onClose}
-        cancelLabel="계속 작성"
-        confirmLabel="나가기"
-      >
-        <p>시뮬레이션 입력을 버리고 닫습니다. 업무 원천은 변경되지 않습니다.</p>
-      </Dialog>
+        onContinue={() => setLeaving(false)}
+        onLeave={onClose}
+        message={"계산하지 않은 시뮬레이션 입력은 나가면 사라집니다."}
+      />
       {person && (
         <DeveloperDrawer id={person} onClose={() => setPerson(undefined)} />
       )}

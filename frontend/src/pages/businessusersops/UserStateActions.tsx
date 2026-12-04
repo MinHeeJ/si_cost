@@ -99,6 +99,8 @@ export function UserStateActions({
         title={confirm === "STOP" ? "사용 중지 확인" : "다시 사용 확인"}
         pending={pending}
         onCancel={() => setConfirm(undefined)}
+        danger={confirm === "STOP"}
+        confirmLabel={confirm === "STOP" ? "사용 중지" : "다시 사용"}
         onConfirm={() => save(confirm!)}
         testId="user-state-confirm"
         confirmTestId="user-state-confirm-save"

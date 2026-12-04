@@ -164,13 +164,6 @@
 .sicost-dialog.bill-form-modal {
   width: min(560px, 100%);
 }
-.sicost-dialog.bill-form-modal > header {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--divider);
-}
-.bill-form-modal > .sicost-dialog-body {
-  padding-top: 16px;
-}
 .bill-copy-context {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -195,12 +188,18 @@
 }
 .bill-form {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+}
+.bill-form-row-start {
+  grid-column-start: 1;
 }
 .bill-form > p,
 .bill-form > section,
 .bill-form > [role="alert"],
+.bill-form > .sicost-feedback,
+.bill-form > .bill-copy-context,
+.bill-form > [data-testid="bill-form-field-memo"],
 .bill-estimate-sources {
   grid-column: 1 / -1;
 }

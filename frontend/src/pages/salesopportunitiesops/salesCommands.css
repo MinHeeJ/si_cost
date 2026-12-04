@@ -347,6 +347,19 @@
     padding: 16px;
   }
 }
+.sales-quote-table .sicost-table {
+  min-width: 650px;
+  table-layout: fixed;
+}
+.sales-quote-table :is(th, td):first-child {
+  width: 14%;
+}
+.sales-quote-table :is(th, td):last-child {
+  width: 21%;
+}
+.sales-quote-table :is(th, td):nth-child(n + 2):nth-child(-n + 7) {
+  text-align: right;
+}
 .sales-command-quote .sales-command-summary {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

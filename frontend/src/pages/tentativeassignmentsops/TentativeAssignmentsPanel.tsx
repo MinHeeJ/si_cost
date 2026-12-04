@@ -1,5 +1,7 @@
 import { formatDateTimeSeconds } from "../../shared/format";
 import { ScreenLoading } from "../../shared/ScreenLoading";
+import { fieldErrorFeedback } from "../../shared/FieldErrors";
+import { ErrorBanner } from "../../shared/Feedback";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useEffect, useState } from "react";
 import { getDeveloper } from "../developers/peopleClient";
@@ -82,6 +84,9 @@ export function TentativeAssignmentsPanel({
       : failure instanceof ApiError
         ? failure.fieldMessages.reason
         : undefined;
+  const releaseError = failure instanceof ApiError
+    ? fieldErrorFeedback(failure, (field) => field === "reason" && Boolean(reasonError))
+    : undefined;
   const refresh = async () => {
     try {
       await onRefresh();
@@ -241,32 +246,37 @@ export function TentativeAssignmentsPanel({
           }
         }}
       >
-        <div data-testid="tentative-release-dialog">
+        <div className="sicost-dialog-reason-fields" data-testid="tentative-release-dialog">
           <p>
             {selected
               ? (developerNames[selected.developerId] ?? selected.developerId)
               : ""}
             의 가배정을 해제하시겠습니까? 실제 투입 배정은 변경하지 않습니다.
           </p>
-          <label>
-            해제 사유 (선택)
+          <div className="sicost-field">
+            <label htmlFor="tentative-release-reason">해제 사유 (선택)</label>
             <textarea
+              id="tentative-release-reason"
               data-testid="tentative-release-reason"
               value={reason}
               disabled={pending}
               aria-invalid={Boolean(reasonError)}
+              aria-describedby={reasonError ? "tentative-release-reason-error" : undefined}
+              rows={3}
               onChange={(e) => {
                 setReason(e.target.value);
                 setFailure(undefined);
               }}
             />
-          </label>
-          {reasonError && (
-            <p role="alert" className="sicost-field-error">
-              {reasonError}
-            </p>
-          )}
-          <AssignmentError error={failure} />
+            {reasonError && (
+              <span id="tentative-release-reason-error" role="alert" className="sicost-field-error">
+                {reasonError}
+              </span>
+            )}
+          </div>
+          {failure instanceof ApiError
+            ? releaseError && <ErrorBanner {...releaseError} />
+            : <AssignmentError error={failure} />}
           {stale && (
             <p className="sicost-banner sicost-tone-warn">
               다른 변경이 있습니다. 취소 후 다시 조회해 주세요.

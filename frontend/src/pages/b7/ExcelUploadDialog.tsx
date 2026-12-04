@@ -1,3 +1,4 @@
+import { UNSAVED_TITLE } from "../../shared/UnsavedDialog";
 import { formatDateTime } from "../../shared/format";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -505,7 +506,7 @@ export function ExcelUploadDialog<Id extends string | number = number>({
       </Dialog>
       <Dialog
         open={confirmClose}
-        title="저장하지 않은 내용이 있습니다."
+        title={UNSAVED_TITLE}
         confirmLabel="나가기"
         cancelLabel="계속 작성"
         onConfirm={onClose}

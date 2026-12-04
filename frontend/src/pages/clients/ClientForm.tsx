@@ -1,3 +1,4 @@
+import { UNSAVED_TITLE } from "../../shared/UnsavedDialog";
 import { FormPageHeader } from "../../shared/FormPage";
 import { useClientWriteScope } from "./clientPermissions";
 import { useEffect, useRef, useState } from "react";
@@ -431,7 +432,7 @@ export function ClientForm({ client, onClose, onSaved, onDirtyChange }: Props) {
       </Dialog>
       <Dialog
         open={leaving}
-        title="저장하지 않은 내용이 있습니다."
+        title={UNSAVED_TITLE}
         onCancel={() => setLeaving(false)}
         onConfirm={onClose}
         confirmLabel="나가기"

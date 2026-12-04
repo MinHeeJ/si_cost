@@ -17,7 +17,8 @@ export function MappingDeleteDialog({
       open
       title="선택 표기 삭제"
       pending={pending}
-      confirmLabel="삭제 확인"
+      danger
+        confirmLabel="삭제"
       onCancel={onCancel}
       onConfirm={onConfirm}
       wide

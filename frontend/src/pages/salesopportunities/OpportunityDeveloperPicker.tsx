@@ -90,7 +90,7 @@ export function OpportunityDeveloperPicker({
       open
       wide
       title="개발자 선택"
-      className="sales-opportunity-developer-dialog"
+      headerDivider
       confirmLabel="선택 완료"
       onCancel={onClose}
       onConfirm={onClose}

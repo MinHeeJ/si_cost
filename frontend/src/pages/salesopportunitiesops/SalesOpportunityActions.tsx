@@ -468,7 +468,11 @@ export function SalesOpportunityActions({
                 ? "삭제"
                 : action === "lose"
                   ? "실주 처리"
-                  : "확인"
+                  : action === "OK"
+                    ? "견적 승인"
+                    : action === "REJ"
+                      ? "견적 반려"
+                      : "다시 사용"
           }
           danger={action === "stop" || action === "lose"}
           confirmDisabled={

@@ -440,7 +440,7 @@ it("historical stage and both status tones are preserved and result is queried b
     await within(dialog).findByText("계산표 경고 1건"),
   ).toBeInTheDocument();
   expect(issues.getUploadIssues).toHaveBeenCalledWith(71, "", 1, 50);
-  fireEvent.click(within(dialog).getAllByRole("button", { name: "닫기" })[0]);
+  fireEvent.click(within(dialog).getByRole("button", { name: "닫기" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 it("result retrieval failure does not mutate or retry the recorded upload", async () => {

@@ -1,0 +1,31 @@
+.automation-runs-content .sicost-table {
+  min-width: 500px;
+  table-layout: fixed;
+}
+.automation-runs-content th[data-header-column="date"],
+.automation-runs-content .sicost-table td[data-column="date"] {
+  width: 96px;
+  white-space: nowrap;
+}
+.automation-runs-content th[data-header-column="job"] {
+  width: 85px;
+}
+.automation-runs-content th:is([data-header-column="step"], [data-header-column="state"]) {
+  width: 58px;
+}
+.automation-runs-content th[data-header-column="runTime"] {
+  width: 174px;
+}
+.automation-run-time {
+  display: grid;
+  row-gap: 2px;
+}
+.automation-run-time > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px;
+}
+.automation-run-time small {
+  color: var(--text-sub);
+}

@@ -15,6 +15,7 @@ export type DetailDrawerProps = {
   /** 처리 중에는 닫지 못하게 막는다. */
   pending?: boolean;
   hidden?: boolean;
+  wide?: boolean;
   onClose(): void;
   /** 화면 시험이 부품을 찾는 이름. */
   testId?: string;
@@ -35,6 +36,7 @@ export function DetailDrawer({
   children,
   pending = false,
   hidden = false,
+  wide = false,
   onClose,
   testId = "detail-drawer",
   closeTestId = "detail-drawer-close",
@@ -65,7 +67,7 @@ export function DetailDrawer({
       <aside
         ref={drawer}
         tabIndex={-1}
-        className="sicost-drawer"
+        className={wide ? "sicost-drawer sicost-drawer-wide" : "sicost-drawer"}
         style={hidden ? { display: "none" } : undefined}
         role="dialog"
         aria-modal="true"

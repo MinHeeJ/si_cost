@@ -328,7 +328,7 @@ it("상태 버튼으로 견적 탭에 들어가 그 자리에서 승인하고 �
   });
   await userEvent.click(reopened.getByRole("button", { name: "승인" }));
   const approval = within(screen.getByRole("dialog", { name: "견적 승인" }));
-  await userEvent.click(approval.getByRole("button", { name: "확인" }));
+  await userEvent.click(approval.getByRole("button", { name: "견적 승인" }));
   expect(await reopened.findByTestId("approval-history-2")).toBeVisible();
   expect(reopened.getByText("저장했습니다.")).toBeVisible();
   expect(reopened.getByRole("tab", { name: "견적 점검/승인 이력" })).toHaveAttribute("aria-selected", "true");
@@ -422,7 +422,7 @@ it("rejection retains full optional reason, submits once, and refreshes only aft
   await userEvent.click(screen.getByRole("button", { name: "반려" }));
   const input = screen.getByLabelText("반려 사유 (선택, 300자)");
   await userEvent.type(input, "조건 확인 필요");
-  await userEvent.click(screen.getByRole("button", { name: "확인" }));
+  await userEvent.click(screen.getByRole("button", { name: "견적 반려" }));
   await waitFor(() =>
     expect(api.createSalesOpportunityApproval).toHaveBeenCalledWith(
       o,
@@ -443,12 +443,11 @@ it("approval confirmation cancellation writes nothing", async () => {
 });
 it("overlong reason shows field error without truncating or posting", async () => {
   mount();
-  await userEvent.click(screen.getByRole("button", { name: "반려" }));
-  await userEvent.type(
-    screen.getByLabelText("반려 사유 (선택, 300자)"),
-    "가".repeat(301),
-  );
-  await userEvent.click(screen.getByRole("button", { name: "확인" }));
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "반려" }));
+  await user.click(screen.getByLabelText("반려 사유 (선택, 300자)"));
+  await user.paste("가".repeat(301));
+  await userEvent.click(screen.getByRole("button", { name: "견적 반려" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("300자 이하");
   expect(screen.getByLabelText("반려 사유 (선택, 300자)")).toHaveValue(
     "가".repeat(301),
@@ -471,7 +470,7 @@ it("QUOTE_CHANGED keeps dialog and input, never automatically retries mutation",
     screen.getByLabelText("반려 사유 (선택, 300자)"),
     "보존",
   );
-  await userEvent.click(screen.getByRole("button", { name: "확인" }));
+  await userEvent.click(screen.getByRole("button", { name: "견적 반려" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("quote-trace");
   expect(screen.getByLabelText("반려 사유 (선택, 300자)")).toHaveValue("보존");
   expect(api.createSalesOpportunityApproval).toHaveBeenCalledTimes(1);
@@ -556,7 +555,7 @@ it("only STOP exposes resume with no old reservation restoration", async () => {
   expect(screen.getByRole("dialog")).toHaveTextContent(
     "해제한 가배정은 복원하지 않습니다",
   );
-  await userEvent.click(screen.getByRole("button", { name: "확인" }));
+  await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "다시 사용" }));
   await waitFor(() =>
     expect(api.saveSalesOpportunityResume).toHaveBeenCalledWith(o),
   );
@@ -586,9 +585,10 @@ it("quote preview uses unsaved needs and shows authoritative cohort and incomple
   render(<SalesQuotePanel needs={needs} />);
   await userEvent.click(screen.getByRole("button", { name: "견적 다시 점검" }));
   expect(await screen.findByText("목표율 100%")).toBeInTheDocument();
-  expect(screen.getByTestId("quote-row-1")).toHaveTextContent(
-    "2026-06 / 등급 전체 / 1명 / 보완",
-  );
+  const basis = screen.getByTestId("quote-row-1").lastElementChild;
+  expect(basis).toHaveTextContent("2026-06");
+  expect(basis).toHaveTextContent("등급 전체 · 1명");
+  expect(basis).toHaveTextContent("보완");
   expect(api.createSalesOpportunityQuotePreview).toHaveBeenCalledWith(needs);
 });
 it("pipeline displays loading, empty, failure and refresh without mutation", async () => {
@@ -719,7 +719,7 @@ it("수주 중 견적 변경을 만나면 원인과 저장 경로를 한 번 안
   expect(notice).toHaveTextContent("수주 처리 전에 견적을 다시 저장해 주세요");
   expect(notice).toHaveTextContent("저장된 견적과 현재 기준으로 다시 계산한 결과가 달라");
   expect(within(notice).getAllByRole("listitem")).toHaveLength(2);
-  expect(notice).toHaveTextContent("요청 ID win-quote-trace");
+  expect(notice).toHaveTextContent("문의 번호 win-quote-trace");
   expect(screen.queryByText("견적을 갱신해 주세요. 먼저 기회를 저장해 주세요.")).not.toBeInTheDocument();
   expect(amount).toHaveValue("72000000");
   expect(api.createSalesOpportunityWin).toHaveBeenCalledTimes(1);

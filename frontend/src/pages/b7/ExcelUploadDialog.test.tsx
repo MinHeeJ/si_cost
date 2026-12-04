@@ -138,7 +138,7 @@ it("취소는 미저장 확인을 거치고 계속 작성은 검사 상태를 �
   await selectAndCheck();
   await userEvent.click(screen.getByRole("button", { name: "취소" }));
   expect(
-    screen.getByText("저장하지 않은 내용이 있습니다."),
+    screen.getByRole("dialog", { name: "저장하지 않고 나갈까요?" }),
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "계속 작성" }));
   expect(screen.getByText("검사명")).toBeInTheDocument();

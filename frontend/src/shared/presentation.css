@@ -1002,6 +1002,13 @@ button.sicost-download-button::before {
   font-size: 18px;
   line-height: 26px;
 }
+.sicost-dialog.sicost-dialog-divided > header {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--divider);
+}
+.sicost-dialog.sicost-dialog-divided > .sicost-dialog-body {
+  padding-top: 16px;
+}
 .sicost-dialog-body {
   padding: 6px 24px 18px;
   line-height: 21px;
@@ -1015,6 +1022,9 @@ button.sicost-download-button::before {
   width: min(640px, 100%);
   border-radius: 10px 0 0 10px;
   overflow: hidden;
+}
+.sicost-drawer.sicost-drawer-wide {
+  width: min(920px, 100%);
 }
 .sicost-drawer-header {
   padding: 20px 16px 16px 24px;

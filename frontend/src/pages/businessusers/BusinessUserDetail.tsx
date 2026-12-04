@@ -1,3 +1,4 @@
+import { UNSAVED_TITLE } from "../../shared/UnsavedDialog";
 import { formatDateTime } from "../../shared/format";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { SegmentedTabList } from "../../shared/SegmentedTabs";
@@ -333,7 +334,7 @@ export function BusinessUserDetail({
         )}
         <Dialog
           open={Boolean(leaving)}
-          title="사용자 상세 나가기"
+          title={UNSAVED_TITLE}
           onCancel={() => setLeaving(undefined)}
           cancelLabel="계속 작성"
           confirmLabel="나가기"

@@ -1275,7 +1275,7 @@ describe("공식 진입점 합성", () => {
     await userEvent.click(screen.getByRole("button", { name: "DB UI-16" }));
     await userEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "계속 편집",
+        name: "계속 작성",
       }),
     );
     expect(screen.getByTestId("financial-items-new-1-item-name")).toBeVisible();
@@ -1369,7 +1369,7 @@ describe("공식 진입점 합성", () => {
     );
     expect(financial.saveFinancialItems).toHaveBeenCalledOnce();
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "계속 편집" }),
+      within(dialog).getByRole("button", { name: "계속 작성" }),
     );
   });
   it("등록된 재무 조회 오류는 재조회로 복구하며 업무 저장을 호출하지 않는다", async () => {
@@ -1426,7 +1426,6 @@ describe("공식 진입점 합성", () => {
     shellInteractionTimeout,
   );
   it("청구 편집 dirty를 셸에 전달하여 탭 닫기 취소 시 입력을 보존한다", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     open("/UI-13");
     await userEvent.click(await screen.findByTestId("bill-create"));
     fireEvent.change(await screen.findByTestId("bill-supply-amount"), {
@@ -1435,9 +1434,8 @@ describe("공식 진입점 합성", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "DB UI-13 탭 닫기" }),
     );
-    expect(confirm).toHaveBeenCalledOnce();
+    await userEvent.click(await screen.findByTestId("unsaved-continue"));
     expect(screen.getByTestId("bill-supply-amount")).toHaveValue("1234");
-    confirm.mockRestore();
   });
   it("등록된 청구 조회 실패는 기존 재조회 동작으로 복구한다", async () => {
     vi.mocked(bills.getBills).mockRejectedValueOnce(
@@ -1456,8 +1454,7 @@ describe("공식 진입점 합성", () => {
   it(
     "배정의 편집과 탭 닫기 취소를 기존 셸에 연결한다",
     async () => {
-      const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
-      open("/UI-12");
+        open("/UI-12");
       await screen.findByText("조건에 맞는 결과가 없습니다.");
       await userEvent.click(screen.getByTestId("assignment-new"));
       fireEvent.change(await screen.findByTestId("assignment-project-search"), {
@@ -1471,12 +1468,11 @@ describe("공식 진입점 합성", () => {
       await userEvent.click(
         screen.getByRole("button", { name: "DB UI-12 탭 닫기" }),
       );
-      expect(confirm).toHaveBeenCalledOnce();
+      await userEvent.click(await screen.findByTestId("unsaved-continue"));
       expect(screen.getByTestId("assignment-project-search")).toHaveValue(
         "보존할 검색",
       );
-      confirm.mockRestore();
-    },
+      },
     shellInteractionTimeout,
   );
   it("배정 조회 실패는 등록된 업무 화면에서 재조회한다", async () => {
@@ -1496,7 +1492,6 @@ describe("공식 진입점 합성", () => {
     expect(assignments.getAssignments).toHaveBeenCalledTimes(2);
   });
   it("프로젝트 편집을 보존하고 셸 탭 닫기 취소에 dirty를 전달한다", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     open("/UI-01");
     await userEvent.click(await screen.findByTestId("project-create"));
     const name = await screen.findByTestId("project-name");
@@ -1508,9 +1503,8 @@ describe("공식 진입점 합성", () => {
     await userEvent.click(
       tabs.getByRole("button", { name: "DB UI-01 탭 닫기" }),
     );
-    expect(confirm).toHaveBeenCalledOnce();
+    await userEvent.click(await screen.findByTestId("unsaved-continue"));
     expect(name).toHaveValue("보존 프로젝트");
-    confirm.mockRestore();
   });
   it("프로젝트 목록 오류는 실제 화면의 재조회로 복구한다", async () => {
     vi.mocked(projects.getProjects).mockRejectedValueOnce(
@@ -1913,7 +1907,6 @@ describe("공식 진입점 합성", () => {
     );
   });
   it("일반 화면 전환은 편집을 보존하고 닫기 취소도 입력을 보존한다", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     open();
     fireEvent.change(await screen.findByLabelText("A 이름"), {
       target: { value: "보존 입력" },
@@ -1924,13 +1917,11 @@ describe("공식 진입점 합성", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "DB UI-27 탭 닫기" }),
     );
-    expect(confirm).toHaveBeenCalled();
+    await userEvent.click(await screen.findByTestId("unsaved-continue"));
     expect(screen.getByLabelText("A 이름")).toHaveValue("보존 입력");
-    confirm.mockRestore();
   });
   // 폐기·대시보드 이동·재진입까지 검증하므로 이 시나리오에만 통합 실행 시간 여유를 둔다.
   it("임시 ADMIN은 메뉴와 코드 CTA를 사용하고 폐기 후 재진입은 깨끗한 화면이다", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     open();
     const input = await screen.findByLabelText("A 이름");
     const sidebar = within(
@@ -1945,15 +1936,15 @@ describe("공식 진입점 합성", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "DB UI-27 탭 닫기" }),
     );
+    await userEvent.click(await screen.findByTestId("unsaved-leave"));
     await screen.findByRole("heading", { name: "DB UI-16" });
-    expect(confirm).toHaveBeenCalledTimes(1);
     await userEvent.click(sidebar.getByRole("link", { name: /DB UI-27/ }));
     expect(await screen.findByLabelText("A 이름")).toHaveValue("기존 이름");
     expect(screen.getByRole("button", { name: "저장" })).toBeDisabled();
     await userEvent.click(
       screen.getByRole("button", { name: "DB UI-27 탭 닫기" }),
     );
-    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("unsaved-dialog")).not.toBeInTheDocument();
   }, 10000);
   it("설정 모달과 편집 표는 같은 저장 결과를 즉시 사용한다", async () => {
     open();
@@ -2119,7 +2110,7 @@ describe("공식 진입점 합성", () => {
     await userEvent.click(
       within(
         screen.getByRole("dialog", { name: "거래처 사용 중지" }),
-      ).getByRole("button", { name: "확인" }),
+      ).getByRole("button", { name: "사용 중지" }),
     );
     await waitFor(() =>
       expect(actions.saveClientBulkStatus).toHaveBeenCalledWith("N", [
@@ -2128,7 +2119,6 @@ describe("공식 진입점 합성", () => {
     );
   });
   it("사용자 편집은 화면 전환과 탭 닫기 취소에서 보존된다", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     open("/UI-23");
     await screen.findByText("조회된 사용자가 없습니다.");
     await userEvent.click(screen.getByTestId("business-user-register"));
@@ -2141,9 +2131,8 @@ describe("공식 진입점 합성", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "DB UI-23 탭 닫기" }),
     );
-    expect(confirm).toHaveBeenCalled();
+    await userEvent.click(await screen.findByTestId("unsaved-continue"));
     expect(screen.getByTestId("business-user-name")).toHaveValue("보존 사용자");
-    confirm.mockRestore();
   });
   it("파트장 선택의 사용자 등록 컨텍스트는 SALES_LDR 기본값과 복귀 경로를 보존한다", async () => {
     render(
@@ -2266,8 +2255,7 @@ describe("공식 진입점 합성", () => {
   it.each(["UI-02", "UI-33"] as const)(
     "%s 편집은 화면 전환과 닫기 취소에서 보존된다",
     async (id) => {
-      const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
-      open(`/${id}`);
+        open(`/${id}`);
       await userEvent.click(
         await screen.findByTestId(
           id === "UI-02" ? "developer-create-button" : "candidate-create",
@@ -2291,10 +2279,9 @@ describe("공식 진입점 합성", () => {
       await userEvent.click(
         tabs.getByRole("button", { name: `DB ${id} 탭 닫기` }),
       );
-      expect(confirm).toHaveBeenCalledOnce();
+      await userEvent.click(await screen.findByTestId("unsaved-continue"));
       expect(name).toHaveValue("보존 인력");
-      confirm.mockRestore();
-    },
+      },
     shellInteractionTimeout,
   );
   it.each(["UI-02", "UI-33"] as const)(

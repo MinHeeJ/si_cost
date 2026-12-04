@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { within, act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { ClientAccountPanel } from "./ClientAccountPanel";
@@ -226,12 +226,12 @@ it("options requery on every open and distinguish same names by ID", async () =>
   const change = vi.fn();
   render(<ClientSelect purpose="CUSTOMER" value="" onChange={change} />);
   expect(api.getClientOptions).not.toHaveBeenCalled();
-  await userEvent.click(screen.getByRole("button", { name: /고객사:/ }));
+  await userEvent.click(screen.getByRole("button", { name: "고객사" }));
   await screen.findByRole("option", { name: "동명 (C-902)" });
   await userEvent.selectOptions(screen.getByRole("combobox"), "C-902");
   expect(change).toHaveBeenCalledWith("C-902");
-  await userEvent.click(screen.getByRole("button", { name: /고객사:/ }));
-  await userEvent.click(screen.getByRole("button", { name: /고객사:/ }));
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "고객사" }));
   await screen.findByText("선택할 수 있는 고객사가 없습니다.");
   expect(api.getClientOptions).toHaveBeenCalledTimes(2);
 });
@@ -247,7 +247,7 @@ it("inactive stored client is displayed but cannot be selected as new option", a
       onChange={vi.fn()}
     />,
   );
-  await userEvent.click(screen.getByRole("button", { name: /협력사:/ }));
+  await userEvent.click(screen.getByRole("button", { name: "협력사" }));
   expect(
     await screen.findByRole("option", { name: "기존 중지 거래처" }),
   ).toBeDisabled();
@@ -257,7 +257,7 @@ it("option failure is not empty and retries only by action", async () => {
     new Error("거래처 조회 실패"),
   );
   render(<ClientSelect purpose="VENDOR" value="" onChange={vi.fn()} />);
-  await userEvent.click(screen.getByRole("button", { name: /협력사:/ }));
+  await userEvent.click(screen.getByRole("button", { name: "협력사" }));
   await screen.findByRole("alert");
   expect(
     screen.queryByText("선택할 수 있는 협력사가 없습니다."),
@@ -358,7 +358,7 @@ it("single status uses approved bulk endpoint after confirmation, cancellation n
   await userEvent.click(screen.getByRole("button", { name: "취소" }));
   expect(api.saveClientBulkStatus).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("button", { name: "사용 중지" }));
-  await userEvent.click(screen.getByRole("button", { name: "확인" }));
+  await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "사용 중지" }));
   expect(
     await screen.findByText("적용 1건 · 변경 없음 0건 · 거부 0건"),
   ).toBeInTheDocument();
@@ -389,7 +389,7 @@ it("network failure never resubmits and requires manual reload before new revisi
     <ClientSingleStatus row={row} onCommitted={vi.fn()} onRefresh={refresh} />,
   );
   await userEvent.click(screen.getByRole("button", { name: "사용 중지" }));
-  await userEvent.click(screen.getByRole("button", { name: "확인" }));
+  await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "사용 중지" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "통신이 끊겼습니다.",
   );
@@ -408,7 +408,7 @@ it("save success plus refresh failure offers requery, never another save", async
     />,
   );
   await userEvent.click(screen.getByRole("button", { name: "사용 중지" }));
-  await userEvent.click(screen.getByRole("button", { name: "확인" }));
+  await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "사용 중지" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "저장됐지만 다시 불러오지 못했습니다",
   );
@@ -440,7 +440,7 @@ it("mixed results show each error and distinct state colors without reporting al
     <ClientSingleStatus row={row} onCommitted={vi.fn()} onRefresh={vi.fn()} />,
   );
   await userEvent.click(screen.getByRole("button", { name: "사용 중지" }));
-  await userEvent.click(screen.getByRole("button", { name: "확인" }));
+  await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "사용 중지" }));
   expect(await screen.findByText("거부")).toHaveClass("client-result-rejected");
   expect(screen.getByText("개발자 1건")).toBeInTheDocument();
   expect(api.notifyClientsCommitted).not.toHaveBeenCalled();
@@ -456,7 +456,7 @@ it("untrustworthy bulk totals never produce a success view", async () => {
     <ClientSingleStatus row={row} onCommitted={vi.fn()} onRefresh={vi.fn()} />,
   );
   await userEvent.click(screen.getByRole("button", { name: "사용 중지" }));
-  await userEvent.click(screen.getByRole("button", { name: "확인" }));
+  await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "사용 중지" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "처리 결과를 확인할 수 없습니다.",
   );

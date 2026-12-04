@@ -34,8 +34,37 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px 24px;
 }
-.candidate-form-wide {
+.candidate-form-wide,
+.candidate-form > .sicost-feedback {
   grid-column: 1 / -1;
+}
+.candidate-resume-tools {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.candidate-resume-tools > .resume-feedback {
+  width: 100%;
+}
+.candidate-form .sicost-field :is(input:not([type="file"]), select, textarea),
+.candidate-form .sicost-input-unit {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+.candidate-form .sicost-address-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+}
+.candidate-form .sicost-address-fields > .sicost-field {
+  width: auto;
+  min-width: 0;
+}
+.candidate-form .sicost-address-fields > button {
+  grid-column: 1 / -1;
+  justify-self: end;
 }
 .candidate-form textarea {
   min-height: 96px;
@@ -130,6 +159,9 @@
 }
 @media (max-width: 767px) {
   .candidate-form,
+  .candidate-form .candidate-employment,
+  .candidate-form .candidate-collaboration,
+  .candidate-form .sicost-address-fields,
   .candidate-detail-fields {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -165,24 +197,31 @@
     0 0 0 1px rgba(17, 24, 39, 0.04);
 }
 
-.candidate-collaboration,
 .candidate-project-searchbar {
   display: grid;
   align-items: end;
   gap: 8px;
 }
+.candidate-employment,
 .candidate-collaboration {
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+  row-gap: 8px;
+  align-items: start;
 }
-.candidate-collaboration small {
+.candidate-collaboration-actions {
+  align-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.candidate-collaboration-actions button {
+  min-height: 38px;
+}
+.candidate-collaboration > small {
   grid-column: 1 / -1;
-}
-.candidate-project-dialog > header {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--divider);
-}
-.candidate-project-dialog > .sicost-dialog-body {
-  padding-top: 14px;
 }
 .candidate-project-picker {
   display: grid;

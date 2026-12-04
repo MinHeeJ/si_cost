@@ -1,3 +1,4 @@
+import { UnsavedDialog } from "../../shared/UnsavedDialog";
 import { FormPageHeader } from "../../shared/FormPage";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { FieldHelp } from "../../shared/FieldHelp";
@@ -868,19 +869,14 @@ export function SalesOpportunityForm({
             </button>
           </EditorFooter>
         </form>
-        <Dialog
+        <UnsavedDialog
           open={leaving}
-          title="미저장 이동 확인"
-          confirmLabel="나가기"
-          cancelLabel="계속 작성"
-          onCancel={() => setLeaving(false)}
-          onConfirm={() => {
+          onContinue={() => setLeaving(false)}
+          onLeave={() => {
             setDirty(false);
             onClose();
           }}
-        >
-          <p>저장하지 않은 내용은 사라집니다.</p>
-        </Dialog>
+        />
         {selectedRow && (
           <OpportunityDeveloperPicker
             key={selectedRow.rowKey}

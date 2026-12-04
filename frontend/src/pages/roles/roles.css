@@ -216,6 +216,10 @@
   overflow-wrap: anywhere;
 }
 
+.permission-settings-refresh-slot:empty {
+  display: none;
+}
+
 .roles-self-permissions {
   display: grid;
   gap: 10px;

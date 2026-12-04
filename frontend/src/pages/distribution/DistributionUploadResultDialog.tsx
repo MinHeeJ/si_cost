@@ -55,7 +55,7 @@ export function DistributionUploadResultDialog({
       wide
       title="배분표 업로드 결과"
       confirmLabel="닫기"
-      cancelLabel="닫기"
+      hideCancel
       onConfirm={onClose}
       onCancel={onClose}
     >

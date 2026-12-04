@@ -357,6 +357,37 @@ it("추가 역할 중지는 검토 Dialog의 명시 확인에만 한 번 전송�
   );
   expect(api.stopRole).toHaveBeenCalledTimes(1);
 });
+it("사용 중지가 충돌하면 오류 배너에서 조회하고 다시 확인할 때만 최신 역할을 전송한다", async () => {
+  vi.mocked(api.stopRole).mockRejectedValueOnce(error());
+  await mount();
+  await userEvent.click(screen.getByRole("tab", { name: another.name }));
+  const open = await screen.findByRole("button", { name: "역할 사용 중지" });
+  expect(open).toHaveClass("sicost-danger-outline");
+  await userEvent.click(open);
+  const dialog = screen.getByRole("dialog", { name: "추가 역할 사용 중지" });
+  const stop = within(dialog).getByRole("button", { name: "사용 중지" });
+  expect(stop).toHaveClass("sicost-danger");
+  await userEvent.click(stop);
+  const alert = await within(dialog).findByRole("alert");
+  expect(alert).toHaveTextContent("문의 번호: trace");
+  expect(stop).toBeDisabled();
+
+  const latest = { ...another, name: "변경된 검토자", revision: "latest" };
+  vi.mocked(api.getRoles).mockResolvedValue({
+    items: [role, latest],
+    developmentMode: true,
+    accessEnforcement: false,
+    settingsRevision: "settings",
+  });
+  vi.mocked(api.getRole).mockResolvedValueOnce(latest);
+  await userEvent.click(within(alert).getByRole("button", { name: "최신값 다시 조회" }));
+  expect(dialog).not.toBeInTheDocument();
+  expect(api.stopRole).toHaveBeenCalledTimes(1);
+  await screen.findByRole("tab", { name: latest.name });
+  await userEvent.click(await screen.findByRole("button", { name: "역할 사용 중지" }));
+  await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "사용 중지" }));
+  expect(api.stopRole).toHaveBeenNthCalledWith(2, latest.roleId, latest.revision);
+});
 it("변경 이력은 읽기 전용·빈 상태와 새로고침을 제공하고 초안을 보존한다", async () => {
   await mount();
   await userEvent.click(screen.getByLabelText("민감항목 보기"));

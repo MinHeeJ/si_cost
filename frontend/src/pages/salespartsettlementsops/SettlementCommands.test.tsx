@@ -191,11 +191,11 @@ it("dirty stay causes zero navigation and discard navigates without saving", asy
   const proceed = vi.fn();
   act(() => guard(proceed));
   await screen.findByRole("dialog");
-  await userEvent.click(screen.getByRole("button", { name: "계속 편집" }));
+  await userEvent.click(screen.getByRole("button", { name: "계속 작성" }));
   expect(proceed).not.toHaveBeenCalled();
   expect(screen.getByLabelText("법인카드 사용액")).toHaveValue("9");
   act(() => guard(proceed));
-  await userEvent.click(await screen.findByRole("button", { name: "버리기" }));
+  await userEvent.click(await screen.findByRole("button", { name: "나가기" }));
   await waitFor(() => expect(proceed).toHaveBeenCalledOnce());
   expect(api.saveSalesPartSettlementCard).not.toHaveBeenCalled();
 });
@@ -240,7 +240,7 @@ it("month and work-tab navigation events use same three-choice guard", async () 
   act(() => window.dispatchEvent(event));
   expect(event.defaultPrevented).toBe(true);
   await userEvent.click(
-    await screen.findByRole("button", { name: "계속 편집" }),
+    await screen.findByRole("button", { name: "계속 작성" }),
   );
   expect(proceed).not.toHaveBeenCalled();
 });

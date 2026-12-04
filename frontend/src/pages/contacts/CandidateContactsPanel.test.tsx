@@ -170,7 +170,7 @@ it("cancel preserves a dirty draft and revision without a write", async () => {
   );
   await begin();
   await userEvent.type(screen.getByLabelText("연락 메모 *"), "보존할 메모");
-  await userEvent.click(screen.getByRole("button", { name: "취소" }));
+  await userEvent.click(screen.getByRole("button", { name: "초안 유지하고 닫기" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   view.rerender(
     <CandidateContactsPanel
@@ -207,18 +207,18 @@ it("explicit leave requires confirmation, while cancelling confirmation keeps th
   await begin();
   await userEvent.type(screen.getByLabelText("연락 메모 *"), "작성 중");
   await userEvent.click(
-    screen.getByRole("button", { name: "입력을 버리고 나가기" }),
+    screen.getByRole("button", { name: "입력 버리기" }),
   );
-  const confirm = screen.getByRole("dialog", { name: "입력 내용 버리기" });
-  await userEvent.click(within(confirm).getByRole("button", { name: "취소" }));
+  const confirm = screen.getByRole("dialog", { name: "저장하지 않고 나갈까요?" });
+  await userEvent.click(within(confirm).getByRole("button", { name: "계속 작성" }));
   expect(screen.getByLabelText("연락 메모 *")).toHaveValue("작성 중");
   await userEvent.click(
-    screen.getByRole("button", { name: "입력을 버리고 나가기" }),
+    screen.getByRole("button", { name: "입력 버리기" }),
   );
   await userEvent.click(
-    within(screen.getByRole("dialog", { name: "입력 내용 버리기" })).getByRole(
+    within(screen.getByRole("dialog", { name: "저장하지 않고 나갈까요?" })).getByRole(
       "button",
-      { name: "버리고 나가기" },
+      { name: "나가기" },
     ),
   );
   await begin();
@@ -348,7 +348,7 @@ it("in-flight save disables duplicate submission", async () => {
   await fillAndSave();
   expect(api.createCandidateContact).toHaveBeenCalledTimes(1);
   expect(screen.getByRole("button", { name: "처리 중…" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "취소" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "초안 유지하고 닫기" })).toBeDisabled();
   await act(async () =>
     resolve({
       contact,

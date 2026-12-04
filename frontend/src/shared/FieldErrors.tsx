@@ -14,6 +14,24 @@ export function errorOutsideFields(
   return keys.length > 0 && keys.every(shown) ? undefined : error;
 }
 
+export function fieldErrorFeedback(
+  error: ApiError,
+  shown: (field: string) => boolean,
+) {
+  const messages = Object.entries(error.fieldMessages);
+  if (messages.length && messages.every(([field]) => shown(field))) return undefined;
+
+  const inline = new Set(
+    messages.filter(([field]) => shown(field)).map(([, message]) => message),
+  );
+  const remaining = new Set([
+    error.message,
+    ...messages.map(([, message]) => message),
+  ]);
+  for (const message of inline) remaining.delete(message);
+  return { message: [...remaining].join(" · "), requestId: error.body.requestId };
+}
+
 export function focusFirstError(
   root: ParentNode | null,
   fields: Record<string, string> = {},

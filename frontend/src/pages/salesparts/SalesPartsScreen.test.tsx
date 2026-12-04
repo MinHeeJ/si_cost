@@ -264,7 +264,12 @@ it("중지 확인 취소는 요청 0건, 확인은 useYn만 전송한다", async
   );
   expect(api.putSalesPart).not.toHaveBeenCalled();
   await userEvent.click(screen.getByTestId("sales-part-status-change"));
-  await userEvent.click(screen.getByRole("button", { name: "확인 후 변경" }));
+  await userEvent.click(
+    within(screen.getByRole("dialog", { name: "영업 파트 중지" })).getByRole(
+      "button",
+      { name: "사용 중지" },
+    ),
+  );
   await waitFor(() =>
     expect(api.putSalesPart).toHaveBeenCalledWith("PART-101", {
       useYn: "N",
@@ -281,7 +286,7 @@ it("중지된 파트도 전체 기준 이력과 이름 수정·재개를 제공�
   await userEvent.click(
     await screen.findByRole("button", { name: "영업파트" }),
   );
-  expect(await screen.findByRole("button", { name: "재개" })).toBeEnabled();
+  expect(await screen.findByRole("button", { name: "다시 사용" })).toBeEnabled();
   await userEvent.click(screen.getByRole("tab", { name: "기준 이력" }));
   expect(screen.getByText("적용 중")).toHaveClass("sicost-tone-ok");
   expect(screen.getByRole("button", { name: "이름 수정" })).toBeEnabled();
@@ -314,7 +319,7 @@ it("미저장 이름의 하위 탭 전환은 계속 작성 또는 나가기를 �
   });
   await userEvent.click(screen.getByRole("tab", { name: "기준 이력" }));
   expect(
-    screen.getByRole("dialog", { name: "저장하지 않은 내용이 있습니다." }),
+    screen.getByRole("dialog", { name: "저장하지 않고 나갈까요?" }),
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "계속 작성" }));
   expect(screen.getByLabelText("파트명 수정")).toHaveValue("편집중");
@@ -326,9 +331,8 @@ it("등록은 빈 파트장으로 시작하고 유효 입력만 한 번 전송�
   await waitFor(() =>
     expect(screen.getByLabelText(/이익 배분율/)).toHaveValue("40"),
   );
-  expect(
-    screen.getByRole("button", { name: "파트장: 선택해 주세요" }),
-  ).toBeInTheDocument();
+  const leaderSelect = screen.getByRole("combobox", { name: "파트장" });
+  expect(leaderSelect).toHaveValue("");
   fireEvent.change(screen.getByTestId("sales-part-name-input"), {
     target: { value: "신규파트" },
   });
@@ -337,13 +341,7 @@ it("등록은 빈 파트장으로 시작하고 유효 입력만 한 번 전송�
     await screen.findByText("파트장을 선택해 주세요."),
   ).toBeInTheDocument();
   expect(api.createSalesPart).not.toHaveBeenCalled();
-  await userEvent.click(
-    screen.getByRole("button", { name: "파트장: 선택해 주세요" }),
-  );
-  await userEvent.selectOptions(
-    await screen.findByLabelText("파트장"),
-    "leader",
-  );
+  await userEvent.selectOptions(leaderSelect, "leader");
   fireEvent.change(screen.getByLabelText(/공통관리비 \(자사/), {
     target: { value: "999,999,999,999,999원" },
   });

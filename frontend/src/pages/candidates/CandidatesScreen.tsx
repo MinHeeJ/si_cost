@@ -801,6 +801,12 @@ export function CandidatesScreen({
             setSelected(undefined);
             window.scrollTo?.(0, scroll.current);
           }}
+          feedback={detailError != null && (
+            <ErrorBanner
+              message="후보 상세를 불러오지 못했습니다."
+              onRetry={() => void open(selected)}
+            />
+          )}
           actions={
             detail && (
               <button
@@ -825,11 +831,6 @@ export function CandidatesScreen({
         >
           {detailLoading ? (
             <ScreenLoading message="상세를 불러오는 중입니다." />
-          ) : detailError != null ? (
-            <ErrorBanner
-              message="후보 상세를 불러오지 못했습니다."
-              onRetry={() => void open(selected)}
-            />
           ) : (
             detail && (
               <>
@@ -851,7 +852,7 @@ export function CandidatesScreen({
                     </button>
                   ))}
                 </SegmentedTabList>
-                {countsError && (
+                {tab !== "기본 정보" && countsError && (
                   <ErrorBanner
                     message="상세 탭 건수를 불러오지 못했습니다."
                     onRetry={() => setCountsRetry((n) => n + 1)}

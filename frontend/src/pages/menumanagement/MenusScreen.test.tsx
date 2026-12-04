@@ -215,7 +215,7 @@ it("미저장 등록 진입 계속작성은 모달 없음·버리기는 저장0�
   await userEvent.click(screen.getByRole("button", { name: "계속 작성" }));
   expect(screen.getByLabelText("M1 메뉴이름")).toHaveValue("초안");
   await userEvent.click(screen.getByRole("button", { name: "메뉴 등록" }));
-  await userEvent.click(screen.getByRole("button", { name: "버리기/나가기" }));
+  await userEvent.click(screen.getByRole("button", { name: "나가기" }));
   await screen.findByRole("dialog", { name: "메뉴 등록" });
   expect(screen.getByLabelText("M1 메뉴이름")).toHaveValue("프로젝트");
   expect(api.putMenuManagement).not.toHaveBeenCalled();
@@ -274,7 +274,7 @@ it("dirty 화면이탈 이벤트는 확인 전 이동·자동쓰기0", async () 
   });
   expect(event.defaultPrevented).toBe(true);
   expect(proceed).not.toHaveBeenCalled();
-  await userEvent.click(screen.getByRole("button", { name: "버리기/나가기" }));
+  await userEvent.click(screen.getByRole("button", { name: "나가기" }));
   expect(proceed).toHaveBeenCalledTimes(1);
   expect(api.putMenuManagement).not.toHaveBeenCalled();
 });

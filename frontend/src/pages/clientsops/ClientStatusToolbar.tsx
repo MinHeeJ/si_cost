@@ -248,7 +248,8 @@ function ClientStatusAction({
         pending={pending}
         onConfirm={save}
         onCancel={() => setConfirm(undefined)}
-        confirmLabel="확인"
+        danger={confirm?.target === "N"}
+        confirmLabel={confirm ? label(confirm.target) : "상태 변경"}
       >
         <p>
           {confirm?.items.length}건의 거래처를{" "}
@@ -264,6 +265,7 @@ function ClientStatusAction({
         title="거래처 처리 결과"
         onConfirm={() => setResult(undefined)}
         onCancel={() => setResult(undefined)}
+        hideCancel
         confirmLabel="닫기"
         wide
       >

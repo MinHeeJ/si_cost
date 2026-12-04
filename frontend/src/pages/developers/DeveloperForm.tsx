@@ -1,3 +1,4 @@
+import { UNSAVED_TITLE } from "../../shared/UnsavedDialog";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { useEffect, useRef, useState } from "react";
 import { Text } from "../../shared/Text";
@@ -419,7 +420,7 @@ export function DeveloperForm({
       </Dialog>
       <Dialog
         open={open && leaving}
-        title="저장하지 않은 내용이 있습니다."
+        title={UNSAVED_TITLE}
         onCancel={() => setLeaving(false)}
         onConfirm={onClose}
         cancelLabel="계속 작성"

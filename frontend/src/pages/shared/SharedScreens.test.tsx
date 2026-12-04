@@ -465,18 +465,19 @@ describe("controlled 기간 선택", () => {
 describe("작업 탭 개수 제한", () => {
   const firstEight = ["UI-16", "UI-01", "UI-02", "UI-04", "UI-05", "UI-11", "UI-12", "UI-15"];
   const tabNav = () => screen.getByRole("navigation", { name: "열린 화면" });
-  const tab = (id: string) => within(tabNav()).queryByRole("button", { name: `DB ${id}` });
+  const tab = (id: string) =>
+    within(tabNav()).queryByRole("button", { name: new RegExp(`DB ${id}$`) });
   const openMenu = async (id: string) => {
     const menu = screen.getByRole("complementary", { name: "주 메뉴" });
     await userEvent.click(within(menu).getAllByRole("link", { name: `DB ${id}` })[0]);
   };
-  function openWorkspace() {
+  function openWorkspace(dirtyScreen?: string) {
     const screens = Object.fromEntries(
       [...firstEight, "UI-17", "UI-18"].map((id) => [id, <p>업무 화면 {id}</p>]),
     );
     render(
       <MemoryRouter initialEntries={["/UI-16"]}>
-        <SharedApplication screens={screens} />
+        <SharedApplication screens={screens} isDirty={(id) => id === dirtyScreen} />
         <Location />
         <Link to="/UI-17?year=2026">업무 링크로 열기</Link>
       </MemoryRouter>,
@@ -489,48 +490,62 @@ describe("작업 탭 개수 제한", () => {
   }
 
   it("연속으로 탭을 교체해도 열린 탭 중 가장 오래된 탭만 닫고 8개를 유지한다", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-    try {
-      openWorkspace();
-      await fillTabs();
-      await openMenu("UI-17");
-      expect(confirm).toHaveBeenLastCalledWith("DB UI-01 화면을 닫고 이동할까요?");
-      expect(tab("UI-01")).not.toBeInTheDocument();
-      expect(tab("UI-17")).toBeInTheDocument();
-      expect(tabNav().children).toHaveLength(8);
+    openWorkspace();
+    await fillTabs();
+    await openMenu("UI-17");
+    expect(screen.getByRole("dialog")).toHaveTextContent("DB UI-01");
+    await userEvent.click(screen.getByRole("button", { name: "닫고 이동" }));
+    expect(tab("UI-01")).not.toBeInTheDocument();
+    expect(tab("UI-17")).toBeInTheDocument();
+    expect(tabNav().children).toHaveLength(8);
 
-      await openMenu("UI-18");
-      expect(confirm).toHaveBeenLastCalledWith("DB UI-02 화면을 닫고 이동할까요?");
-      expect(tab("UI-02")).not.toBeInTheDocument();
-      expect(tab("UI-18")).toBeInTheDocument();
-      expect(tab("UI-16")).toBeInTheDocument();
-      expect(tabNav().children).toHaveLength(8);
-    } finally {
-      confirm.mockRestore();
-    }
+    await openMenu("UI-18");
+    expect(screen.getByRole("dialog")).toHaveTextContent("DB UI-02");
+    await userEvent.click(screen.getByRole("button", { name: "닫고 이동" }));
+    expect(tab("UI-02")).not.toBeInTheDocument();
+    expect(tab("UI-18")).toBeInTheDocument();
+    expect(tab("UI-16")).toBeInTheDocument();
+    expect(tabNav().children).toHaveLength(8);
+
   });
 
   it("업무 링크도 탭 제한을 적용하고 취소하면 원래 화면을 유지한다", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
-    try {
-      openWorkspace();
-      await fillTabs();
-      const link = screen.getByRole("link", { name: "업무 링크로 열기" });
-      await userEvent.click(link);
-      expect(confirm).toHaveBeenCalledWith("DB UI-01 화면을 닫고 이동할까요?");
-      expect(screen.getByTestId("current-path")).toHaveTextContent("/UI-15");
-      expect(tab("UI-01")).toBeInTheDocument();
-      expect(tab("UI-17")).not.toBeInTheDocument();
-      expect(tabNav().children).toHaveLength(8);
+    openWorkspace();
+    await fillTabs();
+    const link = screen.getByRole("link", { name: "업무 링크로 열기" });
+    await userEvent.click(link);
+    expect(await screen.findByRole("dialog")).toHaveTextContent("DB UI-01");
+    await userEvent.click(screen.getByRole("button", { name: "취소" }));
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/UI-15");
+    expect(tab("UI-01")).toBeInTheDocument();
+    expect(tab("UI-17")).not.toBeInTheDocument();
+    expect(tabNav().children).toHaveLength(8);
 
-      await userEvent.click(link);
-      expect(screen.getByTestId("current-path")).toHaveTextContent("/UI-17");
-      expect(tab("UI-01")).not.toBeInTheDocument();
-      expect(tab("UI-17")).toBeInTheDocument();
-      expect(tabNav().children).toHaveLength(8);
-    } finally {
-      confirm.mockRestore();
-    }
+    await userEvent.click(link);
+    await userEvent.click(await screen.findByRole("button", { name: "닫고 이동" }));
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/UI-17");
+    expect(tab("UI-01")).not.toBeInTheDocument();
+    expect(tab("UI-17")).toBeInTheDocument();
+    expect(tabNav().children).toHaveLength(8);
+
+  });
+
+  it("오래된 닫을 탭에 초안이 있으면 한 번만 확인하고 취소 시 탭을 보존한다", async () => {
+    openWorkspace("UI-01");
+    await fillTabs();
+    await openMenu("UI-17");
+
+    const prompt = within(screen.getByRole("dialog", { name: "저장하지 않고 나갈까요?" }));
+    expect(prompt.getByText(/DB UI-01 탭/)).toBeVisible();
+    await userEvent.click(prompt.getByRole("button", { name: "계속 작성" }));
+    expect(tab("UI-01")).toBeInTheDocument();
+    expect(tab("UI-17")).not.toBeInTheDocument();
+
+    await openMenu("UI-17");
+    await userEvent.click(await screen.findByRole("button", { name: "나가기" }));
+    expect(tab("UI-01")).not.toBeInTheDocument();
+    expect(tab("UI-17")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
 

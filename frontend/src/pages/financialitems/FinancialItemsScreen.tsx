@@ -1086,6 +1086,7 @@ export function FinancialItemsEditor({
         <Dialog
           open
           title={confirmation.title}
+          danger={confirmation.label === "삭제"}
           confirmLabel={confirmation.label}
           cancelLabel={confirmation.label === "되돌리기" ? "계속 편집" : "취소"}
           onCancel={() => setConfirmation(undefined)}
@@ -1102,16 +1103,22 @@ export function FinancialItemsEditor({
       {guard.request && (
         <Dialog
           open
-          title={
-            guard.request.immediate
-              ? "저장 전 변경을 먼저 처리해 주세요"
-              : "저장 안 한 내용이 있습니다"
-          }
+          title={guard.request.immediate ? "저장 전 변경을 먼저 처리해 주세요" : "저장하지 않고 나갈까요?"}
           confirmLabel={guard.request.immediate ? "먼저 저장" : "저장 후 이동"}
-          cancelLabel={guard.request.immediate ? "취소" : "계속 편집"}
+          cancelLabel="계속 작성"
           onConfirm={guard.saveAndGo}
           onCancel={guard.stay}
           pending={state.pending}
+          footerStart={
+            <button
+              type="button"
+              data-testid="financial-navigation-discard"
+              disabled={state.pending}
+              onClick={guard.discardAndGo}
+            >
+              {guard.request.immediate ? "변경 버리기" : "나가기"}
+            </button>
+          }
         >
           <section data-testid="financial-navigation-dialog">
             <p>{guard.request.label}</p>
@@ -1122,14 +1129,6 @@ export function FinancialItemsEditor({
                   : "저장 실패"}
               </p>
             )}
-            <button
-              type="button"
-              data-testid="financial-navigation-discard"
-              disabled={state.pending}
-              onClick={guard.discardAndGo}
-            >
-              {guard.request.immediate ? "변경 버리기" : "버리고 이동"}
-            </button>
           </section>
         </Dialog>
       )}

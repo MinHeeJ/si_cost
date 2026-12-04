@@ -1,3 +1,4 @@
+import { UNSAVED_TITLE } from "../../shared/UnsavedDialog";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { useClientWriteScope } from "./clientPermissions";
 import { SegmentedTabList } from "../../shared/SegmentedTabs";
@@ -220,11 +221,11 @@ function ClientDrawerContent({
             </button>
             <button
               type="button"
-              className={client.useYn === "Y" ? "clients-stop-button" : ""}
+              className={client.useYn === "Y" ? "sicost-danger-outline" : ""}
               data-testid="client-status"
               onClick={() => setStatusConfirm(true)}
             >
-              {client.useYn === "Y" ? "중지" : "재개"}
+              {client.useYn === "Y" ? "사용 중지" : "다시 사용"}
             </button>
           </>
         ) : undefined
@@ -414,6 +415,8 @@ function ClientDrawerContent({
         title={client?.useYn === "Y" ? "거래처 중지" : "거래처 재개"}
         pending={pending}
         onCancel={() => setStatusConfirm(false)}
+        danger={client?.useYn === "Y"}
+        confirmLabel={client?.useYn === "Y" ? "사용 중지" : "다시 사용"}
         onConfirm={changeStatus}
       >
         <p>
@@ -423,7 +426,7 @@ function ClientDrawerContent({
       </Dialog>
       <Dialog
         open={leaving}
-        title="저장하지 않은 내용이 있습니다."
+        title={UNSAVED_TITLE}
         cancelLabel="계속 작성"
         confirmLabel="나가기"
         onCancel={() => setLeaving(false)}

@@ -1,3 +1,4 @@
+import { UNSAVED_TITLE } from "../../shared/UnsavedDialog";
 import { formatDateTime } from "../../shared/format";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { FieldHelp } from "../../shared/FieldHelp";
@@ -91,6 +92,8 @@ export function PermissionsScreen({
     [sourceError, setSourceError] = useState<unknown>();
   const [modalError, setModalError] = useState<unknown>(),
     [localFields, setLocalFields] = useState<Record<string, string>>({});
+  const [stopTarget, setStopTarget] = useState<api.ManagedRoleDetail>();
+  const stopStale = modalError instanceof ApiError && modalError.body.code === "STALE_WRITE";
   const [leave, setLeave] = useState<() => void>();
   const editorRef = useRef<HTMLElement>(null);
   const sequence = useRef(0),
@@ -212,6 +215,7 @@ export function PermissionsScreen({
     setName("");
     setNewScope("PROJ");
     setSourceId(saved?.roleId ?? roles[0]?.roleId ?? "");
+    if (mode === "STOP") setStopTarget(saved);
     setModal(mode);
   }
   function committed() {
@@ -278,13 +282,19 @@ export function PermissionsScreen({
       setModalError(e);
     }
   }
+  function closeStop() {
+    setStopTarget(undefined);
+    setModalError(undefined);
+    setModal(undefined);
+  }
   async function stop() {
-    if (!canStop || !saved) return;
+    if (!canStop || !stopTarget || pending || stopStale) return;
+    setModalError(undefined);
     try {
       await commit(
         async () => {
-          await api.stopRole(saved.roleId, saved.revision);
-          setModal(undefined);
+          await api.stopRole(stopTarget.roleId, stopTarget.revision);
+          closeStop();
           setSaved(undefined);
           setDraft(undefined);
           committed();
@@ -488,7 +498,8 @@ export function PermissionsScreen({
               </div>
               {canStop && !draft.systemRole && (
                 <button
-                  className="roles-stop"
+                  className="roles-stop sicost-danger-outline"
+                  type="button"
                   data-testid="role-stop-open"
                   disabled={pending || loading}
                   onClick={() => guard(() => open("STOP"))}
@@ -834,7 +845,7 @@ export function PermissionsScreen({
           )}
         </Dialog>
       )}
-      {modal === "STOP" && saved && (
+      {modal === "STOP" && stopTarget && (
         <Dialog
           open
           title="추가 역할 사용 중지"
@@ -842,20 +853,28 @@ export function PermissionsScreen({
           confirmTestId="role-stop-confirm"
           cancelTestId="role-stop-cancel"
           pending={pending}
-          confirmLabel="중지"
-          onCancel={() => setModal(undefined)}
+          confirmLabel="사용 중지"
+          confirmDisabled={stopStale}
+          danger
+          onCancel={closeStop}
           feedback={modalError != null && (
             <ErrorBanner
               title="역할 사용 중지 실패"
-              message={modalError instanceof Error ? modalError.message : "중지하지 못했습니다."}
+              message={modalError instanceof Error ? modalError.message : "사용 중지하지 못했습니다."}
               requestId={modalError instanceof ApiError ? modalError.body.requestId : undefined}
-              onDismiss={() => setModalError(undefined)}
+              onRetry={stopStale ? () => {
+                closeStop();
+                void load(stopTarget.roleId).catch(() => {});
+              } : undefined}
+              retryLabel="최신값 다시 조회"
+              pending={pending}
+              onDismiss={stopStale ? undefined : () => setModalError(undefined)}
             />
           )}
           onConfirm={stop}
         >
           <p>
-            대상: {saved.name} ({saved.roleId})
+            대상: {stopTarget.name} ({stopTarget.roleId})
           </p>
           <p>
             시스템 역할은 중지할 수 없고 연결 사용자가 있으면 시스템 ›
@@ -866,11 +885,11 @@ export function PermissionsScreen({
       {leave && (
         <Dialog
           open
-          title="저장하지 않은 내용이 있습니다."
+          title={UNSAVED_TITLE}
           testId="role-dirty-dialog"
           confirmTestId="role-dirty-discard"
           cancelTestId="role-dirty-stay"
-          confirmLabel="버리기/나가기"
+          confirmLabel="나가기"
           cancelLabel="계속 작성"
           onCancel={() => setLeave(undefined)}
           onConfirm={() => {

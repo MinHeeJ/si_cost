@@ -55,13 +55,15 @@ it("실제 실행행과 한국어 상태·완료 단계·시각을 표시한다"
     "작업(02시/09시)",
     "완료 단계",
     "상태",
-    "최초 시작",
-    "종료",
+    "최초 시작 / 종료",
     "실패 사유",
   ])
     expect(screen.getByText(label)).toBeInTheDocument();
-  expect(screen.getByText("2026-07-15 02:00:00")).toBeInTheDocument();
-  expect(screen.getByText("2026-07-15 02:01:00")).toBeInTheDocument();
+  const start = screen.getByText("2026-07-15 02:00:00");
+  const end = screen.getByText("2026-07-15 02:01:00");
+  expect(start.closest("td")).toBe(end.closest("td"));
+  expect(start.parentElement).toHaveTextContent("시작");
+  expect(end.parentElement).toHaveTextContent("종료");
 });
 it("검증 허용이 없으면 임시 관리자여도 실행 버튼은 없다", async () => {
   draw();

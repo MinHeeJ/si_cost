@@ -70,8 +70,14 @@ export function CandidateProjectPicker({
   }
 
   return (
-    <Dialog open wide title="프로젝트 선택" className="candidate-project-dialog"
-      confirmLabel="선택 완료" onConfirm={() => onSelect(selection)} onCancel={onClose}
+    <Dialog
+      open
+      wide
+      headerDivider
+      title="프로젝트 선택"
+      confirmLabel="선택 완료"
+      onConfirm={() => onSelect(selection)}
+      onCancel={onClose}
     >
       <div className="candidate-project-picker">
         <section>

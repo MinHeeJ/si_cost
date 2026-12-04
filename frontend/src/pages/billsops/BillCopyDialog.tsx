@@ -1,3 +1,4 @@
+import { UnsavedDialog } from "../../shared/UnsavedDialog";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useEffect, useState } from "react";
 import { Dialog } from "../../shared/Dialog";
@@ -153,6 +154,7 @@ export function BillCopyDialog({
       <Dialog
         open
         title={title}
+        headerDivider
         className="bill-form-modal"
         titleHelp={
           <HelpTooltip label="고쳐서 청구" iconOnly>
@@ -230,7 +232,7 @@ export function BillCopyDialog({
             ] as const
           ).map(([key, label, type]) => (
             <div
-              className="sicost-field"
+              className={`sicost-field${key === "vatRate" || key === "dueDate" ? "" : " bill-form-row-start"}`}
               key={key}
               data-testid={`bill-copy-field-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`}
             >
@@ -278,16 +280,11 @@ export function BillCopyDialog({
           ))}
         </div>
       </Dialog>
-      <Dialog
+      <UnsavedDialog
         open={leaving}
-        title="작성 중인 내용을 나가시겠습니까?"
-        confirmLabel="나가기"
-        cancelLabel="계속 작성"
-        onCancel={() => setLeaving(false)}
-        onConfirm={onCancel}
-      >
-        <p>자동 저장하지 않습니다.</p>
-      </Dialog>
+        onContinue={() => setLeaving(false)}
+        onLeave={onCancel}
+      />
     </>
   );
 }

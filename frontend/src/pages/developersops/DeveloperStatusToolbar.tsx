@@ -333,6 +333,7 @@ function DeveloperStatusAction({
         .map((target) => (
           <button
             key={target}
+            className={target === "N" ? "sicost-danger-outline" : undefined}
             data-testid={`developer-status-${target.toLowerCase()}`}
             type="button"
             disabled={disabled || pending || refreshRequired || !targets.length}
@@ -371,7 +372,7 @@ function DeveloperStatusAction({
             ? `${confirm.items.length}명의 사용을 중지할까요?`
             : `개발자 ${confirm ? label(confirm.target) : "상태 변경"}`
         }
-        confirmLabel={confirm?.target === "N" ? "사용 중지" : "확인"}
+        confirmLabel={confirm ? label(confirm.target) : undefined}
         danger={confirm?.target === "N"}
         confirmTestId="developer-status-confirm"
         cancelTestId="developer-status-cancel"

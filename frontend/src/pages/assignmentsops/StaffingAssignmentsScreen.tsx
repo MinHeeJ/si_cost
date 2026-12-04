@@ -1,3 +1,4 @@
+import { UnsavedDialog } from "../../shared/UnsavedDialog";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { TableControlIcon } from "../../shared/Icon";
 import { FieldHelp } from "../../shared/FieldHelp";
@@ -33,7 +34,6 @@ import {
 import { AssignmentCreateForm } from "./AssignmentCreateForm";
 import { AssignmentDrawer, kindName, unitPriceNote } from "./AssignmentDrawer";
 import * as api from "./assignmentActionsApi";
-import "./assignments.css";
 import { B5Actions } from "../b5/B5UploadDialog";
 import { AssignmentCandidatesPanel } from "../assignmentcandidatesops/AssignmentCandidatesPanel";
 
@@ -784,16 +784,13 @@ export function AssignmentsContent({
           }}
         />
       )}
-      <Dialog
+      <UnsavedDialog
         open={leaving}
-        title="작성 중인 내용을 나가시겠습니까?"
-        cancelLabel="계속 작성"
-        confirmLabel="나가기"
-        onCancel={() => {
+        onContinue={() => {
           setLeaving(false);
           proceed.current = undefined;
         }}
-        onConfirm={() => {
+        onLeave={() => {
           setLeaving(false);
           setChanging(undefined);
           setCreating(false);
@@ -801,9 +798,7 @@ export function AssignmentsContent({
           proceed.current?.();
           proceed.current = undefined;
         }}
-      >
-        <p>확인 전까지 작성 내용과 현재 기간을 유지합니다.</p>
-      </Dialog>
+      />
       <AssignmentCandidatesPanel
         year={year}
         today={context.currentDate}

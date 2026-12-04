@@ -219,9 +219,9 @@ export function B5UploadDialog({
                     <div
                       key={candidate.id}
                       data-testid={`b5-withdrawal-${rowNumber}-${candidate.id.toLowerCase()}`}
-                      className="b7-actions"
+                      className="b5-withdrawal-row"
                     >
-                      <label>
+                      <label className="b5-withdrawal-target">
                         <input
                           data-testid={`b5-select-${rowNumber}-${candidate.id.toLowerCase()}`}
                           type="checkbox"
@@ -231,9 +231,9 @@ export function B5UploadDialog({
                             change(rowNumber, value, e.target.checked)
                           }
                         />
-                        {candidate.id} · {preview.withdrawalDate}
+                        <span>{candidate.id} · 예정 철수일 {preview.withdrawalDate}</span>
                       </label>
-                      <label>
+                      <label className="sicost-field">
                         철수 사유
                         <select
                           data-testid={`b5-reason-${rowNumber}-${candidate.id.toLowerCase()}`}
@@ -259,7 +259,7 @@ export function B5UploadDialog({
                           ))}
                         </select>
                       </label>
-                      <label>
+                      <label className="sicost-field">
                         철수 메모
                         <input
                           data-testid={`b5-memo-${rowNumber}-${candidate.id.toLowerCase()}`}

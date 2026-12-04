@@ -1,3 +1,4 @@
+import { UNSAVED_TITLE } from "../../shared/UnsavedDialog";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../shared/Dialog";
@@ -154,6 +155,7 @@ export function SalesPartStandardDialog({
         open
         wide
         title={confirm ? "영업 파트 기준 변경 확인" : "영업 파트 기준 변경"}
+        noValidate
         pending={pending}
         confirmDisabled={loading || !detail || !!saved}
         confirmLabel={confirm ? "확인 후 저장" : "변경 확인"}
@@ -202,6 +204,7 @@ export function SalesPartStandardDialog({
                   />
                   <BusinessUserSelect
                     purpose="PART_LEADER"
+                    withFieldLabel
                     value={leader}
                     selectedLabel={
                       detail.standards.find(
@@ -280,7 +283,7 @@ export function SalesPartStandardDialog({
       {leaving && (
         <Dialog
           open
-          title="저장하지 않은 내용이 있습니다."
+          title={UNSAVED_TITLE}
           confirmLabel="나가기"
           cancelLabel="계속 작성"
           onConfirm={() => {

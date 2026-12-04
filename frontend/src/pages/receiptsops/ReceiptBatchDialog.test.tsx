@@ -210,7 +210,7 @@ it("변경 입력은 취소 확인 후에만 닫힌다", async () => {
   });
   await userEvent.click(screen.getByRole("button", { name: "취소" }));
   expect(props.onClose).not.toHaveBeenCalled();
-  await userEvent.click(screen.getByRole("button", { name: "입력 취소" }));
+  await userEvent.click(screen.getByRole("button", { name: "나가기" }));
   expect(props.onClose).toHaveBeenCalledTimes(1);
   expect(api.createBatchReceipts).not.toHaveBeenCalled();
 });

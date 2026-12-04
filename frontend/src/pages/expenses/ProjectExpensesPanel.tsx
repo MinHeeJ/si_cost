@@ -1,3 +1,4 @@
+import { UNSAVED_TITLE } from "../../shared/UnsavedDialog";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DataTable, type Column } from "../../shared/DataTable";
@@ -481,7 +482,8 @@ function ExpensesContent({
         open={Boolean(deleting)}
         title="직접 경비 삭제 확인"
         pending={pending}
-        confirmLabel="삭제 확인"
+        danger
+        confirmLabel="삭제"
         onCancel={() => {
           if (!pending) setDeleting(undefined);
         }}
@@ -515,7 +517,7 @@ function ExpensesContent({
       </Dialog>
       <Dialog
         open={leaving}
-        title="저장하지 않은 내용이 있습니다."
+        title={UNSAVED_TITLE}
         confirmLabel="나가기"
         cancelLabel="계속 작성"
         onCancel={() => setLeaving(false)}

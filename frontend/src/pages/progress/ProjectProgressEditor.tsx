@@ -1,3 +1,4 @@
+import { UnsavedDialog } from "../../shared/UnsavedDialog";
 import { formatDateTime } from "../../shared/format";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useEffect, useRef, useState } from "react";
@@ -406,20 +407,15 @@ export function ProjectProgressEditor({
           )}
         </section>
       </Dialog>
-      <Dialog
+      <UnsavedDialog
         open={leaving}
-        title="작성 중인 내용을 나가시겠습니까?"
-        confirmLabel="나가기"
-        cancelLabel="계속 작성"
-        onConfirm={() => {
+        onLeave={() => {
           setDirty(false);
           onDirtyChange?.(false);
           onClose(stale);
         }}
-        onCancel={() => setLeaving(false)}
-      >
-        <p>저장하지 않은 변경은 반영되지 않습니다.</p>
-      </Dialog>
+        onContinue={() => setLeaving(false)}
+      />
     </>
   );
 }

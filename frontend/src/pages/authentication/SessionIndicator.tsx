@@ -7,6 +7,7 @@ import {
   type AuthenticationSession,
 } from "./authenticationApi";
 import { PasswordChangeDialog } from "./PasswordChangeDialog";
+import { Dialog } from "../../shared/Dialog";
 import { ErrorBanner } from "../../shared/Feedback";
 export function SessionIndicator({
   logoutOnly = false,
@@ -26,6 +27,7 @@ export function SessionIndicator({
     [now, setNow] = useState(performance.now());
   const [change, setChange] = useState(false),
     [error, setError] = useState(""),
+    [logoutOpen, setLogoutOpen] = useState(false),
     [busy, setBusy] = useState(false);
   function apply(value: AuthenticationSession) {
     const at = performance.now();
@@ -123,29 +125,7 @@ export function SessionIndicator({
       data-testid="authentication-session-logout-button"
       type="button"
       disabled={busy}
-      onClick={async () => {
-        if (!window.confirm("미저장 내용은 사라집니다. 로그아웃하시겠습니까?"))
-          return;
-        setBusy(true);
-        try {
-          await authenticate("logout");
-          clearAuthentication();
-        } catch (e) {
-          setError(
-            e instanceof Error
-              ? e.message
-              : "로그아웃 응답을 확인하지 못했습니다.",
-          );
-          // The server may have already discarded the session before an audit failure.
-          try {
-            if ((await session()).nextStep === "LOGIN") clearAuthentication();
-          } catch {
-            /* A terminal 401 clears all consumers through the common transport. */
-          }
-        } finally {
-          setBusy(false);
-        }
-      }}
+      onClick={() => setLogoutOpen(true)}
     >
       로그아웃
     </button>
@@ -208,6 +188,33 @@ export function SessionIndicator({
           </>
         )
       )}
+      <Dialog
+        open={logoutOpen}
+        title="로그아웃할까요?"
+        confirmLabel="로그아웃"
+        onCancel={() => setLogoutOpen(false)}
+        pending={busy}
+        onConfirm={async () => {
+          setBusy(true);
+          setError("");
+          try {
+            await authenticate("logout");
+            clearAuthentication();
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "로그아웃 응답을 확인하지 못했습니다.");
+            try {
+              if ((await session()).nextStep === "LOGIN") clearAuthentication();
+            } catch {
+              // A terminal 401 clears all consumers through the common transport.
+            }
+          } finally {
+            setBusy(false);
+            setLogoutOpen(false);
+          }
+        }}
+      >
+        <p>로그아웃하면 저장하지 않은 내용이 사라집니다.</p>
+      </Dialog>
       {change && !logoutOnly && (
         <PasswordChangeDialog
           changedAt={state?.passwordChangedAt}

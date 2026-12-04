@@ -1,14 +1,16 @@
+import { UnsavedDialog } from "../../shared/UnsavedDialog";
 import { useCodeNames } from "../../shared/codeNames";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { recommendationEntryUrl } from "../workforcerecommendationsops/recommendationBrowseApi";
 import {
-  errorOutsideFields,
+  fieldErrorFeedback,
   useFieldErrorFocus,
 } from "../../shared/FieldErrors";
 import { sanitizeNumber } from "../../shared/NumericInput";
 import { Dialog } from "../../shared/Dialog";
+import { ErrorBanner } from "../../shared/Feedback";
 import { ApiError } from "../../shared/api";
 import { useCommitRefresh } from "../../shared/useCommitRefresh";
 import {
@@ -405,6 +407,12 @@ export function AssignmentCreateForm({
       )}
     </label>
   );
+  const formError = error instanceof ApiError
+    ? fieldErrorFeedback(error, (key) =>
+        createFieldsWithMessage.has(key) &&
+        (key !== "billingUnitPrice" || Boolean(paid && canRate)),
+      )
+    : undefined;
   return (
     <>
       <Dialog
@@ -426,11 +434,9 @@ export function AssignmentCreateForm({
             후 직접 수정하지 않습니다.
           </p>
           <div className="assignment-create-wide">
-            <AssignmentError
-              error={errorOutsideFields(error, (key) =>
-                createFieldsWithMessage.has(key),
-              )}
-            />
+            {error instanceof ApiError
+              ? formError && <ErrorBanner {...formError} />
+              : <AssignmentError error={error} />}
           </div>
           {message && (
             <p role="status" className="assignment-create-wide">
@@ -790,25 +796,20 @@ export function AssignmentCreateForm({
           )}
         </div>
       </Dialog>
-      <Dialog
+      <UnsavedDialog
         open={leaving}
-        title="작성 중인 내용을 나가시겠습니까?"
-        confirmLabel="나가기"
-        cancelLabel="계속 작성"
-        onCancel={() => {
+        onContinue={() => {
           leaveToRecommendation.current = undefined;
           setLeaving(false);
         }}
-        onConfirm={() => {
+        onLeave={() => {
           const proceed = leaveToRecommendation.current;
           leaveToRecommendation.current = undefined;
           setLeaving(false);
           onClose();
           proceed?.();
         }}
-      >
-        <p>자동 저장하지 않습니다. 작성한 배정은 폐기됩니다.</p>
-      </Dialog>
+      />
     </>
   );
 }

@@ -49,25 +49,42 @@
   color: var(--bad);
   background: var(--bad-bg);
 }
-.client-select {
-  position: relative;
+.client-select > button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding-inline: 12px;
+  text-align: left;
+  font-weight: 400;
+  background: #f6f7f9;
+  border-color: #e3e7ec;
+  overflow-wrap: anywhere;
+  height: auto;
+}
+.client-select > button > svg {
+  flex-shrink: 0;
+  color: var(--text-sub);
+}
+.client-select > button[aria-invalid="true"] {
+  border-color: var(--bad);
 }
 .client-select-panel {
-  position: absolute;
-  z-index: 20;
-  min-width: 280px;
-  max-width: 100%;
-  padding: 16px;
-  background: var(--surface);
+  min-width: 0;
+  padding: 12px;
   border: 1px solid var(--divider);
-  border-radius: 8px;
-  box-shadow: var(--shadow-lg);
+  border-radius: 6px;
 }
-.client-select-panel form {
-  display: flex;
+.client-select-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   align-items: end;
   margin-bottom: 12px;
+}
+.client-select-search button {
+  min-height: 38px;
 }
 .client-select-panel label {
   display: flex;
@@ -87,6 +104,9 @@
   background: var(--surface);
 }
 @media (max-width: 767px) {
+  .client-select > button {
+    min-height: 44px;
+  }
   .client-bulk-toolbar {
     display: none;
   }

@@ -12,6 +12,8 @@ import {
   type AutomationRun,
 } from "./automationRunsApi";
 
+import "./automationRuns.css";
+
 type Props = { open: boolean; onClose(): void; onOpenReceivables(): void };
 const jobs: Record<AutomationJobCode, string> = {
   DAILY_OPERATIONS: "02시 일일 업무",
@@ -35,8 +37,17 @@ const columns: Column<AutomationRun>[] = [
       </StatusBadge>
     ),
   },
-  { id: "start", label: "최초 시작", render: (r) => formatDateTimeSeconds(r.startedAt) },
-  { id: "end", label: "종료", render: (r) => formatDateTimeSeconds(r.endedAt) },
+  {
+    id: "runTime",
+    label: "최초 시작 / 종료",
+    sourceFields: ["startedAt", "endedAt"],
+    render: (r) => (
+      <div className="automation-run-time">
+        <div><small>시작</small><span>{formatDateTimeSeconds(r.startedAt)}</span></div>
+        <div><small>종료</small><span>{formatDateTimeSeconds(r.endedAt)}</span></div>
+      </div>
+    ),
+  },
   { id: "error", label: "실패 사유", render: (r) => r.errorMessage ?? "–" },
 ];
 export function AutomationRunsPanel(props: Props) {
@@ -141,7 +152,7 @@ function AutomationRunsContent({ onClose, onOpenReceivables }: Props) {
         </button>
       }
     >
-      <section data-testid="automation-runs-content">
+      <section className="sicost-review-table automation-runs-content" data-testid="automation-runs-content">
         {error != null && (
           <ErrorBanner
             message={

@@ -276,7 +276,7 @@ it("dirty 취소 확인·계속작성·나가기는 API0", async () => {
   amount("400");
   await userEvent.click(screen.getByRole("button", { name: "닫기" }));
   const confirm = screen.getByRole("dialog", {
-    name: "저장하지 않은 내용이 있습니다.",
+    name: "저장하지 않고 나갈까요?",
   });
   await userEvent.click(
     within(confirm).getByRole("button", { name: "계속 작성" }),

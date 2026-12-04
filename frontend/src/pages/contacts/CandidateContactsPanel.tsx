@@ -1,7 +1,8 @@
+import { UnsavedDialog } from "../../shared/UnsavedDialog";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { useEffect, useId, useRef, useState } from "react";
 import { DataTable, type Column } from "../../shared/DataTable";
-import { Dialog, ConfirmDialog } from "../../shared/Dialog";
+import { Dialog } from "../../shared/Dialog";
 import {
   ErrorBanner,
   StatusBadge,
@@ -304,6 +305,17 @@ function Contacts({
         pending={pending}
         onConfirm={save}
         onCancel={() => setOpen(false)}
+        cancelLabel={dirty ? "초안 유지하고 닫기" : "취소"}
+        footerStart={dirty && (
+          <button
+            type="button"
+            data-testid="candidate-contact-leave"
+            disabled={pending}
+            onClick={() => setDiscard(true)}
+          >
+            입력 버리기
+          </button>
+        )}
         confirmLabel="연락 저장"
       >
         <div
@@ -381,24 +393,12 @@ function Contacts({
               }
             />
           )}
-          {dirty && (
-            <button
-              type="button"
-              data-testid="candidate-contact-leave"
-              disabled={pending}
-              onClick={() => setDiscard(true)}
-            >
-              입력을 버리고 나가기
-            </button>
-          )}
         </div>
       </Dialog>
-      <ConfirmDialog
+      <UnsavedDialog
         open={active && discard}
-        title="입력 내용 버리기"
-        confirmLabel="버리고 나가기"
-        onCancel={() => setDiscard(false)}
-        onConfirm={() => {
+        onContinue={() => setDiscard(false)}
+        onLeave={() => {
           setDiscard(false);
           setOpen(false);
           setMemo("");
@@ -406,9 +406,8 @@ function Contacts({
           setFields({});
           setSaveError(undefined);
         }}
-      >
-        <p>작성한 연락 메모를 버리시겠습니까?</p>
-      </ConfirmDialog>
+        message={"나가면 작성한 연락 메모가 사라집니다."}
+      />
     </section>
   );
 }

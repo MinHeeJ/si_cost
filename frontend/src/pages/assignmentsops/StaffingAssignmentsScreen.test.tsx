@@ -106,7 +106,7 @@ it("opens shared UI-30 project context only after confirming unsaved changes", a
   fireEvent.click(button);
   expect(close).not.toHaveBeenCalled();
   const guard = await screen.findByRole("dialog", {
-    name: "작성 중인 내용을 나가시겠습니까?",
+    name: "저장하지 않고 나갈까요?",
   });
   fireEvent.click(within(guard).getByRole("button", { name: "계속 작성" }));
   expect(screen.getByTestId("assignment-create-start-date")).toHaveValue(
@@ -116,7 +116,7 @@ it("opens shared UI-30 project context only after confirming unsaved changes", a
   fireEvent.click(button);
   fireEvent.click(
     within(
-      screen.getByRole("dialog", { name: "작성 중인 내용을 나가시겠습니까?" }),
+      screen.getByRole("dialog", { name: "저장하지 않고 나갈까요?" }),
     ).getByRole("button", { name: "나가기" }),
   );
   await waitFor(() =>
@@ -1133,6 +1133,7 @@ it("변경 이력의 입력 시각은 ISO 원문 대신 월일 시분으로 보�
     />,
   );
   await userEvent.click(await screen.findByTestId("assignment-history-tab"));
-  expect(await screen.findByText("admin / 11-16 17:05")).toBeInTheDocument();
+  const registeredAt = await screen.findByText("11-16 17:05");
+  expect(registeredAt.closest("td")).toHaveTextContent("admin");
   expect(screen.queryByText(/2026-11-16T17:05/)).not.toBeInTheDocument();
 });
