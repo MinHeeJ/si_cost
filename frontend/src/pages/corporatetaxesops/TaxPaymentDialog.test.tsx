@@ -419,7 +419,7 @@ it("dirty 납부 확인은 3선택·취소시 입력초안 유지", async () => 
   expect(
     within(dialog).getByRole("button", { name: "변경 버리기" }),
   ).toBeInTheDocument();
-  await userEvent.click(within(dialog).getByRole("button", { name: "취소" }));
+  await userEvent.click(within(dialog).getByRole("button", { name: "계속 작성" }));
   expect(screen.queryByTestId("tax-payment-dialog")).not.toBeInTheDocument();
 });
 it("초안 저장실패는 확인창으로 이동하지 않는다", async () => {

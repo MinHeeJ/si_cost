@@ -279,7 +279,7 @@ it("단건 중지는 bulk-status 한항목만 보내고 취소는 요청하지 �
   expect(api.setClientStatus).not.toHaveBeenCalled();
   fireEvent.click(screen.getByTestId("client-status"));
   dialog = screen.getByRole("dialog", { name: "거래처 중지" });
-  await userEvent.click(within(dialog).getByRole("button", { name: "확인" }));
+  await userEvent.click(within(dialog).getByRole("button", { name: "사용 중지" }));
   await waitFor(() => expect(api.setClientStatus).toHaveBeenCalledOnce());
 });
 it("일괄 중지 후 선택을 해제하고 목록을 갱신해도 거래처별 결과와 사유를 보여 준다", async () => {
@@ -319,7 +319,7 @@ it("일괄 중지 후 선택을 해제하고 목록을 갱신해도 거래처별
     ...pageFixture,
     items: [blocked],
   });
-  await userEvent.click(screen.getByRole("button", { name: "확인" }));
+  await userEvent.click(within(screen.getByRole("dialog", { name: "거래처 사용 중지" })).getByRole("button", { name: "사용 중지" }));
   const result = within(
     await screen.findByRole("dialog", { name: "거래처 처리 결과" }),
   );

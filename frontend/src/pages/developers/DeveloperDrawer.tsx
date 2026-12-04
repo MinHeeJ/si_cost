@@ -182,12 +182,6 @@ export function DeveloperDrawer({
       {loading && <ScreenLoading message="불러오는 중입니다." />}
       {data && (
         <>
-          {historyError && (
-            <ErrorBanner
-              message="변경 이력 건수를 불러오지 못했습니다."
-              onRetry={() => setHistoryRetry((n) => n + 1)}
-            />
-          )}
           <SegmentedTabs
             label="개발자 상세 탭"
             testId="developer-detail-tabs"
@@ -324,12 +318,20 @@ export function DeveloperDrawer({
               <DeveloperProjectExperience key={id} id={id} canEdit={canUpdate} onDirtyChange={setDirty} />
             )}
             {tab === "변경 이력" && (
-              <PeopleChangeHistoryTable
-                targetType="DEVELOPER"
-                targetId={id}
-                targetName={data.name}
-                refreshKey={refreshKey}
-              />
+              <>
+                {historyError && (
+                  <ErrorBanner
+                    message="변경 이력 건수를 불러오지 못했습니다."
+                    onRetry={() => setHistoryRetry((n) => n + 1)}
+                  />
+                )}
+                <PeopleChangeHistoryTable
+                  targetType="DEVELOPER"
+                  targetId={id}
+                  targetName={data.name}
+                  refreshKey={refreshKey}
+                />
+              </>
             )}
           </div>
         </>

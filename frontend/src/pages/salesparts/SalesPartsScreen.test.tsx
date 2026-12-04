@@ -264,7 +264,7 @@ it("중지 확인 취소는 요청 0건, 확인은 useYn만 전송한다", async
   );
   expect(api.putSalesPart).not.toHaveBeenCalled();
   await userEvent.click(screen.getByTestId("sales-part-status-change"));
-  await userEvent.click(screen.getByRole("button", { name: "확인 후 변경" }));
+  await userEvent.click(screen.getByRole("button", { name: "사용 중지" }));
   await waitFor(() =>
     expect(api.putSalesPart).toHaveBeenCalledWith("PART-101", {
       useYn: "N",

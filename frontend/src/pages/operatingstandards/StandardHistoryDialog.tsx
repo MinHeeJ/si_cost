@@ -38,6 +38,7 @@ export function StandardHistoryDialog({
       open
       wide
       title={`${standard.name} · 기준 적용 이력`}
+      hideCancel
       confirmLabel="닫기"
       cancelLabel="취소"
       onConfirm={onClose}

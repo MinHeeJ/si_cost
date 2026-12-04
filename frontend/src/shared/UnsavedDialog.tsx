@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ConfirmDialog } from "./Dialog";
 
 export const UNSAVED_MESSAGE =
@@ -6,14 +7,19 @@ export function UnsavedDialog({
   open,
   onContinue,
   onLeave,
+  pending,
+  message = UNSAVED_MESSAGE,
 }: {
   open: boolean;
   onContinue(): void;
   onLeave(): void;
+  pending?: boolean;
+  message?: ReactNode;
 }) {
   return (
     <ConfirmDialog
       open={open}
+      pending={pending}
       title="저장하지 않고 나갈까요?"
       testId="unsaved-dialog"
       cancelTestId="unsaved-continue"
@@ -23,7 +29,7 @@ export function UnsavedDialog({
       onCancel={onContinue}
       onConfirm={onLeave}
     >
-      <p>{UNSAVED_MESSAGE}</p>
+      <p>{message}</p>
     </ConfirmDialog>
   );
 }

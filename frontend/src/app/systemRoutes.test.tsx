@@ -178,12 +178,11 @@ it("UI-24 passes dirty state to shell navigation and tab close without saving", 
   await userEvent.click(
     await screen.findByRole("checkbox", { name: "민감항목 보기" }),
   );
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   await userEvent.click(screen.getByRole("link", { name: "메뉴" }));
-  expect(confirm).toHaveBeenCalledWith("저장하지 않은 변경을 버릴까요?");
+  await userEvent.click(await screen.findByTestId("unsaved-continue"));
   expect(screen.getByRole("checkbox", { name: "민감항목 보기" })).toBeChecked();
   await userEvent.click(screen.getByRole("button", { name: "권한 탭 닫기" }));
-  expect(confirm).toHaveBeenCalledTimes(2);
+  await userEvent.click(await screen.findByTestId("unsaved-continue"));
   expect(roles.putRole).not.toHaveBeenCalled();
 });
 it.each([
@@ -228,7 +227,7 @@ it("UI-25 registers the existing menu editor and its unsaved departure dialog", 
   fireEvent.change(input, { target: { value: "편집 중 권한" } });
   await userEvent.click(screen.getByRole("link", { name: "권한" }));
   const dialog = await screen.findByRole("dialog", {
-    name: "저장하지 않은 내용이 있습니다.",
+    name: "저장하지 않고 나갈까요?",
   });
   await userEvent.click(
     within(dialog).getByRole("button", { name: "계속 작성" }),

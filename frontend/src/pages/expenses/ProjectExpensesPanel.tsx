@@ -481,7 +481,8 @@ function ExpensesContent({
         open={Boolean(deleting)}
         title="직접 경비 삭제 확인"
         pending={pending}
-        confirmLabel="삭제 확인"
+        danger
+        confirmLabel="삭제"
         onCancel={() => {
           if (!pending) setDeleting(undefined);
         }}

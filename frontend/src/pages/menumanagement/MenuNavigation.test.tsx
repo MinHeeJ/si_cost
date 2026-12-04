@@ -187,12 +187,12 @@ it("열린 dirty 메뉴 중지는 나가기 확인전 입력보존·계속작성
     window.dispatchEvent(new Event("sicost:configuration-committed"));
   });
   const dialog = await screen.findByRole("dialog", {
-    name: "저장하지 않은 내용이 있습니다.",
+    name: "저장하지 않고 나갈까요?",
   });
   expect(screen.getByText("메뉴 편집 본문")).toBeVisible();
   expect(screen.getByTestId("current-path")).toHaveTextContent("/UI-25");
   await userEvent.click(
-    within(dialog).getByRole("button", { name: "버리기/나가기" }),
+    within(dialog).getByRole("button", { name: "나가기" }),
   );
   await waitFor(() =>
     expect(screen.getByTestId("current-path")).toHaveTextContent("/UI-16"),

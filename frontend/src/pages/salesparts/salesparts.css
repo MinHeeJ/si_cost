@@ -38,13 +38,6 @@
 .sicost-dialog.sales-part-create-modal {
   width: min(560px, 100%);
 }
-.sales-part-create-modal > header {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--divider);
-}
-.sales-part-create-modal > .sicost-dialog-body {
-  padding-top: 16px;
-}
 .sales-part-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

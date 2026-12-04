@@ -179,6 +179,15 @@ function BusinessPlanImportSession({
         confirmLabel="전체 변경"
         onConfirm={() => finish("ALL")}
         onCancel={() => finish()}
+        footerStart={
+          <button
+            type="button"
+            data-testid="business-plan-import-keep-closed"
+            onClick={() => finish("KEEP_CLOSED")}
+          >
+            마감한 달은 두기
+          </button>
+        }
       >
         <section data-testid="business-plan-import-confirmation">
           <p>
@@ -192,13 +201,6 @@ function BusinessPlanImportSession({
               ) ?? []
             }
           />
-          <button
-            type="button"
-            data-testid="business-plan-import-keep-closed"
-            onClick={() => finish("KEEP_CLOSED")}
-          >
-            마감한 달은 두기
-          </button>
         </section>
       </Dialog>
     </>

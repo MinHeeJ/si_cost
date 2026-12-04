@@ -1002,6 +1002,13 @@ button.sicost-download-button::before {
   font-size: 18px;
   line-height: 26px;
 }
+.sicost-dialog.sicost-dialog-divided > header {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--divider);
+}
+.sicost-dialog.sicost-dialog-divided > .sicost-dialog-body {
+  padding-top: 16px;
+}
 .sicost-dialog-body {
   padding: 6px 24px 18px;
   line-height: 21px;

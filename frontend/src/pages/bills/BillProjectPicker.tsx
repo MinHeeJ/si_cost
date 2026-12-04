@@ -51,7 +51,8 @@ export function BillProjectPicker({
     <Dialog
       open
       title="프로젝트 선택"
-      className="bill-form-modal"
+      headerDivider
+        className="bill-form-modal"
       onCancel={onClose}
       onConfirm={onClose}
       confirmLabel="닫기"

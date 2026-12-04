@@ -27,6 +27,7 @@ export function UserStatusResultsDialog({
       title="일괄 상태 변경 결과"
       onCancel={onClose}
       onConfirm={onClose}
+      hideCancel
       confirmLabel="닫기"
       wide
       testId="user-status-results"
@@ -186,6 +187,8 @@ export function UserBulkStatusToolbar({
         }
         pending={pending}
         onCancel={() => setAction(undefined)}
+        danger={action === "STOP"}
+        confirmLabel={action === "STOP" ? "사용 중지" : "다시 사용"}
         onConfirm={save}
         testId="user-bulk-confirm"
         confirmTestId="user-bulk-confirm-save"

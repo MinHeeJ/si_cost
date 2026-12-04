@@ -1,3 +1,4 @@
+import { UnsavedDialog } from "../../shared/UnsavedDialog";
 import { ScreenLoading } from "../../shared/ScreenLoading";
 import { TableControlIcon } from "../../shared/Icon";
 import { FieldHelp } from "../../shared/FieldHelp";
@@ -99,6 +100,12 @@ export function DeveloperPoolScreen({
   >({});
   const [form, setForm] = useState<{ developer?: api.DeveloperDetail }>(),
     [id, setId] = useState<string>();
+  const developerDirty = useRef(false);
+  const [editRequest, setEditRequest] = useState<{ proceed(): void; cancel(): void }>();
+  const reportFormDirty = useCallback((dirty: boolean) => {
+    developerDirty.current = dirty;
+    onDirtyChange?.(dirty);
+  }, [onDirtyChange]);
   const [notice, setNotice] = useState(""),
     [committed, setCommitted] = useState<string>(),
     [refreshKey, setRefreshKey] = useState(0);
@@ -108,10 +115,12 @@ export function DeveloperPoolScreen({
   const sequence = useRef(0),
     scroll = useRef(0);
   useEffect(() => {
-    if (!active) return;
     const params = new URLSearchParams(location.search);
     const editId = params.get("editDeveloperId");
-    if (!editId) return;
+    if (!active || !editId) {
+      setEditRequest(undefined);
+      return;
+    }
     params.delete("editDeveloperId");
     const clearQuery = () =>
       navigate(
@@ -122,12 +131,8 @@ export function DeveloperPoolScreen({
         },
         { replace: true, state: location.state },
       );
-    if (form && !window.confirm("저장하지 않은 변경을 버릴까요?")) {
-      clearQuery();
-      return;
-    }
     let current = true;
-    void api
+    const proceed = () => void api
       .getDeveloper(editId)
       .then((developer) => {
         if (current) {
@@ -142,6 +147,8 @@ export function DeveloperPoolScreen({
           clearQuery();
         }
       });
+    if (form && developerDirty.current) setEditRequest({ proceed, cancel: clearQuery });
+    else proceed();
     return () => {
       current = false;
     };
@@ -452,7 +459,7 @@ export function DeveloperPoolScreen({
           developer={form.developer}
           onClose={() => setForm(undefined)}
           onSaved={saved}
-          onDirtyChange={onDirtyChange}
+          onDirtyChange={reportFormDirty}
         />
       )}
       <>
@@ -751,6 +758,17 @@ export function DeveloperPoolScreen({
           }}
         />
       )}
+      <UnsavedDialog
+        open={active && Boolean(editRequest)}
+        onContinue={() => {
+          editRequest?.cancel();
+          setEditRequest(undefined);
+        }}
+        onLeave={() => {
+          editRequest?.proceed();
+          setEditRequest(undefined);
+        }}
+      />
     </section>
   );
 }

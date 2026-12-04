@@ -264,6 +264,7 @@ export function PayrollDialog({
         wide
         onConfirm={onClose}
         onCancel={onClose}
+        hideCancel
         confirmLabel="닫기"
         cancelLabel="취소"
       >
@@ -500,6 +501,7 @@ export function PayrollDialog({
           title="급여 업로드 결과"
           onConfirm={() => setSavedResult(undefined)}
           onCancel={() => setSavedResult(undefined)}
+          hideCancel
           confirmLabel="닫기"
         >
           <section data-testid="payroll-saved-result">

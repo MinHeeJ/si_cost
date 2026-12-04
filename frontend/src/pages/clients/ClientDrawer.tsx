@@ -414,6 +414,8 @@ function ClientDrawerContent({
         title={client?.useYn === "Y" ? "거래처 중지" : "거래처 재개"}
         pending={pending}
         onCancel={() => setStatusConfirm(false)}
+        danger={client?.useYn === "Y"}
+        confirmLabel={client?.useYn === "Y" ? "사용 중지" : "다시 사용"}
         onConfirm={changeStatus}
       >
         <p>

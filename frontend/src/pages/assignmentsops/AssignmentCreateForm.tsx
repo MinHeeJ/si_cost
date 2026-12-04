@@ -1,3 +1,4 @@
+import { UnsavedDialog } from "../../shared/UnsavedDialog";
 import { useCodeNames } from "../../shared/codeNames";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useEffect, useRef, useState } from "react";
@@ -795,25 +796,20 @@ export function AssignmentCreateForm({
           )}
         </div>
       </Dialog>
-      <Dialog
+      <UnsavedDialog
         open={leaving}
-        title="작성 중인 내용을 나가시겠습니까?"
-        confirmLabel="나가기"
-        cancelLabel="계속 작성"
-        onCancel={() => {
+        onContinue={() => {
           leaveToRecommendation.current = undefined;
           setLeaving(false);
         }}
-        onConfirm={() => {
+        onLeave={() => {
           const proceed = leaveToRecommendation.current;
           leaveToRecommendation.current = undefined;
           setLeaving(false);
           onClose();
           proceed?.();
         }}
-      >
-        <p>자동 저장하지 않습니다. 작성한 배정은 폐기됩니다.</p>
-      </Dialog>
+      />
     </>
   );
 }

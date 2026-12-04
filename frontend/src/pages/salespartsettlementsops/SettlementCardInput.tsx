@@ -321,12 +321,22 @@ export function SettlementCardInput({
       {guard.request && (
         <Dialog
           open
-          title="저장하지 않은 카드 사용액"
+          title="저장하지 않고 나갈까요?"
           pending={pending}
           onConfirm={guard.saveAndGo}
           onCancel={guard.stay}
           confirmLabel="저장 후 이동"
-          cancelLabel="계속 편집"
+          cancelLabel="계속 작성"
+          footerStart={
+            <button
+              type="button"
+              data-testid="settlement-dirty-discard"
+              disabled={pending}
+              onClick={guard.discardAndGo}
+            >
+              나가기
+            </button>
+          }
         >
           <div
             data-testid="settlement-dirty-dialog"
@@ -336,14 +346,6 @@ export function SettlementCardInput({
               {current.partId} / {current.month} · 저장 전 카드 {draft}
             </p>
             <p>저장한 뒤 이동하거나 변경을 버릴 수 있습니다</p>
-            <button
-              type="button"
-              data-testid="settlement-dirty-discard"
-              disabled={pending}
-              onClick={guard.discardAndGo}
-            >
-              버리기
-            </button>
           </div>
         </Dialog>
       )}

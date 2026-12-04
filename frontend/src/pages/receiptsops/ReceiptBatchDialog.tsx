@@ -1,7 +1,8 @@
+import { UnsavedDialog } from "../../shared/UnsavedDialog";
 import { useRef, useState } from "react";
 import { ApiError } from "../../shared/api";
 import { DataTable, type Column } from "../../shared/DataTable";
-import { ConfirmDialog, Dialog } from "../../shared/Dialog";
+import { Dialog } from "../../shared/Dialog";
 import { ErrorBanner } from "../../shared/Feedback";
 import { Text } from "../../shared/Text";
 import { formatDecimal } from "../../shared/format";
@@ -338,15 +339,11 @@ export function ReceiptBatchDialog({
         </section>
       </Dialog>
       {cancelConfirm && (
-        <ConfirmDialog
+        <UnsavedDialog
           open
-          title="입금 입력 취소"
-          onCancel={() => setCancelConfirm(false)}
-          onConfirm={onClose}
-          confirmLabel="입력 취소"
-        >
-          입력한 내용을 버리고 돌아가시겠습니까?
-        </ConfirmDialog>
+          onContinue={() => setCancelConfirm(false)}
+          onLeave={onClose}
+        />
       )}
     </>
   );

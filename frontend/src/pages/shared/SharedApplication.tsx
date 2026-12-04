@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, type Location } from "react-router-dom"
 import { ApiError } from "../../shared/api";
 import { ScreenPermissionContext } from "../../shared/permission/PermissionBoundary";
 import { Dialog } from "../../shared/Dialog";
+import { UnsavedDialog } from "../../shared/UnsavedDialog";
 import { ErrorBanner, Toast } from "../../shared/Feedback";
 import { Icon } from "../../shared/Icon";
 import { Brand } from "../../shared/Brand";
@@ -113,6 +114,25 @@ function SharedApplicationContent({
     [groups, setGroups] = useState<string[]>([]);
   const openTabs = useRef(["UI-16"]);
   const lastTabLocation = useRef<Location>();
+  const tabDecision = useRef<((accepted: boolean) => void) | null>(null);
+  const [tabConfirmation, setTabConfirmation] = useState<{
+    dirty: boolean;
+    replaceName?: string;
+  }>();
+  useEffect(() => () => tabDecision.current?.(false), []);
+  function confirmTab(dirty: boolean, replaceName?: string) {
+    if (tabDecision.current) return Promise.resolve(false);
+    return new Promise<boolean>((resolve) => {
+      tabDecision.current = resolve;
+      setTabConfirmation({ dirty, replaceName });
+    });
+  }
+  function finishTabConfirmation(accepted: boolean) {
+    const decide = tabDecision.current;
+    tabDecision.current = null;
+    setTabConfirmation(undefined);
+    decide?.(accepted);
+  }
   const [tabs, setTabs] = useState(openTabs.current),
     [dialog, setDialog] = useState<"settings" | "favorites" | "profile" | null>(
       null,
@@ -365,16 +385,14 @@ function SharedApplicationContent({
 
     const replaceable = opened.filter((item) => item !== "UI-16" && item !== currentId);
     const oldest = lru.current.find((item) => replaceable.includes(item)) ?? replaceable[0];
-    if (
-      !oldest ||
-      !window.confirm(`${byScreen(oldest)?.name ?? oldest} 화면을 닫고 이동할까요?`)
-    )
-      return false;
-    if (isDirty?.(oldest) && !window.confirm("저장하지 않은 변경을 버릴까요?"))
-      return false;
-
-    updateTabs([...opened.filter((item) => item !== oldest), id]);
-    return true;
+    if (!oldest) return false;
+    return confirmTab(Boolean(isDirty?.(oldest)), byScreen(oldest)?.name ?? oldest)
+      .then((accepted) => {
+        if (!accepted) return false;
+        const current = openTabs.current.filter((item) => item !== oldest);
+        if (!current.includes(id)) updateTabs([...current, id]);
+        return true;
+      });
   };
   useEffect(() => {
     if (!menus || !nodes.length) return;
@@ -395,10 +413,17 @@ function SharedApplicationContent({
       return;
     }
     const previousLocation = lastTabLocation.current;
-    if (!openTab(valid, previousLocation?.pathname.slice(1) ?? active)) {
+    const opened = openTab(valid, previousLocation?.pathname.slice(1) ?? active);
+    if (opened !== true) {
       if (previousLocation) {
         const { pathname, search, hash, state } = previousLocation;
         navigate({ pathname, search, hash }, { replace: true, state });
+      }
+      if (opened instanceof Promise) {
+        const { pathname, search, hash, state } = location;
+        void opened.then((accepted) => {
+          if (accepted) navigate({ pathname, search, hash }, { replace: true, state });
+        });
       }
       return;
     }
@@ -433,8 +458,8 @@ function SharedApplicationContent({
     id: string,
     financialConfirmed = false,
     state?: unknown,
-  ): boolean | undefined => {
-    if (!byScreen(id) || !visibleOnDevice(id)) return;
+  ): boolean | Promise<boolean> => {
+    if (!byScreen(id) || !visibleOnDevice(id)) return false;
     if (
       !financialConfirmed &&
       ["UI-10", "UI-19", "UI-25"].includes(active) &&
@@ -450,17 +475,21 @@ function SharedApplicationContent({
         }),
       )
     )
-      return;
-    if (
-      active === "UI-24" &&
-      id !== active &&
-      isDirty?.(active) &&
-      !window.confirm("저장하지 않은 변경을 버릴까요?")
-    )
-      return;
-    if (!openTab(id, active)) return;
-    navigate(`/${id}`, { state });
-    return true;
+      return false;
+    const move = (discardCurrent = false) => {
+      const opened = openTab(id, active);
+      const navigateIfOpened = (accepted: boolean) => {
+        if (!accepted) return false;
+        if (discardCurrent) updateTabs(openTabs.current.filter((item) => item !== active));
+        navigate(`/${id}`, { state });
+        return true;
+      };
+      return opened instanceof Promise ? opened.then(navigateIfOpened) : navigateIfOpened(opened);
+    };
+    if (active === "UI-24" && id !== active && isDirty?.(active)) {
+      return confirmTab(true).then((accepted) => accepted ? move(true) : false);
+    }
+    return move();
   };
   const close = (id: string, financialConfirmed = false) => {
     if (
@@ -478,15 +507,18 @@ function SharedApplicationContent({
       )
     )
       return;
-    if (
-      id === "UI-16" ||
-      (id !== "UI-10" &&
-        isDirty?.(id) &&
-        !window.confirm("저장하지 않은 변경을 버릴까요?"))
-    )
+    if (id === "UI-16") return;
+    const closeTab = () => {
+      updateTabs(openTabs.current.filter((item) => item !== id));
+      if (id === active) navigate("/UI-16");
+    };
+    if (id !== "UI-10" && isDirty?.(id)) {
+      void confirmTab(true).then((accepted) => {
+        if (accepted) closeTab();
+      });
       return;
-    updateTabs(openTabs.current.filter((item) => item !== id));
-    if (id === active) navigate("/UI-16");
+    }
+    closeTab();
   };
   const star = (id: string) => {
     if (!byScreen(id)) return;
@@ -630,17 +662,13 @@ function SharedApplicationContent({
             onBadges={setNotificationBadges}
             onOpenTarget={(link) => {
               const target = notificationDestination(link);
-              return (
-                target !== null &&
-                Boolean(
-                  go(
-                    target.screenId,
-                    false,
-                    target.screenId === "UI-13" && link.linkKey === null
-                      ? { fromActivity: true, section: "receivables" }
-                      : target.state,
-                  ),
-                )
+              if (!target) return false;
+              return go(
+                target.screenId,
+                false,
+                target.screenId === "UI-13" && link.linkKey === null
+                  ? { fromActivity: true, section: "receivables" }
+                  : target.state,
               );
             }}
           />
@@ -989,22 +1017,35 @@ function SharedApplicationContent({
         mode={utility}
         onClose={() => setUtility(null)}
       />
-      <Dialog
+      <UnsavedDialog
         open={Boolean(menuDeparture)}
-        title="저장하지 않은 내용이 있습니다."
-        cancelLabel="계속 작성"
-        confirmLabel="버리기/나가기"
-        onCancel={() => setMenuDeparture(null)}
-        onConfirm={() => {
+        message="메뉴 설정이 변경되었습니다. 나가면 저장하지 않은 내용이 사라지고 사용 가능한 메뉴로 이동합니다."
+        onContinue={() => setMenuDeparture(null)}
+        onLeave={() => {
           menuDeparture?.();
           setMenuDeparture(null);
         }}
-      >
-        <p>
-          메뉴 사용·PC 설정이 변경되었습니다. 미저장 내용을 버리고 첫 진입
-          가능한 메뉴로 이동할까요?
-        </p>
-      </Dialog>
+      />
+      {tabConfirmation?.dirty ? (
+        <UnsavedDialog
+          open
+          message={tabConfirmation.replaceName
+            ? `${tabConfirmation.replaceName} 탭을 닫고 이동합니다. 저장하지 않은 내용은 사라집니다.`
+            : undefined}
+          onContinue={() => finishTabConfirmation(false)}
+          onLeave={() => finishTabConfirmation(true)}
+        />
+      ) : (
+        <Dialog
+          open={Boolean(tabConfirmation)}
+          title="탭을 닫고 이동할까요?"
+          confirmLabel="닫고 이동"
+          onCancel={() => finishTabConfirmation(false)}
+          onConfirm={() => finishTabConfirmation(true)}
+        >
+          <p>열린 탭이 많아 {tabConfirmation?.replaceName} 탭을 닫고 이동합니다.</p>
+        </Dialog>
+      )}
       <ProfileDialog
         open={dialog === "profile"}
         onClose={() => setDialog(null)}
@@ -1109,8 +1150,8 @@ function SharedApplicationContent({
       <Dialog
         open={dialog === "favorites"}
         title="즐겨찾기 목록 편집"
-        cancelLabel="닫기"
-        confirmLabel="완료"
+        hideCancel
+        confirmLabel="닫기"
         onCancel={() => setDialog(null)}
         onConfirm={() => setDialog(null)}
         pending={pending}

@@ -292,7 +292,7 @@ it("삭제 취소는 요청0이며 확인만 선택 복합키를 보낸다", asy
   await userEvent.click(within(dialog).getByRole("button", { name: "취소" }));
   expect(api.deleteProjectExpense).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("button", { name: "삭제" }));
-  await userEvent.click(screen.getByRole("button", { name: "삭제 확인" }));
+  await userEvent.click(within(screen.getByRole("dialog", { name: "직접 경비 삭제 확인" })).getByRole("button", { name: "삭제" }));
   await waitFor(() =>
     expect(api.deleteProjectExpense).toHaveBeenCalledWith("EXPENSE-1", row, {
       year: 2026,

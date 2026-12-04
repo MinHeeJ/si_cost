@@ -265,7 +265,7 @@ export function CandidateForm({
       <Dialog
         open={open}
         wide
-        className="candidate-form-dialog"
+        headerDivider
         title={candidate ? "외부 인력 후보 수정" : "외부 인력 후보 등록"}
         pending={pending}
         onConfirm={save}

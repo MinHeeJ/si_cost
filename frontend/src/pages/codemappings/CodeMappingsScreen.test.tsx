@@ -194,7 +194,7 @@ describe("엑셀 표기 대응", () => {
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("독립 표기")).toBeInTheDocument();
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "삭제 확인" }),
+      within(dialog).getByRole("button", { name: "삭제" }),
     );
     await waitFor(() =>
       expect(api.deleteCodeMappings).toHaveBeenCalledWith({
@@ -216,7 +216,7 @@ describe("엑셀 표기 대응", () => {
     await userEvent.click(screen.getByRole("button", { name: "선택 삭제" }));
     await userEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", {
-        name: "삭제 확인",
+        name: "삭제",
       }),
     );
     await screen.findByText("다른 사용자가 변경했습니다.");
@@ -235,7 +235,7 @@ describe("엑셀 표기 대응", () => {
     await userEvent.click(screen.getAllByRole("checkbox")[1]);
     await userEvent.click(screen.getByRole("button", { name: "선택 삭제" }));
     const dialog = screen.getByRole("dialog"),
-      button = within(dialog).getByRole("button", { name: "삭제 확인" });
+      button = within(dialog).getByRole("button", { name: "삭제" });
     fireEvent.click(button);
     fireEvent.click(button);
     await waitFor(() =>

@@ -890,7 +890,8 @@ export function CommonCodesScreen({
         open={canDelete && Boolean(deleting)}
         title="코드 삭제 확인"
         pending={pending}
-        confirmLabel="삭제 확인"
+        danger
+        confirmLabel="삭제"
         onCancel={() => setDeleting(undefined)}
         onConfirm={deleteCode}
       >

@@ -597,19 +597,41 @@ function SalesPartDetailDialog({
         closeTestId="sales-part-drawer-close"
         pending={pending}
         onClose={() => guard(onClose)}
-        actions={
-          canUpdate && onStandardChange ? (
-            <button
-              className="sicost-primary"
-              data-testid="sales-part-standard-change"
-              type="button"
-              disabled={pending}
-              onClick={() => guard(() => onStandardChange(detail))}
-            >
-              기준 변경
-            </button>
-          ) : null
-        }
+        actions={canUpdate && (
+          <>
+            {onStandardChange && (
+              <button
+                className="sicost-primary"
+                data-testid="sales-part-standard-change"
+                type="button"
+                disabled={pending}
+                onClick={() => guard(() => onStandardChange(detail))}
+              >
+                기준 변경
+              </button>
+            )}
+            {!editing && (
+              <>
+                <button
+                  data-testid="sales-part-rename"
+                  type="button"
+                  disabled={pending}
+                  onClick={() => setEditing(true)}
+                >
+                  이름 수정
+                </button>
+                <button
+                  data-testid="sales-part-status-change"
+                  type="button"
+                  disabled={pending}
+                  onClick={() => setConfirmStatus(true)}
+                >
+                  {detail.part.useYn === "Y" ? "중지" : "재개"}
+                </button>
+              </>
+            )}
+          </>
+        )}
       >
         <div
           data-testid="sales-part-detail-dialog"
@@ -626,7 +648,7 @@ function SalesPartDetailDialog({
               onRetry={() => guard(onReload)}
             />
           )}
-          {canUpdate && (editing ? (
+          {canUpdate && editing && (
             <div className="sales-part-toolbar">
               <Text
                 label="파트명 수정"
@@ -657,24 +679,7 @@ function SalesPartDetailDialog({
                 수정 취소
               </button>
             </div>
-          ) : (
-            <div className="sales-part-toolbar">
-              <button
-                data-testid="sales-part-rename"
-                type="button"
-                onClick={() => setEditing(true)}
-              >
-                이름 수정
-              </button>
-              <button
-                data-testid="sales-part-status-change"
-                type="button"
-                onClick={() => setConfirmStatus(true)}
-              >
-                {detail.part.useYn === "Y" ? "중지" : "재개"}
-              </button>
-            </div>
-          ))}
+          )}
           <SegmentedTabList as="div" role="tablist" aria-label="파트 상세">
             <>
               {["현재 기준", "기준 이력", "변경 이력"].map((label) => (
@@ -731,7 +736,8 @@ function SalesPartDetailDialog({
         open={confirmStatus}
         title={detail.part.useYn === "Y" ? "영업 파트 중지" : "영업 파트 재개"}
         pending={pending}
-        confirmLabel="확인 후 변경"
+        danger={detail.part.useYn === "Y"}
+        confirmLabel={detail.part.useYn === "Y" ? "사용 중지" : "다시 사용"}
         onConfirm={() => save(true)}
         onCancel={() => setConfirmStatus(false)}
       >

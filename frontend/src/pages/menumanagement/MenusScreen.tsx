@@ -537,12 +537,12 @@ export function MenusScreen({
       {leave && (
         <Dialog
           open
-          title="저장하지 않은 내용이 있습니다."
+          title="저장하지 않고 나갈까요?"
           testId="menus-dirty-dialog"
           cancelTestId="menus-dirty-stay"
           confirmTestId="menus-dirty-discard"
           cancelLabel="계속 작성"
-          confirmLabel="버리기/나가기"
+          confirmLabel="나가기"
           pending={pending}
           onCancel={() => setLeave(undefined)}
           onConfirm={() => {

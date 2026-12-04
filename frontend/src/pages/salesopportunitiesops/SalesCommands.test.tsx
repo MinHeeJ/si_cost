@@ -328,7 +328,7 @@ it("상태 버튼으로 견적 탭에 들어가 그 자리에서 승인하고 �
   });
   await userEvent.click(reopened.getByRole("button", { name: "승인" }));
   const approval = within(screen.getByRole("dialog", { name: "견적 승인" }));
-  await userEvent.click(approval.getByRole("button", { name: "확인" }));
+  await userEvent.click(approval.getByRole("button", { name: "견적 승인" }));
   expect(await reopened.findByTestId("approval-history-2")).toBeVisible();
   expect(reopened.getByText("저장했습니다.")).toBeVisible();
   expect(reopened.getByRole("tab", { name: "견적 점검/승인 이력" })).toHaveAttribute("aria-selected", "true");
@@ -422,7 +422,7 @@ it("rejection retains full optional reason, submits once, and refreshes only aft
   await userEvent.click(screen.getByRole("button", { name: "반려" }));
   const input = screen.getByLabelText("반려 사유 (선택, 300자)");
   await userEvent.type(input, "조건 확인 필요");
-  await userEvent.click(screen.getByRole("button", { name: "확인" }));
+  await userEvent.click(screen.getByRole("button", { name: "견적 반려" }));
   await waitFor(() =>
     expect(api.createSalesOpportunityApproval).toHaveBeenCalledWith(
       o,
@@ -447,7 +447,7 @@ it("overlong reason shows field error without truncating or posting", async () =
   await user.click(screen.getByRole("button", { name: "반려" }));
   await user.click(screen.getByLabelText("반려 사유 (선택, 300자)"));
   await user.paste("가".repeat(301));
-  await userEvent.click(screen.getByRole("button", { name: "확인" }));
+  await userEvent.click(screen.getByRole("button", { name: "견적 반려" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("300자 이하");
   expect(screen.getByLabelText("반려 사유 (선택, 300자)")).toHaveValue(
     "가".repeat(301),
@@ -470,7 +470,7 @@ it("QUOTE_CHANGED keeps dialog and input, never automatically retries mutation",
     screen.getByLabelText("반려 사유 (선택, 300자)"),
     "보존",
   );
-  await userEvent.click(screen.getByRole("button", { name: "확인" }));
+  await userEvent.click(screen.getByRole("button", { name: "견적 반려" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("quote-trace");
   expect(screen.getByLabelText("반려 사유 (선택, 300자)")).toHaveValue("보존");
   expect(api.createSalesOpportunityApproval).toHaveBeenCalledTimes(1);
@@ -555,7 +555,7 @@ it("only STOP exposes resume with no old reservation restoration", async () => {
   expect(screen.getByRole("dialog")).toHaveTextContent(
     "해제한 가배정은 복원하지 않습니다",
   );
-  await userEvent.click(screen.getByRole("button", { name: "확인" }));
+  await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "다시 사용" }));
   await waitFor(() =>
     expect(api.saveSalesOpportunityResume).toHaveBeenCalledWith(o),
   );

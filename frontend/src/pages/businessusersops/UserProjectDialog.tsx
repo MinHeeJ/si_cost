@@ -1,3 +1,4 @@
+import { UnsavedDialog } from "../../shared/UnsavedDialog";
 import { FieldHelp } from "../../shared/FieldHelp";
 import { useEffect, useState } from "react";
 import { ApiError } from "../../shared/api";
@@ -344,19 +345,12 @@ export function UserProjectDialog({
           </p>
         </div>
       </Dialog>
-      <Dialog
+      <UnsavedDialog
         open={leaving}
-        title="작성 취소"
         pending={pending}
-        onCancel={() => setLeaving(false)}
-        cancelLabel="계속 작성"
-        confirmLabel="나가기"
-        onConfirm={onClose}
-      >
-        <p data-testid="user-project-leave-dialog">
-          저장하지 않은 내용이 있습니다.
-        </p>
-      </Dialog>
+        onContinue={() => setLeaving(false)}
+        onLeave={onClose}
+      />
     </>
   );
 }

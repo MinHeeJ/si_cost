@@ -1,3 +1,4 @@
+import { UnsavedDialog } from "../../shared/UnsavedDialog";
 import { formatDecimal } from "../../shared/format";
 import { useFieldPermission } from "../../shared/permission/PermissionBoundary";
 import { FieldHelp } from "../../shared/FieldHelp";
@@ -560,16 +561,11 @@ export function AssignmentChangeDialog({
           )}
         </div>
       </Dialog>
-      <Dialog
+      <UnsavedDialog
         open={leaving}
-        title="작성 중인 내용을 나가시겠습니까?"
-        confirmLabel="나가기"
-        cancelLabel="계속 작성"
-        onCancel={() => setLeaving(false)}
-        onConfirm={onClose}
-      >
-        <p>자동 저장하지 않습니다. 입력은 확인 전까지 유지됩니다.</p>
-      </Dialog>
+        onContinue={() => setLeaving(false)}
+        onLeave={onClose}
+      />
     </>
   );
 }
@@ -624,7 +620,8 @@ export function AssignmentBulkDialog({
       open
       title={result ? "일괄 결과" : "일괄 처리 확인"}
       pending={pending}
-      confirmLabel={result ? "확인" : "확인 후 처리"}
+      hideCancel={Boolean(result)}
+      confirmLabel={result ? "닫기" : "확인 후 처리"}
       confirmDisabled={!result && !items.length}
       onConfirm={submit}
       onCancel={onClose}

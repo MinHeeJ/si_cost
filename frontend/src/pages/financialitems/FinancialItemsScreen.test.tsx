@@ -160,7 +160,7 @@ it.each(["먼저 저장", "변경 버리기"])(
     expect(screen.getByTestId("financial-upload-button")).toBeDisabled();
     expect(screen.queryByTestId("b7-file-input")).not.toBeInTheDocument();
     await userEvent.click(
-      within(confirmation).getByRole("button", { name: "취소" }),
+      within(confirmation).getByRole("button", { name: "계속 작성" }),
     );
     expect(screen.getByTestId("financial-items-new-1-item-name")).toHaveValue(
       "임대료",
@@ -484,9 +484,9 @@ it("period movement offers stay, discard and save, with failed save leaving peri
   await addItem();
   await userEvent.click(screen.getByTestId("financial-month-2026-06"));
   expect(await screen.findByRole("dialog")).toHaveTextContent(
-    "저장 안 한 내용이 있습니다",
+    "저장하지 않고 나갈까요?",
   );
-  await userEvent.click(screen.getByRole("button", { name: "계속 편집" }));
+  await userEvent.click(screen.getByRole("button", { name: "계속 작성" }));
   expect(screen.getByTestId("financial-month-2026-07")).toHaveAttribute(
     "aria-pressed",
     "true",

@@ -383,7 +383,7 @@ describe("공통코드 편집 계약", () => {
       await screen.findByRole("button", { name: "A 삭제" }),
     );
     expect(api.deleteGroupCode).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "삭제 확인" }));
+    await userEvent.click(screen.getByRole("button", { name: "삭제" }));
     await waitFor(() =>
       expect(api.deleteGroupCode).toHaveBeenCalledWith(
         "EDUCATION",

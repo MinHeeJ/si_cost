@@ -106,7 +106,7 @@ it("opens shared UI-30 project context only after confirming unsaved changes", a
   fireEvent.click(button);
   expect(close).not.toHaveBeenCalled();
   const guard = await screen.findByRole("dialog", {
-    name: "작성 중인 내용을 나가시겠습니까?",
+    name: "저장하지 않고 나갈까요?",
   });
   fireEvent.click(within(guard).getByRole("button", { name: "계속 작성" }));
   expect(screen.getByTestId("assignment-create-start-date")).toHaveValue(
@@ -116,7 +116,7 @@ it("opens shared UI-30 project context only after confirming unsaved changes", a
   fireEvent.click(button);
   fireEvent.click(
     within(
-      screen.getByRole("dialog", { name: "작성 중인 내용을 나가시겠습니까?" }),
+      screen.getByRole("dialog", { name: "저장하지 않고 나갈까요?" }),
     ).getByRole("button", { name: "나가기" }),
   );
   await waitFor(() =>

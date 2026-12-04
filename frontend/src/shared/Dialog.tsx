@@ -11,6 +11,7 @@ export type DialogProps = {
   title: string;
   titleHelp?: ReactNode;
   className?: string;
+  headerDivider?: boolean;
   children: ReactNode;
   pending?: boolean;
   onConfirm(): void | Promise<void>;
@@ -43,6 +44,7 @@ export function Dialog({
   title,
   titleHelp,
   className,
+  headerDivider = false,
   children,
   pending = false,
   onConfirm,
@@ -178,7 +180,7 @@ export function Dialog({
         noValidate={noValidate}
         ref={ref}
         data-testid={testId}
-        className={`sicost-dialog${wide ? " sicost-dialog-wide" : ""}${fullPage ? " sicost-dialog-page" : ""}${className ? ` ${className}` : ""}`}
+        className={`sicost-dialog${wide ? " sicost-dialog-wide" : ""}${fullPage ? " sicost-dialog-page" : ""}${headerDivider ? " sicost-dialog-divided" : ""}${className ? ` ${className}` : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

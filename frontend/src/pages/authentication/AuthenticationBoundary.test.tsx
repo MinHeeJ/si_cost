@@ -1,4 +1,4 @@
-import {
+import { within,
   act,
   cleanup,
   fireEvent,
@@ -211,6 +211,12 @@ describe("authentication consumer boundaries", () => {
     render(<SessionIndicator />);
     await act(async () => {});
     fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
+    const confirmation = screen.getByRole("dialog", { name: "로그아웃할까요?" });
+    fireEvent.click(within(confirmation).getByRole("button", { name: "취소" }));
+    expect(api.authenticate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
+    const dialog = screen.getByRole("dialog", { name: "로그아웃할까요?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "로그아웃" }));
     await waitFor(() =>
       expect(api.clearAuthentication).toHaveBeenCalledTimes(1),
     );
@@ -226,6 +232,8 @@ describe("authentication consumer boundaries", () => {
     render(<SessionIndicator />);
     await act(async () => {});
     fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
+    const dialog = screen.getByRole("dialog", { name: "로그아웃할까요?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "로그아웃" }));
     await screen.findByText("네트워크 응답을 확인할 수 없습니다.");
     await waitFor(() => expect(api.session).toHaveBeenCalledTimes(2));
     expect(api.clearAuthentication).not.toHaveBeenCalled();

@@ -62,13 +62,6 @@
   gap: 4px;
   white-space: nowrap;
 }
-.sales-opportunity-developer-dialog > header {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--divider);
-}
-.sales-opportunity-developer-dialog > .sicost-dialog-body {
-  padding-top: 14px;
-}
 .sales-opportunity-developer-selector {
   display: grid;
   gap: 16px;

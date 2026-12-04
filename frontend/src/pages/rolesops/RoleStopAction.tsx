@@ -124,7 +124,8 @@ export function RoleStopAction({
           setError(undefined);
         }}
         onConfirm={confirm}
-        confirmLabel="중지"
+        danger
+        confirmLabel="사용 중지"
         testId="role-stop-dialog"
         confirmTestId="R-STOP-SAVE"
         cancelTestId="R-STOP-CANCEL"

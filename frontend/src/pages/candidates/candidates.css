@@ -38,13 +38,6 @@
 .candidate-form > .sicost-feedback {
   grid-column: 1 / -1;
 }
-.candidate-form-dialog > header {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--divider);
-}
-.candidate-form-dialog > .sicost-dialog-body {
-  padding-top: 16px;
-}
 .candidate-resume-tools {
   display: grid;
   gap: 8px;
@@ -229,13 +222,6 @@
 }
 .candidate-collaboration > small {
   grid-column: 1 / -1;
-}
-.candidate-project-dialog > header {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--divider);
-}
-.candidate-project-dialog > .sicost-dialog-body {
-  padding-top: 14px;
 }
 .candidate-project-picker {
   display: grid;

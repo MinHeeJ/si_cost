@@ -1,3 +1,4 @@
+import { UnsavedDialog } from "../../shared/UnsavedDialog";
 import { usePermission } from "../../shared/permission/PermissionBoundary";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Dialog } from "../../shared/Dialog";
@@ -250,6 +251,7 @@ export function BillActionsPanel({
       <Dialog
         open={canUpdate && cancelOpen}
         title="청구 취소"
+        danger
         confirmLabel="청구 취소"
         cancelLabel="닫기"
         pending={pending}
@@ -300,19 +302,14 @@ export function BillActionsPanel({
           </p>
         </div>
       </Dialog>
-      <Dialog
+      <UnsavedDialog
         open={leaving}
-        title="작성 중인 내용을 나가시겠습니까?"
-        confirmLabel="나가기"
-        cancelLabel="계속 작성"
-        onCancel={() => setLeaving(false)}
-        onConfirm={() => {
+        onContinue={() => setLeaving(false)}
+        onLeave={() => {
           setLeaving(false);
           setCancelOpen(false);
         }}
-      >
-        <p>자동 저장하지 않습니다.</p>
-      </Dialog>
+      />
     </section>
   );
 }
