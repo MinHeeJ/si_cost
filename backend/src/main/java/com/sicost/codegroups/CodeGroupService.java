@@ -1,11 +1,14 @@
 package com.sicost.codegroups;
 
+import com.fasterxml.jackson.databind.node.TextNode;
 import com.sicost.common.api.ApiException;
 import com.sicost.common.concurrent.*;
 import com.sicost.common.context.CurrentUserProvider;
 import com.sicost.common.history.ChangeHistoryWriter;
 import com.sicost.common.validation.InputValidator;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.ZoneId;
 import java.util.*;
 import org.springframework.stereotype.Service;
@@ -16,6 +19,7 @@ import static com.sicost.codegroups.CodeGroupValidator.*;
 
 @Service
 public class CodeGroupService {
+    private static final String BILLING_HOLIDAYS = "BILL_HOL";
     private final CodeGroupMapper mapper;
     private final CodeGroupValidator validator;
     private final RevisionService revisions;
@@ -54,15 +58,35 @@ public class CodeGroupService {
     @Transactional
     public SaveResult save(String group,Save input) {
         String actor=users.userId();
-        if("BILL_HOL".equals(group)) assignmentMonths.lockBillingCalendar();
+        if(BILLING_HOLIDAYS.equals(group)) assignmentMonths.lockBillingCalendar();
         lockDependencies(group);
-        Snapshot before=snapshot(group,true); revisions.requireExpected(input.expectedRevision(),revisions.revision(before));
+        Snapshot before=snapshot(group,true);
+        revisions.requireExpected(input.expectedRevision(),revisions.revision(before));
+        return save(group, before, input.changes(), actor);
+    }
+
+    @Transactional
+    public int addMissingBillingHolidays(Map<LocalDate, String> holidays) {
+        String actor = users.userId();
+        assignmentMonths.lockBillingCalendar();
+        Snapshot before = snapshot(BILLING_HOLIDAYS, true);
+        Map<String, StoredCode> existing = index(before.codes());
+        List<Change> changes = holidays.entrySet().stream().sorted(Map.Entry.comparingByKey())
+            .map(holiday -> new Change(holiday.getKey().format(DateTimeFormatter.BASIC_ISO_DATE),
+                true, Map.of("name", TextNode.valueOf(holiday.getValue())), "holiday."))
+            .filter(change -> !existing.containsKey(change.code()))
+            .toList();
+        if (!changes.isEmpty()) save(BILLING_HOLIDAYS, before, changes, actor);
+        return changes.size();
+    }
+
+    private SaveResult save(String group, Snapshot before, List<Change> changes, String actor) {
         Map<String,StoredCode> existing=index(before.codes());
         Map<String,StoredCode> finalRows=new LinkedHashMap<>(existing);
         int order=before.codes().stream().mapToInt(StoredCode::sortOrder).max().orElse(0);
         Set<String> seen=new HashSet<>();
-        for(Change change:input.changes()) {
-            if("BILL_HOL".equals(group))validateHoliday(change);
+        for(Change change:changes) {
+            if(BILLING_HOLIDAYS.equals(group))validateHoliday(change);
             if(!seen.add(change.code())) throw InputValidator.invalid(change.field()+"code");
             StoredCode old=existing.get(change.code());
             if(change.isNew() && "Y".equals(before.group().sysCodeYn())) throw conflict("SYSTEM_CODE_LOCKED");
@@ -76,9 +100,9 @@ public class CodeGroupService {
             case "PROJ_STEP" -> index(mapper.codes("CTRT_TYPE",true));
             default -> Map.of();
         };
-        for(Change change:input.changes()) validator.references(before.group(),change,existing.get(change.code()),finalRows.get(change.code()),references);
+        for(Change change:changes) validator.references(before.group(),change,existing.get(change.code()),finalRows.get(change.code()),references);
         boolean changed=false; LocalDateTime now=now();
-        for(Change change:input.changes()) {
+        for(Change change:changes) {
             StoredCode old=existing.get(change.code()), next=finalRows.get(change.code());
             if(old!=null && same(old,next)) continue;
             changed=true;
@@ -93,7 +117,7 @@ public class CodeGroupService {
             }
         }
         if(changed) {
-            if("BILL_HOL".equals(group)) assignmentMonths.refreshWorkingDayProjects();
+            if(BILLING_HOLIDAYS.equals(group)) assignmentMonths.refreshWorkingDayProjects();
             invalidation.afterCommit("codes:"+group);
         }
         Snapshot after=changed?snapshot(group,false):before;
@@ -102,7 +126,7 @@ public class CodeGroupService {
     @Transactional
     public void delete(String group,String code,String expectedRevision) {
         String actor=users.userId();
-        if("BILL_HOL".equals(group)) assignmentMonths.lockBillingCalendar();
+        if(BILLING_HOLIDAYS.equals(group)) assignmentMonths.lockBillingCalendar();
         Snapshot before=snapshot(group,true); revisions.requireExpected(expectedRevision,revisions.revision(before));
         if("Y".equals(before.group().sysCodeYn())) throw conflict("SYSTEM_CODE_LOCKED");
         if("Y".equals(before.group().valCodeYn())) throw conflict("VALUE_CODE_FIELD_LOCKED");
@@ -113,7 +137,7 @@ public class CodeGroupService {
                 old.addVal1(),old.addVal2(),old.addVal3(),old.regUserId(),old.regDttm(),old.modUserId(),old.modDttm());
         mapper.updateCode(new Mutation(deleted,actor,now()));
         history.append(new ChangeHistoryWriter.Change("TB_SY_CODE",group+":"+code,"DEL","DEL_YN","N","Y",null));
-        if("BILL_HOL".equals(group)) assignmentMonths.refreshWorkingDayProjects();
+        if(BILLING_HOLIDAYS.equals(group)) assignmentMonths.refreshWorkingDayProjects();
         invalidation.afterCommit("codes:"+group);
     }
     private void validateHoliday(Change change) {

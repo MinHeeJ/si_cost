@@ -6,7 +6,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 
 /** Fixed internal commands only; never a browser-selected identity or menu bypass. */
 public final class PermissionTaskContext {
-    public enum Command { DAILY_OPERATIONS, RECEIVABLE_DUNNING }
+    public enum Command { DAILY_OPERATIONS, RECEIVABLE_DUNNING, BILLING_HOLIDAY_SYNC }
     private static final ThreadLocal<Command> CURRENT=new ThreadLocal<>();
     private static final ThreadLocal<Runnable> USER_CHECK=new ThreadLocal<>();
     private PermissionTaskContext() {}

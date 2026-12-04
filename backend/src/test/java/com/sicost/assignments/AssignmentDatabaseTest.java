@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sicost.assignmentsops.*;
+import com.sicost.codegroups.*;
+import com.sicost.permission.PermissionTaskContext;
 import com.sicost.common.api.*;
 import com.sicost.common.assignments.*;
 import com.sicost.common.concurrent.*;
@@ -48,6 +50,9 @@ class AssignmentDatabaseTest {
         context.registerBean(Clock.class,()->Clock.fixed(Instant.parse("2080-07-15T00:00:00Z"),ZoneId.of("Asia/Seoul")));
         context.registerBean(AssignmentActionsMapper.class,()->session.getMapper(AssignmentActionsMapper.class));context.registerBean(AssignmentMapper.class,()->session.getMapper(AssignmentMapper.class));context.registerBean(AssignmentMonthlyMapper.class,()->session.getMapper(AssignmentMonthlyMapper.class));
         context.registerBean(AggregateLockMapper.class,()->session.getMapper(AggregateLockMapper.class));context.registerBean(CurrentUserMapper.class,()->session.getMapper(CurrentUserMapper.class));context.registerBean(ChangeHistoryMapper.class,()->session.getMapper(ChangeHistoryMapper.class));context.registerBean(MasterIdMapper.class,()->session.getMapper(MasterIdMapper.class));
+        context.registerBean(CodeGroupMapper.class, () -> session.getMapper(CodeGroupMapper.class));
+        context.registerBean(SettlementSourceLockMapper.class, () -> session.getMapper(SettlementSourceLockMapper.class));
+        context.register(CodeReferenceGuard.class, CodeGroupValidator.class, CodeGroupService.class, SettlementSourceLocks.class);
         context.register(Transactions.class,CurrentUserProvider.class,ChangeHistoryWriter.class,RevisionService.class,CommitInvalidation.class,MasterIdService.class,AssignmentMonthlyService.class,AssignmentActionsRepository.class,AssignmentActionsService.class,AssignmentRepository.class,AssignmentService.class);context.register(com.sicost.common.LegacyBusinessPolicyFixtures.class);context.refresh();
         mvc=MockMvcBuilders.standaloneSetup(new AssignmentController(context.getBean(AssignmentService.class))).setControllerAdvice(new ApiExceptionHandler()).addFilters(new RequestIdFilter()).build();
         String key=UUID.randomUUID().toString().replace("-","").substring(0,12);project="P-"+key;developer="D-"+key;part="T-"+key;
@@ -78,6 +83,41 @@ class AssignmentDatabaseTest {
         assertThat(sql.queryForObject("SELECT (sales_amt=7*input_day_cnt AND mon_mm=1) FROM tb_pj_asgn_mon WHERE asgn_id=? AND input_ym='208007'",Boolean.class,id)).isTrue();
         assertThat(sql.queryForObject("SELECT sales_amt::text FROM tb_pj_asgn_mon WHERE asgn_id=? AND input_ym='208008'",String.class,id)).isEqualTo("101");
     }
+    @Test void holidaySyncRecalculatesOpenWorkingDaysAndPreservesOverridesAndProtectedMonths() throws Exception {
+        sql.update("UPDATE tb_pj_proj SET bill_calc_cd='DAY' WHERE proj_id=?", project);
+        String id = save(create().put("startDate", "2080-07-16").put("endDate", "2080-09-20"));
+        sql.update("UPDATE tb_pj_asgn_mon SET fix_yn='Y' WHERE asgn_id=? AND input_ym='208008'", id);
+        int julyDays = sql.queryForObject("SELECT input_day_cnt FROM tb_pj_asgn_mon WHERE asgn_id=? AND input_ym='208007'", Integer.class, id);
+        var august = sql.queryForMap("SELECT * FROM tb_pj_asgn_mon WHERE asgn_id=? AND input_ym='208008'", id);
+        var september = sql.queryForMap("SELECT * FROM tb_pj_asgn_mon WHERE asgn_id=? AND input_ym='208009'", id);
+        sql.update("INSERT INTO tb_cl_close(close_ym,close_stat_cd,reg_user_id) VALUES ('208009','CLOSE','admin')");
+        sql.update("""
+            INSERT INTO tb_sy_code(code_grp_id,code,code_nm,sort_ord,use_yn,del_yn,reg_user_id) VALUES
+            ('BILL_HOL','20800708','수동 지정',1,'Y','N','admin'),
+            ('BILL_HOL','20800723','수동 사용 중지',2,'N','N','admin'),
+            ('BILL_HOL','20800724','수동 삭제',3,'Y','Y','admin')
+            """);
+        var feed = Map.of(LocalDate.of(2080, 7, 8), "다른 명칭", LocalDate.of(2080, 7, 22), "7월 공휴일",
+            LocalDate.of(2080, 7, 23), "사용 중지된 날짜", LocalDate.of(2080, 7, 24), "삭제된 날짜",
+            LocalDate.of(2080, 8, 12), "8월 공휴일", LocalDate.of(2080, 9, 9), "9월 공휴일");
+        var service = context.getBean(CodeGroupService.class);
+        var caller = context.getBean(CurrentUserProvider.class);
+        org.mockito.Mockito.when(caller.userId()).thenAnswer(call -> PermissionTaskContext.systemCommand() ? "SYSTEM" : "admin");
+        java.util.function.Supplier<Integer> sync = () -> PermissionTaskContext.system(
+            PermissionTaskContext.Command.BILLING_HOLIDAY_SYNC, () -> service.addMissingBillingHolidays(feed));
+        assertThat(CompletableFuture.supplyAsync(sync).get(20, TimeUnit.SECONDS)).isEqualTo(3);
+        assertThat(CompletableFuture.supplyAsync(sync).get(20, TimeUnit.SECONDS)).isZero();
+
+        assertThat(sql.queryForList("SELECT code_nm FROM tb_sy_code WHERE code_grp_id='BILL_HOL' ORDER BY code", String.class))
+            .containsExactly("수동 지정", "7월 공휴일", "수동 사용 중지", "수동 삭제", "8월 공휴일", "9월 공휴일");
+        assertThat(sql.queryForObject("SELECT input_day_cnt FROM tb_pj_asgn_mon WHERE asgn_id=? AND input_ym='208007'", Integer.class, id))
+            .isEqualTo(julyDays - 1);
+        assertThat(sql.queryForMap("SELECT * FROM tb_pj_asgn_mon WHERE asgn_id=? AND input_ym='208008'", id)).isEqualTo(august);
+        assertThat(sql.queryForMap("SELECT * FROM tb_pj_asgn_mon WHERE asgn_id=? AND input_ym='208009'", id)).isEqualTo(september);
+        assertThat(sql.queryForObject("SELECT count(*) FROM tb_sy_chg_hist WHERE trgt_tbl_nm='TB_SY_CODE' AND trgt_key LIKE 'BILL_HOL:%' AND reg_user_id='SYSTEM'", Integer.class))
+            .isEqualTo(3);
+    }
+
     @Test void listLiteralSearchFilteringCountAndReadOnlySnapshotsAreConsistent() throws Exception {
         String id=save(create());var source=all("tb_pj_asgn");var history=all("tb_pj_asgn_hist");var monthly=all("tb_pj_asgn_mon");var audit=all("tb_sy_chg_hist");
         mvc.perform(get("/api/assignments").param("year","2080").param("projectId",project).param("q"," aB_% ")).andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1)).andExpect(jsonPath("$.data.items[0].id").value(id));
