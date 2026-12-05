@@ -11,6 +11,8 @@ export type ChartSeries = {
   stack?: string;
   color?: string;
   showEndLabel?: boolean;
+  /** 달마다 값이 바뀌는 기준선(계단선). 매끄럽게 잇지 않고 점도 그리지 않는다. */
+  step?: "start" | "middle" | "end";
 };
 // Only the coordinate is rounded. Original API strings always feed tooltips and numeric tables.
 export function decimalCoordinate(
@@ -150,8 +152,9 @@ export function seriesChartOptions({
       connectNulls: false,
       symbol: "circle",
       symbolSize: s.dashed ? 7 : 5,
-      showSymbol: true,
-      smooth: 0.25,
+      showSymbol: !s.step,
+      step: s.step,
+      smooth: s.step ? false : 0.25,
       smoothMonotone: "x",
       barMaxWidth: 44,
       itemStyle: {
@@ -172,7 +175,7 @@ export function seriesChartOptions({
       },
       areaStyle: i === 0 && s.type !== "bar" ? { opacity: 0.06 } : undefined,
       endLabel: {
-        show: s.showEndLabel ?? (s.type !== "bar" && !s.dashed),
+        show: s.showEndLabel ?? (s.type !== "bar" && !s.dashed && !s.step),
         formatter: (p: { dataIndex: number }) =>
           formatValue(s.values[p.dataIndex] ?? null),
       },

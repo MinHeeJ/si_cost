@@ -59,7 +59,7 @@ class DashboardContractTest {
         var forecast=mock(SalesForecastSources.Snapshot.class);when(forecast.opportunities()).thenReturn(List.of());
         var workforce=mock(SalesForecastDtos.Workforce.class);when(workforce.totals()).thenReturn(java.util.stream.IntStream.rangeClosed(1,6).mapToObj(i->new SalesForecastDtos.WorkforceMonth(month.plusMonths(i).toString(),"5.0","0.0","0.0","4.0","1.0","5","0","0","AVAILABLE")).toList());
         when(operations.forecast(day)).thenReturn(new DashboardOperationalSources.Forecast(forecast,workforce));
-        when(cash.calculateContiguousRange(month,3)).thenReturn(java.util.stream.IntStream.range(0,3).mapToObj(i->new CashFlowDtos.Month(month.plusMonths(i).toString(),"PLANNED","100",List.of(),"0","0","100",true,false,List.of())).toList());
+        when(cash.calculateContiguousRange(month,3)).thenReturn(java.util.stream.IntStream.range(0,3).mapToObj(i->new CashFlowDtos.Month(month.plusMonths(i).toString(),"PLANNED","100",List.of(),"0","0","100",true,false,List.of(),null,"1",null)).toList());
         var checks=java.util.stream.IntStream.rangeClosed(1,6).mapToObj(i->new MonthCloseDtos.Check("CHECK"+i,"검사","OK",0L,"정상",null,"UI-14",month.toString(),null)).toList();
         when(closes.getMonthCloses(any())).thenReturn(new MonthCloseReadDtos.Result(month.toString(),"WORK",null,null,month.toString(),"2026-11",true,true,true,false,"revision",checks,"CURRENT",0,null,List.of()));
     }
@@ -145,7 +145,7 @@ class DashboardContractTest {
         var workforce=mock(SalesForecastDtos.Workforce.class);
         when(workforce.totals()).thenReturn(List.of(new SalesForecastDtos.WorkforceMonth("2027-01","0.0","2.0","0.0","2.0","-2.0","0","2","0","AVAILABLE")));
         when(operations.forecast(day)).thenReturn(new DashboardOperationalSources.Forecast(source,workforce));
-        when(cash.calculateContiguousRange(month,3)).thenReturn(List.of(new CashFlowDtos.Month("2027-01","PLANNED","0",List.of(),"0","0","0",true,true,List.of())));
+        when(cash.calculateContiguousRange(month,3)).thenReturn(List.of(new CashFlowDtos.Month("2027-01","PLANNED","0",List.of(),"0","0","0",true,true,List.of(),null,"1",null)));
         var close=closes.getMonthCloses(null);var checks=new ArrayList<>(close.checks());
         checks.set(0,new MonthCloseDtos.Check("BILL_MISS","검사","WARN",1L,"누락",null,"UI-13","2026-06",null));
         when(closes.getMonthCloses(any())).thenReturn(new MonthCloseReadDtos.Result("2026-06","WORK",null,null,"2026-12","2026-11",true,true,true,false,"revision",checks,"CURRENT",0,null,List.of()));

@@ -44,11 +44,14 @@ public final class CashFlowDtos {
     public record ItemAmount(Item item,String amount,boolean includesVat,boolean verified) {}
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record Month(String month,String status,String openingBalance,List<ItemAmount> items,String incomeTotal,
-        String expenseTotal,String closingBalance,boolean verified,boolean shortage,List<Issue> issues) {}
+        String expenseTotal,String closingBalance,boolean verified,boolean shortage,List<Issue> issues,
+        /** 식-51 그 달 인건비 합계(다음 달 최소 운영자금). 모르면 NULL. */ String laborCost,
+        /** 식-51 그 달 최소 운영자금 = 이전 달 인건비 합계(운영 시작월은 MIN_CASH). 모르면 NULL. */ String minimumCash,
+        /** 최소 운영자금의 실적·예정: 이전 달이 마감됐거나 운영 시작월이면 ACTUAL, 아니면 PLANNED. 모르면 NULL. */ String minimumStatus) {}
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record PeriodTotal(String period,String openingBalance,List<ItemAmount> items,String incomeTotal,String expenseTotal,String closingBalance) {}
     @JsonInclude(JsonInclude.Include.ALWAYS)
-    public record ChartPoint(String month,String balance,String status,boolean shortage) {}
+    public record ChartPoint(String month,String balance,String status,boolean shortage,String minimumCash,String minimumStatus) {}
     public record Result(int year,Unit unit,@JsonFormat(shape=JsonFormat.Shape.STRING) LocalDate asOfDate,String timezone,String baseMonth,String baseAmount,
         String minimumCash,String minimumCashMonth,List<Month> months,List<PeriodTotal> periodTotals,
         List<ChartPoint> chartPoints,List<ChartPoint> shortages,List<Issue> issues) {}

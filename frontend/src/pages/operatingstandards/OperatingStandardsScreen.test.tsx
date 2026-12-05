@@ -50,7 +50,8 @@ beforeEach(() => {
   });
   vi.mocked(api.getStandardsMonthClose).mockResolvedValue({ items: [] });
   vi.mocked(api.isCashStandard).mockImplementation(
-    (key) => key === "CASH_BASE_YM" || key === "CASH_BASE_AMT",
+    (key) =>
+      key === "CASH_BASE_YM" || key === "CASH_BASE_AMT" || key === "MIN_CASH",
   );
   vi.mocked(api.nextStandardMonth).mockImplementation((month) =>
     month === "2026-05" ? "2026-06" : "2026-02",
@@ -165,6 +166,44 @@ it("기존 CASH 시작월 마감이면 두 입력과 저장은 읽기 전용이�
   expect(screen.getByLabelText("기초 잔액")).toHaveAttribute("readonly");
   expect(screen.getByRole("button", { name: "자금 기준 저장" })).toBeDisabled();
   expect(api.saveOperatingStandards).not.toHaveBeenCalled();
+});
+const startMinimum: api.OperatingStandard = {
+  ...standard,
+  key: "MIN_CASH",
+  name: "운영 시작월 최소 운영자금",
+  value: "1000000000",
+  unitNm: "원",
+};
+it("운영 시작월 최소 운영자금은 자금 기준과 함께 저장하고 표에는 이력만 둔다", async () => {
+  data([standard, cashMonth, cashAmount, startMinimum]);
+  render(<OperatingStandardsScreen />);
+  const input = await screen.findByLabelText("운영 시작월 최소 운영자금");
+  expect(input).toHaveValue("1000000000");
+  const actions = screen.getByTestId("operating-standard-actions-min-cash");
+  expect(within(actions).queryByRole("button", { name: /값 변경/ })).toBeNull();
+  expect(within(actions).getByRole("button", { name: /이력/ })).toBeInTheDocument();
+  fireEvent.change(input, { target: { value: "800000000" } });
+  await userEvent.click(screen.getByRole("button", { name: "자금 기준 저장" }));
+  await userEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: "확인 후 저장" }),
+  );
+  await waitFor(() =>
+    expect(api.saveOperatingStandards).toHaveBeenCalledWith({
+      changes: [
+        { key: "MIN_CASH", value: "800000000", expectedRevision: "current" },
+      ],
+    }),
+  );
+});
+it("시작월이 마감되면 운영 시작월 최소 운영자금도 읽기 전용이다", async () => {
+  data([standard, cashMonth, cashAmount, startMinimum]);
+  vi.mocked(api.getStandardsMonthClose).mockResolvedValue({
+    items: [{ month: "2026-01", status: "마감" }],
+  });
+  render(<OperatingStandardsScreen />);
+  expect(
+    await screen.findByLabelText("운영 시작월 최소 운영자금"),
+  ).toHaveAttribute("readonly");
 });
 it("자금 저장에는 적용월을 보내지 않고 날짜를 6자리로 보낸다", async () => {
   data();

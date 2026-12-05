@@ -93,7 +93,8 @@ class CashFlowReadContractTest {
     }
     @Test void missingFutureReferenceNullifiesOnlyDependentTotalsAndAllFollowingBalances() throws Exception {
         people.add(new Person("person","person","person","FT",null,null,null,null,null,null,"DRCT",null,null,LocalDate.of(2026,1,1),null,"WORK","Y"));
-        read().andExpect(jsonPath("$.data.months[10].expenseTotal").value("0")).andExpect(jsonPath("$.data.months[11].expenseTotal").value(org.hamcrest.Matchers.nullValue()))
+        // 식-48(2026-12-02): 마감 전 지난달·이번 달도 참조 급여가 없으면 미확인이다(이전에는 0).
+        read().andExpect(jsonPath("$.data.months[10].expenseTotal").value(org.hamcrest.Matchers.nullValue())).andExpect(jsonPath("$.data.months[11].expenseTotal").value(org.hamcrest.Matchers.nullValue()))
             .andExpect(jsonPath("$.data.months[11].closingBalance").value(org.hamcrest.Matchers.nullValue())).andExpect(jsonPath("$.data.months[11].incomeTotal").value("0"))
             .andExpect(jsonPath("$.data.months[11].issues[0].sourceId").exists());
         assertThat(payroll).isEmpty();assertThat(closes).isEmpty();

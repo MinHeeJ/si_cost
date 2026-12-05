@@ -3,6 +3,7 @@ package com.sicost.cashflowops;
 import com.sicost.common.TimeConfiguration;
 import com.sicost.common.api.ApiException;
 import com.sicost.common.context.CurrentUserProvider;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.sicost.common.excel.ExcelExportService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
@@ -77,28 +78,33 @@ public class CashFlowService {
             String db=closingMonth.replace("-","");
             var closes=new ArrayList<>(snapshot.closes().stream().filter(c->!db.equals(c.month())).toList());
             closes.add(new com.sicost.shared.SharedQueryDtos.CloseRow(db,"CLOSE"));
-            snapshot=new CashFlowRepository.Snapshot(snapshot.base(),snapshot.people(),snapshot.payroll(),snapshot.standards(),List.copyOf(closes),snapshot.rates());
+            snapshot=new CashFlowRepository.Snapshot(snapshot.base(),snapshot.people(),snapshot.payroll(),snapshot.standards(),List.copyOf(closes),snapshot.rates(),snapshot.salaries());
         }
         BigDecimal baseAmount=required(standard(snapshot,"CASH_BASE_AMT",current));
-        BigDecimal minimum=required(standard(snapshot,"MIN_CASH",current));
-        BigDecimal opening=baseAmount;List<Month> months=new ArrayList<>();List<Source> evidence=new ArrayList<>();
+        // 식-51(2026-12-02): 최소 운영자금(M) = 인건비 합계(M−1). 운영 시작월만 운영 기준값 MIN_CASH(운영 시작월 값).
+        BigDecimal startMinimum=required(startMinimum(snapshot,base));
+        BigDecimal opening=baseAmount,previousLabor=null;List<Month> months=new ArrayList<>();List<Source> evidence=new ArrayList<>();
         for(YearMonth m=base;!m.isAfter(YearMonth.of(year,12));m=m.plusMonths(1)) {
-            List<Source> sources=calculate(snapshot,m,current,repository.financial(m.toString()),repository.receipts(m.toString()));
+            JsonNode financial=repository.financial(m.toString());
+            List<Source> sources=calculate(snapshot,m,current,financial,repository.receipts(m.toString()));
             List<ItemAmount> items=items(sources);BigDecimal income=total(items,true),expense=total(items,false),balance=subtract(sum(opening,income),expense);
             List<Issue> issues=sources.stream().flatMap(s->s.issues().stream()).toList();
-            boolean closed=closed(snapshot,m),shortage=!closed&&balance!=null&&balance.compareTo(minimum)<0;
-            if(m.getYear()==year){months.add(new Month(m.toString(),closed?"ACTUAL":"PLANNED",money(opening),items,money(income),money(expense),money(balance),balance!=null,shortage,issues));evidence.addAll(sources);}
-            opening=balance;
+            BigDecimal labor=laborCost(sources,financial),minimum=m.equals(base)?startMinimum:previousLabor;
+            boolean closed=closed(snapshot,m),shortage=!closed&&balance!=null&&minimum!=null&&balance.compareTo(minimum)<0;
+            // 기준의 실적·예정은 인건비를 가져온 이전 달 마감 여부로 정한다(운영 시작월 MIN_CASH는 정해진 값이라 실적).
+            String minimumStatus=minimum==null?null:m.equals(base)||closed(snapshot,m.minusMonths(1))?"ACTUAL":"PLANNED";
+            if(m.getYear()==year){months.add(new Month(m.toString(),closed?"ACTUAL":"PLANNED",money(opening),items,money(income),money(expense),money(balance),balance!=null,shortage,issues,money(labor),money(minimum),minimumStatus));evidence.addAll(sources);}
+            opening=balance;previousLabor=labor;
         }
         for(int month=1;month<=12;month++) {
             YearMonth m=YearMonth.of(year,month);
-            if(m.isBefore(base))months.add(new Month(m.toString(),"BEFORE_BASE",null,Arrays.stream(Item.values()).map(i->new ItemAmount(i,null,true,false)).toList(),null,null,null,false,false,List.of()));
+            if(m.isBefore(base))months.add(new Month(m.toString(),"BEFORE_BASE",null,Arrays.stream(Item.values()).map(i->new ItemAmount(i,null,true,false)).toList(),null,null,null,false,false,List.of(),null,null,null));
         }
         months.sort(Comparator.comparing(Month::month));
         List<PeriodTotal> totals=List.of(periodTotal("FIRST_HALF",months.subList(0,6)),periodTotal("SECOND_HALF",months.subList(6,12)),periodTotal("YEAR",months));
-        List<ChartPoint> points=months.stream().map(m->new ChartPoint(m.month(),m.closingBalance(),m.status(),m.shortage())).toList();
-        return new Annual(new Result(year,query.unit(),today,"Asia/Seoul",base.toString(),money(baseAmount),money(minimum),
-            standardMonth(snapshot,"MIN_CASH",current),List.copyOf(months),totals,points,points.stream().filter(ChartPoint::shortage).toList(),
+        List<ChartPoint> points=months.stream().map(m->new ChartPoint(m.month(),m.closingBalance(),m.status(),m.shortage(),m.minimumCash(),m.minimumStatus())).toList();
+        return new Annual(new Result(year,query.unit(),today,"Asia/Seoul",base.toString(),money(baseAmount),money(startMinimum),
+            base.toString(),List.copyOf(months),totals,points,points.stream().filter(ChartPoint::shortage).toList(),
             months.stream().flatMap(m->m.issues().stream()).toList()),List.copyOf(evidence));
     }
     public ExcelExportService.Download getCashFlowExport(Query query,HttpServletRequest request) {
@@ -122,6 +128,8 @@ public class CashFlowService {
         for(Item i:Item.values())if(i.ordinal()>=3)rows.add(row(label(i),r,m->amount(m.items(),i),p->amount(p.items(),i)));
         rows.add(row("지출 합계",r,Month::expenseTotal,PeriodTotal::expenseTotal));
         rows.add(row("이월금",r,Month::closingBalance,PeriodTotal::closingBalance));
+        rows.add(row("인건비 합계",r,Month::laborCost,p->null));
+        rows.add(row("최소 운영자금(이전 달 인건비)",r,Month::minimumCash,p->null));
         List<ExcelExportService.Column> sourceColumns=List.of(new ExcelExportService.Column("sourceType","원천 종류",text),new ExcelExportService.Column("sourceId","원천 번호",text),
             new ExcelExportService.Column("date","귀속일",ExcelExportService.CellType.DATE),new ExcelExportService.Column("sourceMonth","기준월",text),
             new ExcelExportService.Column("month","귀속월",text),new ExcelExportService.Column("item","항목",text),new ExcelExportService.Column("status","실적·예정",text),
@@ -134,8 +142,8 @@ public class CashFlowService {
                 s.employeeType()==null?null:employeeTypes.getOrDefault(s.employeeType(),"미확인"),s.formula(),
                 s.issues().stream().map(Issue::message).reduce((a,b)->a+" · "+b).orElse(""))))));
         return new ExcelExportService.WorkbookData(sheets,List.of(new ExcelExportService.Information("단위",r.unit().label),new ExcelExportService.Information("기준일",r.asOfDate().toString()),
-            new ExcelExportService.Information("시작월",r.baseMonth()),new ExcelExportService.Information("기초잔액",r.baseAmount()),new ExcelExportService.Information("최소 운영자금",r.minimumCash()),
-            new ExcelExportService.Information("최소자금 기준월",r.minimumCashMonth())),sources.size(),String.format("%04d",r.year()));
+            new ExcelExportService.Information("시작월",r.baseMonth()),new ExcelExportService.Information("기초잔액",r.baseAmount()),new ExcelExportService.Information("운영 시작월 최소 운영자금",r.minimumCash()),
+            new ExcelExportService.Information("최소 운영자금 기준","이전 달 인건비 합계(운영 시작월만 운영 시작월 최소 운영자금)")),sources.size(),String.format("%04d",r.year()));
     }
     private static List<Object> row(String label,Result r,Function<Month,String> month,Function<PeriodTotal,String> total) {
         List<Object> result=new ArrayList<>();result.add(label);r.months().forEach(m->result.add(display(month.apply(m),r.unit())));r.periodTotals().forEach(p->result.add(display(total.apply(p),r.unit())));return result;
@@ -162,6 +170,13 @@ public class CashFlowService {
             case "BEFORE_BASE" -> "운영 시작 전";
             default -> "미확인";
         };
+    }
+    /** 운영 시작월 최소 운영자금: 시작월에 적용 중인 MIN_CASH, 없으면 가장 이른 MIN_CASH(운영 기준값 화면과 같은 규칙). */
+    static BigDecimal startMinimum(CashFlowRepository.Snapshot snapshot,YearMonth base) {
+        BigDecimal value=standard(snapshot,"MIN_CASH",base);
+        if(value!=null)return value;
+        return snapshot.standards().stream().filter(v->v.code().equals("MIN_CASH"))
+            .min(Comparator.comparing(com.sicost.profitability.MonthlyCostDtos.Standard::fromMonth)).map(com.sicost.profitability.MonthlyCostDtos.Standard::value).orElse(null);
     }
     private LocalDate today(){return LocalDate.now(clock.withZone(TimeConfiguration.SEOUL));}
     private static BigDecimal required(BigDecimal n){if(n==null)throw new IllegalStateException("필수 운영 기준이 없습니다.");return n;}

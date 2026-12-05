@@ -7762,7 +7762,7 @@ paths:
       x-business-rules:
       - SQL43키 전체 STD_CD순 비페이지. page/size를 받아 페이지를 나누지 않는다. 키/이름/단위/설명 읽기전용.
       - month 생략 현재월, 해당월 이하 최신 적용행만 값으로 선택. 유효행없음은 value/effectiveMonth=null·기준값 없음이며0대체0회. 미래값 현재 오용0회. keyRevision은 모든 적용월 이력 범위.
-      - 일반 최소월=max(CASH_BASE_YM,마지막 CLOSE월+1), CLOSE없으면 시작월; 기본월=max(현재월,최소월). CASH 두키는 기존 시작월 CLOSE이면 모두 읽기전용.
+      - 일반 최소월=max(CASH_BASE_YM,마지막 CLOSE월+1), CLOSE없으면 시작월; 기본월=max(현재월,최소월). CASH 세키(CASH_BASE_YM·CASH_BASE_AMT·MIN_CASH 운영시작월 최소운영자금, 식-51 2026-12-02)는 기존 시작월 CLOSE이면 모두 읽기전용.
       x-required-tests:
       - 'happy: 43키와현재/미래행이있는DB에서 month생략 getOperatingStandards 호출 -> STD_CD순43키 비페이지·현재월이하최신값/단위/설명/적용월/keyRevision, 미래값오용0건'
       - 'business: 조회월이전 유효행이없는키조회 -> 해당키 기준값없음 투영·임의0기본값생성0건'
@@ -7865,7 +7865,7 @@ paths:
       - 'DUN_D1/2/3: D1≥1·D1<D2<D3(일반소수4허용). EXT_PRBL_H/M/L/NULL 및 STEP_PRBL_1/2/3/4 각0~100포함. AI_SCORE_JOB/SKILL/CUST/GRADE/PERF/COST/AVAIL/LOC 각0~100·합정확히100(BigDecimal). WTHDR_NOTI_D 1~99999999999정수·소수거부.'
       - 묶음 DUN, EXT_PRBL, STEP_PRBL, BILL_MISS_RT/MIN, AI_SCORE는 미변경키까지같은트랜잭션잠금. 적용월 유효값+변경값으로 해당구간과 이후예정기준 경계월 전부합/순서/범위검사, 한경계위반400전체롤백. BILL_MISS는 원문 없는추가업무상한없음. 화면최대4입력/줄·AI8은2줄이되각STD_CD행저장.
       - CASH_BASE_YM/AMT는 키당1행·일반이력키와혼합400·effectiveMonth를보내도400. 두행함께잠금후 기존 CASH_BASE_YM의TB_CL_CLOSE=CLOSE재검사; 새시작월로우회불가·두키모두409 CLOSED_MONTH.
-      - CASH_BASE_YM value는실제YYYYMM6자리·소수없음·화면YYYY-MM/DB정수/읽기6자리복원. CASH_BASE_AMT는일반정밀도. 기존시작월미마감일때만동일행즉시UPDATE·원래APLY_BGN_YM보존·키당1행유지·변경컬럼UPD전후이력.
+      - CASH_BASE_YM value는실제YYYYMM6자리·소수없음·화면YYYY-MM/DB정수/읽기6자리복원. CASH_BASE_AMT는일반정밀도. 기존시작월미마감일때만동일행즉시UPDATE·원래APLY_BGN_YM보존·키당1행유지·변경컬럼UPD전후이력. MIN_CASH는 운영시작월에 적용중인 행(없으면 가장 이른 행)만 UPDATE·다른 적용월 행 보존·목록값도 그 행.
       - revision일치·실제변경0은200 changed=false·바뀐 내용이 없습니다.·수정시각/이력0건. 변경commit후changed=true·재조회. CASH저장후period-context/기준조회만갱신·자금수지계산/마감자료/프로젝트팀비/경비/정산변경0건.
       - 등록/수정 처리자는 CurrentUserProvider의 admin, 요청으로 다른 처리자 지정불가. 성공 commit 뒤 서버캐시무효화·성공응답후2초내 저장브라우저 관련캐시/열린선택목록/설정최신화·다른브라우저는다음조회최신. 실패입력보존·자동재저장/자동재시도0회; commit후재조회만실패하면 저장됐지만 다시 불러오지 못했습니다.로구분한다.
       x-side-effects:
@@ -45812,7 +45812,7 @@ paths:
       - IO_DT 없으면 FIN_YM으로 SGA/NOPR_OUT/NOPR_IN 현금귀속·타FIN_YM IO_DT 포함·AMT+VAT. 카드 CASH_AMT만1회(직접0유효)·부모없이명세있음미확인/둘다없음0. EXP/SPCL 각1회·직접경비/팀비/파트법카이익/퇴직적립/전월조정 중복현금0.
       - 납부Y는 PAY_DT/PAY_AMT만, N은 미마감PAY_DUE_DT만. MID NULL=0·CNFM NULL=max(0,EST_TAX_AMT−MID), 직접숫자/확인액보존. 수정실제/예정일귀속·월할세액현금가산0·납부/연간기본행생성0.
       - 현금 verified는 월할세액검증과 분리. 연간자료부재는 CNFM자동예정처럼 실제필요항목만 전파. 유효0/NULL구분·미확인 의존합계/이후이월 NULL·알려진항목/문제유지·임의0/직전잔액연결0.
-      - MIN_CASH는 M유효값/기준월반환. PLANNED의 알려진 원정수잔액<기준만부족, 같음/CLOSE/NULL은부족아님. 반기연간 수입지출만 합/기초첫유효월/잔액마지막월·BASE이전합제외. 합계임의상한0·화면단위와무관원값경고.
+      - 최소운영자금(M)=이전 달 인건비합계(식-51, 운영시작월만 MIN_CASH 시작월값)·months[].minimumCash/laborCost 반환, 인건비합계 미확인이면 다음달 기준 NULL·부족아님. 결과 minimumCash/minimumCashMonth=운영시작월 값/운영시작월. PLANNED의 알려진 원정수잔액<기준만부족, 같음/CLOSE/NULL은부족아님. 반기연간 수입지출만 합/기초첫유효월/잔액마지막월·BASE이전합제외. 합계임의상한0·화면단위와무관원값경고.
       - 'REQ-2264: 미취소 RCPT_DT월 입금합에 미마감월만 PAY_DUE_DT월 현재 미수합을06 잔액서비스로 더한다.'
       - 'REQ-2265: NOPR_IN 재무 AMT+VAT_AMT를 현금귀속월에 합한다.'
       - 'REQ-2266: LOAN_DT월 IN은+AMT·OUT은−AMT이며 손익에 재가산하지 않는다.'
@@ -45842,7 +45842,7 @@ paths:
       - 'happy: BASE=2026-01/기초1150000000·2026-01수입100/지출30으로 GET ?year=2026&unit=THOUSAND_WON ->200 data.months 정확12개/1월이월1150000070·periodTotals3개.'
       - 'auth: 인증헤더없는임시관리자로 GET /api/cash-flow 유효입력 ->200·서버주체만사용; actor/regUserId 주입 ->400 UNKNOWN_FIELD·업무/감사0. 관리범위밖요청 ->409 PERIOD_OUT_OF_SCOPE·실역할403없음.'
       - 'validation: year=2026.5/unit=BAD/중복year ->400 field; 서버Y=2026에year=2027 ->409 PERIOD_OUT_OF_SCOPE·쓰기0.'
-      - 'business: CLOSE1월 미수50·미확인세금20/열린2월실제입금50 준비 ->1월예정0/2월실제50·동일납부월의월할자료만없음은현금verified 유지·잔액=MIN_CASH는shortage=false.'
+      - 'business: CLOSE1월 미수50·미확인세금20/열린2월실제입금50 준비 ->1월예정0/2월실제50·동일납부월의월할자료만없음은현금verified 유지·잔액=그달 최소운영자금(1월=운영시작월 MIN_CASH)은shortage=false.'
       - 'side-effect: 없는연간납부/미래급여/WORK부모월을조회전후SQL비교 ->해당행INSERT/UPDATE/DELETE/감사0·미확인급여는NULL/연쇄이월NULL.'
       x-aiops-query-role:
         role: 조회
@@ -45993,7 +45993,7 @@ paths:
       - IO_DT 없으면 FIN_YM으로 SGA/NOPR_OUT/NOPR_IN 현금귀속·타FIN_YM IO_DT 포함·AMT+VAT. 카드 CASH_AMT만1회(직접0유효)·부모없이명세있음미확인/둘다없음0. EXP/SPCL 각1회·직접경비/팀비/파트법카이익/퇴직적립/전월조정 중복현금0.
       - 납부Y는 PAY_DT/PAY_AMT만, N은 미마감PAY_DUE_DT만. MID NULL=0·CNFM NULL=max(0,EST_TAX_AMT−MID), 직접숫자/확인액보존. 수정실제/예정일귀속·월할세액현금가산0·납부/연간기본행생성0.
       - 현금 verified는 월할세액검증과 분리. 연간자료부재는 CNFM자동예정처럼 실제필요항목만 전파. 유효0/NULL구분·미확인 의존합계/이후이월 NULL·알려진항목/문제유지·임의0/직전잔액연결0.
-      - MIN_CASH는 M유효값/기준월반환. PLANNED의 알려진 원정수잔액<기준만부족, 같음/CLOSE/NULL은부족아님. 반기연간 수입지출만 합/기초첫유효월/잔액마지막월·BASE이전합제외. 합계임의상한0·화면단위와무관원값경고.
+      - 최소운영자금(M)=이전 달 인건비합계(식-51, 운영시작월만 MIN_CASH 시작월값)·months[].minimumCash/laborCost 반환, 인건비합계 미확인이면 다음달 기준 NULL·부족아님. 결과 minimumCash/minimumCashMonth=운영시작월 값/운영시작월. PLANNED의 알려진 원정수잔액<기준만부족, 같음/CLOSE/NULL은부족아님. 반기연간 수입지출만 합/기초첫유효월/잔액마지막월·BASE이전합제외. 합계임의상한0·화면단위와무관원값경고.
       - 'REQ-2264: 미취소 RCPT_DT월 입금합에 미마감월만 PAY_DUE_DT월 현재 미수합을06 잔액서비스로 더한다.'
       - 'REQ-2265: NOPR_IN 재무 AMT+VAT_AMT를 현금귀속월에 합한다.'
       - 'REQ-2266: LOAN_DT월 IN은+AMT·OUT은−AMT이며 손익에 재가산하지 않는다.'
@@ -46158,7 +46158,7 @@ paths:
       - IO_DT 없으면 FIN_YM으로 SGA/NOPR_OUT/NOPR_IN 현금귀속·타FIN_YM IO_DT 포함·AMT+VAT. 카드 CASH_AMT만1회(직접0유효)·부모없이명세있음미확인/둘다없음0. EXP/SPCL 각1회·직접경비/팀비/파트법카이익/퇴직적립/전월조정 중복현금0.
       - 납부Y는 PAY_DT/PAY_AMT만, N은 미마감PAY_DUE_DT만. MID NULL=0·CNFM NULL=max(0,EST_TAX_AMT−MID), 직접숫자/확인액보존. 수정실제/예정일귀속·월할세액현금가산0·납부/연간기본행생성0.
       - 현금 verified는 월할세액검증과 분리. 연간자료부재는 CNFM자동예정처럼 실제필요항목만 전파. 유효0/NULL구분·미확인 의존합계/이후이월 NULL·알려진항목/문제유지·임의0/직전잔액연결0.
-      - MIN_CASH는 M유효값/기준월반환. PLANNED의 알려진 원정수잔액<기준만부족, 같음/CLOSE/NULL은부족아님. 반기연간 수입지출만 합/기초첫유효월/잔액마지막월·BASE이전합제외. 합계임의상한0·화면단위와무관원값경고.
+      - 최소운영자금(M)=이전 달 인건비합계(식-51, 운영시작월만 MIN_CASH 시작월값)·months[].minimumCash/laborCost 반환, 인건비합계 미확인이면 다음달 기준 NULL·부족아님. 결과 minimumCash/minimumCashMonth=운영시작월 값/운영시작월. PLANNED의 알려진 원정수잔액<기준만부족, 같음/CLOSE/NULL은부족아님. 반기연간 수입지출만 합/기초첫유효월/잔액마지막월·BASE이전합제외. 합계임의상한0·화면단위와무관원값경고.
       - 'REQ-2264: 미취소 RCPT_DT월 입금합에 미마감월만 PAY_DUE_DT월 현재 미수합을06 잔액서비스로 더한다.'
       - 'REQ-2265: NOPR_IN 재무 AMT+VAT_AMT를 현금귀속월에 합한다.'
       - 'REQ-2266: LOAN_DT월 IN은+AMT·OUT은−AMT이며 손익에 재가산하지 않는다.'
@@ -47105,7 +47105,7 @@ paths:
       - 'REQ-2440: 0건 줄은 생략하고 유형 줄 수/급함 줄 수를 표시한다'
       - 'REQ-2441: 06 D기준 연체건수/잔액을 빨강으로 표시하고 UI-13 연체필터로 연결한다'
       - 'REQ-2442: PAY_YN=N·PAY_DUE_DT<D를 빨강으로 표시하고 UI-10 납부로 연결한다'
-      - 'REQ-2443: 같은3개월 현금범위의 미마감잔액<MIN_CASH 월을 빨강으로 표시하고 UI-21 월문맥으로 연결한다'
+      - 'REQ-2443: 같은3개월 현금범위의 미마감잔액<그달 최소운영자금(식-51 2026-12-02: 이전 달 인건비합계, 운영시작월만 MIN_CASH) 월을 빨강으로 표시하고 UI-21 월문맥으로 연결한다'
       - 'REQ-2444: 12 M+1~M+6 미충원포함 공급−수요<−SHORT_PERSON 월/부족수를 표시한다'
       - 'REQ-2445: M 월MM합>유효MM_OVER인 DEV 수를 표시하고 UI-12 월/초과조건으로 이동한다'
       - 'REQ-2446: 유효 PRE 프로젝트 M 실제MM>0인 DEV 중복제거 수를 표시한다'
@@ -47386,7 +47386,7 @@ paths:
       - 'REQ-2440: 0건 줄은 생략하고 유형 줄 수/급함 줄 수를 표시한다'
       - 'REQ-2441: 06 D기준 연체건수/잔액을 빨강으로 표시하고 UI-13 연체필터로 연결한다'
       - 'REQ-2442: PAY_YN=N·PAY_DUE_DT<D를 빨강으로 표시하고 UI-10 납부로 연결한다'
-      - 'REQ-2443: 같은3개월 현금범위의 미마감잔액<MIN_CASH 월을 빨강으로 표시하고 UI-21 월문맥으로 연결한다'
+      - 'REQ-2443: 같은3개월 현금범위의 미마감잔액<그달 최소운영자금(식-51 2026-12-02: 이전 달 인건비합계, 운영시작월만 MIN_CASH) 월을 빨강으로 표시하고 UI-21 월문맥으로 연결한다'
       - 'REQ-2444: 12 M+1~M+6 미충원포함 공급−수요<−SHORT_PERSON 월/부족수를 표시한다'
       - 'REQ-2445: M 월MM합>유효MM_OVER인 DEV 수를 표시하고 UI-12 월/초과조건으로 이동한다'
       - 'REQ-2446: 유효 PRE 프로젝트 M 실제MM>0인 DEV 중복제거 수를 표시한다'
@@ -58800,7 +58800,7 @@ components:
       additionalProperties: false
       required:
       - changes
-      description: 일반키는 effectiveMonth 필수. CASH 두키는 effectiveMonth 없이 별도요청. 혼합/중복키400. 미변경 칸은 보내지 않는다.
+      description: 일반키는 effectiveMonth 필수. CASH 세키(CASH_BASE_YM·CASH_BASE_AMT·MIN_CASH)는 effectiveMonth 없이 별도요청. 혼합/중복키400. 미변경 칸은 보내지 않는다.
     OperatingStandardsSaveResult:
       type: object
       properties:
@@ -73361,6 +73361,9 @@ components:
       - verified
       - shortage
       - issues
+      - laborCost
+      - minimumCash
+      - minimumStatus
       properties:
         month:
           $ref: '#/components/schemas/YearMonth'
@@ -73392,6 +73395,20 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CashFlowIssue'
+        laborCost:
+          $ref: '#/components/schemas/CashFlowNullableWon'
+          description: 식-51 그 달 인건비 합계(인건비 정규직·계약직·프리랜서·용역비 외주·미지급 인건비 + 제경비 중 급여 공제·판관비 급여 SALARY). 다음 달 최소 운영자금. 원천 금액을 모르면 NULL. BEFORE_BASE는 NULL.
+        minimumCash:
+          $ref: '#/components/schemas/CashFlowNullableWon'
+          description: 식-51 그 달 최소 운영자금 = 이전 달 laborCost(운영 시작월만 MIN_CASH 시작월 값). 모르면 NULL이고 shortage=false. BEFORE_BASE는 NULL.
+        minimumStatus:
+          anyOf:
+          - type: string
+            enum:
+            - ACTUAL
+            - PLANNED
+          - type: 'null'
+          description: minimumCash의 실적·예정. 이전 달이 마감됐거나 운영 시작월이면 ACTUAL, 아니면 PLANNED(최근 급여 복사 등 예정 원천 포함 가능). minimumCash가 NULL이면 NULL.
     CashFlowItemAmount:
       type: object
       additionalProperties: false
@@ -73449,6 +73466,8 @@ components:
       - balance
       - status
       - shortage
+      - minimumCash
+      - minimumStatus
       properties:
         month:
           $ref: '#/components/schemas/YearMonth'
@@ -73462,6 +73481,17 @@ components:
           - BEFORE_BASE
         shortage:
           type: boolean
+        minimumCash:
+          $ref: '#/components/schemas/CashFlowNullableWon'
+          description: 그 달 최소 운영자금(months[].minimumCash와 같음). 달마다 다른 기준선.
+        minimumStatus:
+          anyOf:
+          - type: string
+            enum:
+            - ACTUAL
+            - PLANNED
+          - type: 'null'
+          description: months[].minimumStatus와 같음. 실적 실선/예정 점선 구분용.
       description: 서버 원값을 백만원 표시. 실적 실선/예정 점선·최종 실적 연결점은 표시만, 재가산 금지. NULL은 차트 단절.
     CashFlowResult:
       type: object
@@ -73497,8 +73527,10 @@ components:
           $ref: '#/components/schemas/CashFlowWon'
         minimumCash:
           $ref: '#/components/schemas/CashFlowWon'
+          description: 운영 시작월 최소 운영자금(MIN_CASH, 시작월에 적용 중인 값·없으면 가장 이른 값). 다른 달 기준은 months[].minimumCash.
         minimumCashMonth:
           $ref: '#/components/schemas/YearMonth'
+          description: 운영 시작월(baseMonth와 같음). MIN_CASH가 쓰이는 유일한 달.
         months:
           type: array
           items:

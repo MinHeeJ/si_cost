@@ -53,7 +53,6 @@ public class DashboardService {
         YearMonth cashFrom=last==null?current:YearMonth.parse(last).plusMonths(1);if(cashFrom.isBefore(current))cashFrom=current;
         YearMonth start=cashFrom;
         var cashRows=section(c,current,"CashFlow",company,()->cash.calculateContiguousRange(start,3));
-        var minimum=section(c,current,"OperatingStandards",company,()->repository.standard("MIN_CASH",current));
         var shortPeople=section(c,current,"OperatingStandards",()->repository.standard("SHORT_PERSON",current));
         var mmLimit=section(c,current,"OperatingStandards",()->repository.standard("MM_OVER",current));
         var targetUtil=section(c,selected,"OperatingStandards",()->repository.standard("TGT_UTIL_RT",selected));
@@ -84,8 +83,10 @@ public class DashboardService {
         List<Cash> cashForecast=new ArrayList<>();for(int i=0;company && i<3;i++) {
             String month=start.plusMonths(i).toString();var row=cashRows.value()==null?null:cashRows.value().stream().filter(m->m.month().equals(month)).findFirst().orElse(null);
             List<String> reasons=row==null?List.of("자금 원천을 확인하지 못했습니다."):row.issues().stream().map(com.sicost.cashflowops.CashFlowDtos.Issue::message).distinct().toList();
-            if(minimum.value()==null){var all=new ArrayList<>(reasons);all.add("최소자금 기준 미확인");reasons=List.copyOf(all);}
-            cashForecast.add(new Cash(month,row==null?null:row.closingBalance(),money(minimum.value()),row==null||row.closingBalance()==null||minimum.value()==null?null:row.shortage(),reasons,link("UI-21",month)));
+            // 식-51(2026-12-02): 최소 운영자금은 자금수지와 같은 달 값(이전 달 인건비 합계, 운영 시작월만 MIN_CASH).
+            String minimum=row==null?null:row.minimumCash();
+            if(row!=null&&minimum==null){var all=new ArrayList<>(reasons);all.add("최소 운영자금(이전 달 인건비) 미확인");reasons=List.copyOf(all);}
+            cashForecast.add(new Cash(month,row==null?null:row.closingBalance(),minimum,row==null||row.closingBalance()==null||minimum==null?null:row.shortage(),reasons,link("UI-21",month)));
         }
         var closeValue=close.value();
         List<Check> remaining=closeValue==null?Collections.emptyList():closeValue.checks().stream().filter(ch->!Set.of("OK","PASS").contains(ch.status())).map(ch->new Check(ch.code(),ch.status(),ch.count()==null?null:Math.toIntExact(ch.count()),ch.description())).toList();
@@ -105,7 +106,7 @@ public class DashboardService {
         if(forecast.value()!=null)addAction(actions,"QUOTE_APPROVAL_WAIT",(int)forecast.value().sources().opportunities().stream().filter(o->Set.of("ING","WAIT").contains(o.status())).count(),"UI-29",forecast.basis(),null);
         List<String> order=List.of("OVERDUE_RECEIVABLE","CORPORATE_TAX_DUE","CASH_SHORTAGE","STAFF_SHORTAGE","MM_OVER","PRECONTRACT_ASSIGNMENT","WITHDRAWAL_DUE","SALES_PART_MISSING","PROJECT_RISK","ISSUE_OVERDUE","WEEK_MEMO_STALE","BILLING_MISSING","QUOTE_APPROVAL_WAIT");
         actions.sort(Comparator.comparingInt(a->order.indexOf(a.actionCode())));
-        boolean actionComplete=List.of(receivables.basis(),tax.basis(),project.basis(),forecast.basis(),withdrawal.basis(),close.basis(),cashRows.basis(),minimum.basis(),shortPeople.basis(),mmLimit.basis()).stream().allMatch(b->b.status().equals("AVAILABLE"))&&minimum.value()!=null&&shortPeople.value()!=null&&mmLimit.value()!=null&&cashForecast.stream().allMatch(row->row.shortage()!=null);
+        boolean actionComplete=List.of(receivables.basis(),tax.basis(),project.basis(),forecast.basis(),withdrawal.basis(),close.basis(),cashRows.basis(),shortPeople.basis(),mmLimit.basis()).stream().allMatch(b->b.status().equals("AVAILABLE"))&&shortPeople.value()!=null&&mmLimit.value()!=null&&cashForecast.stream().allMatch(row->row.shortage()!=null);
         Basis actionsBasis=new Basis(current.toString(),c.day(),"Receivables/CorporateTax/CashFlow/Workforce/Project/MonthClose",at,actionComplete?(actions.isEmpty()?"EMPTY":"AVAILABLE"):"UNCONFIRMED",actionComplete?List.of():List.of("일부 할일 원천 미확인: 알려진 항목만 표시합니다."));
         Basis cashBasis=cashRows.basis();if(cashForecast.stream().anyMatch(row->row.closingBalance()==null||row.minimumCashAmount()==null))cashBasis=valueBasis(cashBasis,null);
         if(!company)metrics=metrics.stream().filter(metric->metric.metricCode().equals("RECEIVABLE")).toList();

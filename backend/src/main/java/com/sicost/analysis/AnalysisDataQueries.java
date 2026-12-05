@@ -217,7 +217,7 @@ public class AnalysisDataQueries {
         }
         var months=b.i.function()==CASH_FORECAST?cash.calculateContiguousRange(from,3):java.util.stream.IntStream.rangeClosed(from.getYear(),b.i.to().getYear()).mapToObj(year->cash.calculateCashFlow(new CashFlowDtos.Query(year,CashFlowDtos.Unit.WON))).flatMap(year->year.months().stream()).filter(m->inRange(m.month(),b.i)).toList();
         var criteria=cash.calculateCashFlow(new CashFlowDtos.Query(b.at.getYear(),CashFlowDtos.Unit.WON));
-        b.assumptions.add("최소 운영자금 "+criteria.minimumCash()+"원 · 기준월 "+criteria.minimumCashMonth()+" · 공통 자금수지의 운영 기준입니다.");
+        b.assumptions.add("최소 운영자금 = 이전 달 인건비 합계(운영 시작월 "+criteria.minimumCashMonth()+"만 "+criteria.minimumCash()+"원) · 공통 자금수지의 운영 기준입니다.");
         var rows=months.stream().map(m->row(m.month(),null,"month",m.month(),"opening",m.openingBalance(),"inflow",m.incomeTotal(),"outflow",m.expenseTotal(),"closing",m.closingBalance(),"state",m.status())).toList();
         b.provisional=months.stream().anyMatch(m->!m.status().equals("ACTUAL"));months.forEach(m->m.issues().forEach(i->b.unknown.add(i.message())));
         b.table("자금수지",List.of(col("month","월","MONTH",""),col("opening","기초","DECIMAL","원"),col("inflow","유입","DECIMAL","원"),col("outflow","유출","DECIMAL","원"),col("closing","기말 잔액","DECIMAL","원"),col("state","상태","TEXT","")),rows,"BASE");

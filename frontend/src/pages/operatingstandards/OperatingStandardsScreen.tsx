@@ -326,7 +326,9 @@ export function OperatingStandardsScreen({
                   label={
                     row.key === "CASH_BASE_YM"
                       ? "자금수지 시작 월"
-                      : "기초 잔액"
+                      : row.key === "MIN_CASH"
+                        ? "운영 시작월 최소 운영자금"
+                        : "기초 잔액"
                   }
                   type={row.key === "CASH_BASE_YM" ? "month" : "text"}
                   readOnly={!canUpdate || cashLocked || pending || loading}

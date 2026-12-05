@@ -70,9 +70,12 @@ public class OperatingStandardsService {
         }
         boolean changed=false; LocalDateTime now=LocalDateTime.now(clock);
         for(Change change:input.changes()) {
-            List<Stored> rows=stored.get(change.key()); String target=cash?rows.get(0).month():month;
+            List<Stored> rows=stored.get(change.key());
+            // MIN_CASH는 운영 시작월에 쓰는 줄(없으면 가장 이른 줄)을 고친다. 시작월·기초 잔액은 한 줄뿐이다.
+            Stored cashRow=!cash?null:START_MINIMUM.equals(change.key())?start(rows,base):rows.get(0);
+            String target=cash?cashRow.month():month;
             Stored old=rows.stream().filter(row->row.month().equals(target)).findFirst().orElse(null);
-            Stored prior=cash?rows.get(0):effective(rows,target);
+            Stored prior=cash?cashRow:effective(rows,target);
             if(prior!=null && prior.value().compareTo(change.value())==0) continue;
             Mutation mutation=new Mutation(rows.get(0),target,change.value(),actor,now);
             int count=old==null?mapper.insert(mutation):mapper.update(mutation);
@@ -115,10 +118,19 @@ public class OperatingStandardsService {
 
     private List<Standard> views(List<Stored> all,String month) {
         Map<String,List<Stored>> groups=new TreeMap<>();all.forEach(row->groups.computeIfAbsent(row.key(),key->new ArrayList<>()).add(row));
+        List<Stored> baseRows=groups.getOrDefault("CASH_BASE_YM",List.of());
+        String base=baseRows.isEmpty()?null:value(baseRows.get(0));
         return groups.entrySet().stream().map(entry->{
-            List<Stored> rows=entry.getValue();Stored meta=rows.get(0),active=effective(rows,month.replace("-",""));
+            List<Stored> rows=entry.getValue();Stored meta=rows.get(0);
+            String at=month.replace("-","");
+            Stored active=START_MINIMUM.equals(entry.getKey())&&base!=null&&at.compareTo(base)>=0?start(rows,base):effective(rows,at);
             return new Standard(meta.key(),meta.name(),active==null?null:value(active),meta.unitNm(),active==null?null:DatabaseMonthCodec.toApi(active.month()),meta.description(),revisions.revision(rows));
         }).toList();
+    }
+    /** 운영 시작월 최소 운영자금: 운영 시작월에 적용 중인 줄, 없으면 가장 이른 줄(자금수지 계산과 같은 규칙). */
+    static Stored start(List<Stored> rows,String base) {
+        Stored row=effective(rows,base);
+        return row!=null?row:rows.stream().min(Comparator.comparing(Stored::month)).orElse(null);
     }
     static Stored effective(List<Stored> rows,String month) {
         return rows.stream().filter(row->row.month().compareTo(month)<=0).max(Comparator.comparing(Stored::month)).orElse(null);

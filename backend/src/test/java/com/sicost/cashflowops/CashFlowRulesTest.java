@@ -26,7 +26,7 @@ class CashFlowRulesTest {
     List<Source> sources(CashFlowRepository.Snapshot snapshot,YearMonth month,String financial) throws Exception{return calculate(snapshot,month,current,tree(financial),tree("{}"));}
     @Test void actualPayrollUsesStoredClassificationNetAndWithholdingNotCurrentPerson() throws Exception {
         var s=snapshot(List.of(person("001","FT")),List.of(payroll("202611","001","FL","0","36")),List.of());
-        var rows=sources(s,current,"{}");assertThat(rows).hasSize(1);assertThat(rows.get(0).item()).isEqualTo(Item.CON_FL_PAY);assertThat(rows.get(0).amount()).isEqualTo("1065");assertThat(rows.get(0).employeeType()).isEqualTo("FL");assertThat(rows.get(0).referencePayrollMonth()).isNull();
+        var rows=sources(s,current,"{}").stream().filter(r->r.item()!=Item.EXPENSE).toList();assertThat(rows).hasSize(1);assertThat(rows.get(0).item()).isEqualTo(Item.CON_FL_PAY);assertThat(rows.get(0).amount()).isEqualTo("1065");assertThat(rows.get(0).employeeType()).isEqualTo("FL");assertThat(rows.get(0).referencePayrollMonth()).isNull();
     }
     @Test void futureUsesLatestPersonalReferenceAndDoesNotTurnLeaveIntoZero() throws Exception {
         var s=snapshot(List.of(person("001","FT")),List.of(payroll("202610","001","FT","9","0"),payroll("202611","001","FT","20","0")),List.of());
@@ -38,17 +38,56 @@ class CashFlowRulesTest {
         var row=sources(s,current.plusMonths(1),"{}").stream().filter(r->r.item()==Item.CON_FL_PAY).findFirst().orElseThrow();assertThat(row.amount()).isEqualTo("30");assertThat(row.status()).isEqualTo("PLANNED");assertThat(row.referencePayrollMonth()).isNull();
     }
     @Test void missingReferenceIsUnknownAndExposesPersonWithoutFabricatingPayroll() throws Exception {
-        var s=snapshot(List.of(person("001","FT")),List.of(),List.of());var rows=sources(s,current.plusMonths(1),"{}");assertThat(rows).hasSize(1);assertThat(rows.get(0).amount()).isNull();assertThat(rows.get(0).sourceId()).endsWith(":001");assertThat(rows.get(0).issues()).isNotEmpty();
+        var s=snapshot(List.of(person("001","FT")),List.of(),List.of());var rows=sources(s,current.plusMonths(1),"{}").stream().filter(r->r.item()==Item.REG_PAY).toList();assertThat(rows).hasSize(1);assertThat(rows.get(0).amount()).isNull();assertThat(rows.get(0).sourceId()).endsWith(":001");assertThat(rows.get(0).issues()).isNotEmpty();
     }
     @Test void requiredNullIsNotZero() throws Exception {var rows=sources(snapshot(List.of(),List.of(payroll("202611","001","FT",null,"0")),List.of()),current,"{}");assertThat(rows.get(0).status()).isEqualTo("UNKNOWN");assertThat(rows.get(0).amount()).isNull();}
     @Test void changedClassificationUsesPriorBaseAndEffectiveWithholdingRateNotHardcodedRate() throws Exception {
         var rows=sources(snapshot(List.of(person("001","FL")),List.of(payroll("202611","001","FT","20","0")),List.of()),current.plusMonths(1),"{}");
         var row=rows.stream().filter(r->r.item()==Item.CON_FL_PAY).findFirst().orElseThrow();assertThat(row.amount()).isEqualTo("961");assertThat(row.employeeType()).isEqualTo("FL");assertThat(row.referencePayrollMonth()).isEqualTo("2026-11");
     }
-    @Test void closedOrCurrentMissingPayrollIsNotRepeated() throws Exception {
-        var s=snapshot(List.of(person("001","FT")),List.of(payroll("202610","001","FT","20","0")),List.of(new CloseRow("202612","CLOSE")));
-        assertThat(sources(s,current,"{}")).allMatch(r->r.item()==Item.EXPENSE);
-        assertThat(sources(s,current.plusMonths(1),"{}")).isEmpty();
+    // 식-48(2026-12-02): 마감 전 이번 달·지난달에 급여 줄이 없으면 가장 최근 급여를 예정으로 쓴다. 마감한 달은 채우지 않는다.
+    @Test void unclosedCurrentMissingPayrollUsesLatestButClosedMonthIsNotRepeated() throws Exception {
+        var s=snapshot(List.of(person("001","FT")),List.of(payroll("202610","001","FT","20","0")),List.of());
+        var row=sources(s,current,"{}").stream().filter(r->r.item()==Item.REG_PAY).findFirst().orElseThrow();
+        assertThat(row.amount()).isEqualTo("20");assertThat(row.status()).isEqualTo("PLANNED");assertThat(row.referencePayrollMonth()).isEqualTo("2026-10");
+        var closed=snapshot(List.of(person("001","FT")),List.of(payroll("202610","001","FT","20","0")),List.of(new CloseRow("202610","CLOSE"),new CloseRow("202611","CLOSE")));
+        assertThat(sources(closed,current,"{}")).allMatch(r->r.item()==Item.EXPENSE&&r.status().equals("ACTUAL"));
+    }
+    @Test void pastUnclosedMonthUsesLatestBeforeItElseLatestUpToCurrent() throws Exception {
+        var s=snapshot(List.of(person("001","FT")),List.of(payroll("202608","001","FT","8","0"),payroll("202611","001","FT","11","0")),List.of());
+        var september=sources(s,YearMonth.of(2026,9),"{}").stream().filter(r->r.item()==Item.REG_PAY).findFirst().orElseThrow();
+        assertThat(september.amount()).isEqualTo("8");assertThat(september.referencePayrollMonth()).isEqualTo("2026-08");
+        var onlyLater=snapshot(List.of(person("001","FT")),List.of(payroll("202611","001","FT","11","0")),List.of());
+        var march=sources(onlyLater,YearMonth.of(2026,3),"{}").stream().filter(r->r.item()==Item.REG_PAY).findFirst().orElseThrow();
+        assertThat(march.amount()).isEqualTo("11");assertThat(march.referencePayrollMonth()).isEqualTo("2026-11");
+    }
+    @Test void monthBeforeOperatingStartIsTreatedAsClosedAndNeverFilled() throws Exception {
+        var hiredEarlier=new Person("001","001","001","FT",null,null,null,null,null,null,"DRCT",null,null,LocalDate.of(2025,1,1),null,"WORK","Y");
+        var rows=sources(snapshot(List.of(hiredEarlier),List.of(payroll("202601","001","FT","20","0")),List.of()),YearMonth.of(2026,1),"{}");
+        assertThat(rows).noneMatch(r->r.item()==Item.EXPENSE);
+    }
+    String salaryItem(String finYm,int sn,String ioDate,int amount,int vat){return "{\"fin_ym\":\""+finYm+"\",\"item_sn\":"+sn+",\"fin_cls_cd\":\"SGA\",\"sga_item_cd\":\"SALARY\",\"amt\":"+amount+",\"vat_amt\":"+vat+(ioDate==null?"":",\"io_dt\":\""+ioDate+"\"")+"}";}
+    CashFlowRepository.Snapshot withSalaries(CashFlowRepository.Snapshot s,List<CashFlowRepository.SalaryMonth> salaries){return new CashFlowRepository.Snapshot(s.base(),s.people(),s.payroll(),s.standards(),s.closes(),s.rates(),salaries);}
+    @Test void missingNonDeveloperSalaryCopiesLatestRegisteredMonthUntilRegistered() throws Exception {
+        var s=withSalaries(snapshot(List.of(),List.of(),List.of()),List.of(new CashFlowRepository.SalaryMonth("2026-09",new BigDecimal("300"),BigDecimal.ZERO),new CashFlowRepository.SalaryMonth("2026-10",new BigDecimal("200"),BigDecimal.ZERO)));
+        var copied=sources(s,YearMonth.of(2027,2),"{}");
+        assertThat(copied).singleElement().satisfies(r->{assertThat(r.item()).isEqualTo(Item.EXPENSE);assertThat(r.amount()).isEqualTo("200");assertThat(r.status()).isEqualTo("PLANNED");
+            assertThat(r.sourceId()).isEqualTo("SALARY:2026-10");assertThat(r.referencePayrollMonth()).isEqualTo("2026-10");});
+        var registered=sources(s,current,"{\"items\":["+salaryItem("202611",1,"2026-11-25",50,0)+"]}");
+        assertThat(registered).singleElement().satisfies(r->assertThat(r.amount()).isEqualTo("50"));
+        var closed=withSalaries(snapshot(List.of(),List.of(),List.of(new CloseRow("202611","CLOSE"))),s.salaries());
+        assertThat(sources(closed,current,"{}")).isEmpty();
+        assertThat(sources(withSalaries(snapshot(List.of(),List.of(),List.of()),List.of()),current,"{}")).isEmpty();
+    }
+    @Test void laborCostSumsPayLinesDeductionsAndNonDeveloperSalaryButNotOtherExpenses() throws Exception {
+        var s=snapshot(List.of(),List.of(payroll("202610","001","FT","20","3"),payroll("202611","001","FT","30","0"),payroll("202611","002","OS",null,"0")),List.of());
+        String financial="{\"items\":["+salaryItem("202611",1,null,100,10)+",{\"fin_ym\":\"202611\",\"item_sn\":2,\"fin_cls_cd\":\"SGA\",\"sga_item_cd\":\"RENT\",\"amt\":7000,\"vat_amt\":0}],"
+            +"\"transfers\":[{\"xfer_sn\":1,\"xfer_cls_cd\":\"SPCL\",\"xfer_dt\":\"2026-11-05\",\"amt\":40},{\"xfer_sn\":2,\"xfer_cls_cd\":\"EXP\",\"xfer_dt\":\"2026-11-06\",\"amt\":9000}]}";
+        var rows=sources(s,current,financial);
+        // 정규직 30 + 외주 1101 + 미지급 40 + 10월 급여 공제(1+10+3+2=16) + 비개발자 급여 110 = 1297. 임대료·일반 계좌이체는 빠진다.
+        assertThat(laborCost(rows,tree(financial))).isEqualByComparingTo("1297");
+        var unknown=snapshot(List.of(),List.of(payroll("202611","001","FT",null,"0")),List.of());
+        assertThat(laborCost(sources(unknown,current,"{}"),tree("{}"))).isNull();
     }
     @Test void previousDecemberDeductionsAreAttributedToJanuaryExactlyOnce() throws Exception {
         var rows=sources(snapshot(List.of(),List.of(payroll("202512","001","FT","20","3")),List.of()),YearMonth.of(2026,1),"{}");assertThat(rows).hasSize(1);assertThat(rows.get(0).item()).isEqualTo(Item.EXPENSE);assertThat(rows.get(0).amount()).isEqualTo("16");assertThat(rows.get(0).sourceMonth()).isEqualTo("2025-12");assertThat(rows.get(0).attributionMonth()).isEqualTo("2026-01");

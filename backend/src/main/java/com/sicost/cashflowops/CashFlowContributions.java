@@ -20,11 +20,13 @@ public final class CashFlowContributions {
             BigDecimal amount=nullableNumber(r,"unpaid");if(amount!=null&&amount.signum()==0)continue;
             add(out,new Evidence("TB_BL_BILL",text(r,"bill_id"),Item.CASH_SALES,date(r,"pay_due_dt"),apiMonth(text(r,"bill_ym")),m),amount,BigDecimal.ZERO,"PLANNED","청구 금액 − 이미 받은 금액(입금 예정일 달)", "/UI-13");
         }
+        boolean salaryRegistered=false;
         for(JsonNode r:financial.path("items")) {
             LocalDate date=date(r,"io_dt");String sourceMonth=apiMonth(text(r,"fin_ym"));
             if(!m.equals(date==null?sourceMonth:YearMonth.from(date).toString()))continue;
             boolean income="NOPR_IN".equals(text(r,"fin_cls_cd"));
             if(income && date==null)continue;
+            if(salary(r))salaryRegistered=true;
             add(out,new Evidence("TB_FI_ITEM",text(r,"fin_ym")+":"+text(r,"item_sn"),income?Item.MISC:Item.EXPENSE,date,sourceMonth,m),
                 sum(nullableNumber(r,"amt"),nullableNumber(r,"vat_amt")),nullableNumber(r,"vat_amt"),closed?"ACTUAL":"PLANNED",income?"금액 + 부가세(입출금일 달)":"금액 + 부가세(입출금일 달, 없으면 그 달)", "/UI-10");
         }
@@ -49,6 +51,7 @@ public final class CashFlowContributions {
             }
             add(out,new Evidence("TB_FI_TAX_PAY",text(r,"tax_yr")+":"+text(r,"pay_type_cd"),Item.CORP_TAX,day,m,m),amount,BigDecimal.ZERO,paid?"ACTUAL":"PLANNED",paid?"납부 확인한 금액(실제 납부일 달)":"납부 예정 금액(직접 넣은 값, 없으면 연간 예상 − 중간예납)","/UI-10");
         }
+        if(!salaryRegistered)plannedSalary(out,snapshot,month);
         for(PayEvidence pay:payroll(snapshot,month,current))pay(out,pay,month,snapshot,false);
         for(PayEvidence pay:payroll(snapshot,month.minusMonths(1),current))pay(out,pay,month,snapshot,true);
         return out.stream().sorted(Comparator.comparing(Source::sourceType).thenComparing(Source::sourceId)
@@ -67,11 +70,15 @@ public final class CashFlowContributions {
     private static List<PayEvidence> payroll(Snapshot s,YearMonth m,YearMonth current) {
         List<PayEvidence> result=new ArrayList<>();Set<String> actual=new HashSet<>();
         for(Payroll p:s.payroll())if(p.month().equals(db(m))) {actual.add(p.personId());result.add(new PayEvidence(p,p.personId(),p.employeeType(),null,false,null));}
-        if(!m.isAfter(current)||closed(s,m))return result;
+        // 식-48(2026-12-02): 마감 전 달(지난달·이번 달·미래)에 급여 줄이 없는 재직자는 가장 최근 급여를 예정으로 쓴다.
+        // 운영 시작월 전 달은 옮겨 온 달(마감으로 봄)이라 채우지 않는다. 참조는 그 달 이전, 미래 달은 서울 현재 월 이하.
+        if(closed(s,m)||m.isBefore(s.base()))return result;
+        // 지난달·이번 달에 그 달 이전 급여가 없으면(예: 처음 올린 급여가 그 뒤 달) 서울 현재 월 이하의 가장 최근 급여를 쓴다.
+        String limit=db(m.isAfter(current)?current:m),fallback=db(current);
         for(Person person:s.people()) {
             if(actual.contains(person.personId())||!"Y".equals(person.useYn())||!person.employed(db(m)))continue;
-            Payroll reference=s.payroll().stream().filter(p->p.personId().equals(person.personId())&&p.month().compareTo(db(current))<=0)
-                .max(Comparator.comparing(Payroll::month)).orElse(null);
+            Payroll reference=latest(s,person.personId(),limit);
+            if(reference==null)reference=latest(s,person.personId(),fallback);
             String problem=reference==null?"참조 급여가 없습니다.":null;Payroll row=reference;
             if(reference!=null&&!Objects.equals(reference.employeeType(),person.employeeType())) {
                 try {
@@ -87,6 +94,9 @@ public final class CashFlowContributions {
             result.add(new PayEvidence(row,person.personId(),person.employeeType(),reference==null?null:apiMonth(reference.month()),true,problem));
         }
         return result;
+    }
+    private static Payroll latest(Snapshot s,String personId,String limit) {
+        return s.payroll().stream().filter(p->p.personId().equals(personId)&&p.month().compareTo(limit)<=0).max(Comparator.comparing(Payroll::month)).orElse(null);
     }
     private static void pay(List<Source> out,PayEvidence evidence,YearMonth month,Snapshot s,boolean deductions) {
         Payroll p=evidence.row();String type=evidence.employeeType();
@@ -108,6 +118,33 @@ public final class CashFlowContributions {
         var key=new Evidence("TB_HR_MON_PAY",sourceMonth.replace("-","")+":"+evidence.personId(),item,null,sourceMonth,m);
         Source source=source(key,amount,vat,closed(s,month)?"ACTUAL":"PLANNED",formula,"/UI-02",evidence.reference(),type);
         out.add(source);
+    }
+    /** 판관비 급여(비개발자): 재무 구분 판관비 + 판관비 항목 SALARY. */
+    static boolean salary(JsonNode r){return "SGA".equals(text(r,"fin_cls_cd"))&&"SALARY".equals(text(r,"sga_item_cd"));}
+    static final String PLANNED_SALARY="SALARY:";
+    /** 식-48(2026-12-02): 마감 전 달에 판관비 급여 등록이 없으면 그 달 이전 가장 최근 등록 달의 합계를 예정 제경비로 쓴다. */
+    private static void plannedSalary(List<Source> out,Snapshot s,YearMonth month) {
+        if(closed(s,month)||month.isBefore(s.base()))return;
+        String m=month.toString();
+        s.salaries().stream().filter(v->v.month().compareTo(m)<0).max(Comparator.comparing(CashFlowRepository.SalaryMonth::month)).ifPresent(v->
+            out.add(source(new Evidence("TB_FI_ITEM",PLANNED_SALARY+v.month(),Item.EXPENSE,null,v.month(),m),v.amount(),v.vat(),"PLANNED",
+                "판관비 급여(비개발자) 최근 등록("+v.month()+") 합계 기준 예정","/UI-10",v.month(),null)));
+    }
+    /**
+     * 식-51 인건비 합계: 인건비(정규직)·인건비(계약직·프리랜서)·용역비(외주)·미지급 인건비 + 제경비 중 급여 공제(급여 원천)
+     * + 제경비 중 판관비 급여(비개발자). 금액을 모르는 원천이 있으면 NULL(미확인).
+     */
+    public static BigDecimal laborCost(List<Source> sources,JsonNode financial) {
+        Set<String> salaryIds=new HashSet<>();
+        for(JsonNode r:financial.path("items"))if(salary(r))salaryIds.add(text(r,"fin_ym")+":"+text(r,"item_sn"));
+        BigDecimal total=BigDecimal.ZERO;
+        for(Source source:sources) {
+            boolean labor=switch(source.item()){case REG_PAY,CON_FL_PAY,OS_PAY,UNPAID_LABOR->true;default->false;}
+                ||(source.item()==Item.EXPENSE&&"TB_HR_MON_PAY".equals(source.sourceType()))
+                ||("TB_FI_ITEM".equals(source.sourceType())&&(salaryIds.contains(source.sourceId())||source.sourceId().startsWith(PLANNED_SALARY)));
+            if(labor)total=sum(total,source.amount()==null?null:new BigDecimal(source.amount()));
+        }
+        return total;
     }
     private record Evidence(String type,String id,Item item,LocalDate date,String sourceMonth,String month) {}
     private static String payrollProblem(String message) {

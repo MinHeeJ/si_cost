@@ -178,7 +178,7 @@ for (const role of ["FIN", "EXEC"]) {
     if (data.shortages.length) {
       await expect(banner).toBeVisible();
       await expect(banner).toContainText(
-        `최소 운영자금(${formatAmount(data.minimumCash, "원")}원)`,
+        "최소 운영자금(이전 달 인건비 합계)",
       );
       for (const point of data.shortages)
         await expect(banner).toContainText(
@@ -236,11 +236,11 @@ for (const role of ["FIN", "EXEC"]) {
 
     const guide = page.getByTestId("balance-trend-chart");
     await expect(
-      guide.getByRole("heading", { name: "월말 잔액 흐름" }),
+      guide.getByRole("tab", { name: "월말 잔액 흐름" }),
     ).toBeVisible();
     const minimumLabel = guide
       .locator('.sicost-chart-host > div[aria-hidden="true"] svg text')
-      .filter({ hasText: /^최소 운영자금$/ });
+      .filter({ hasText: /^최소 운영자금\(이전 달 인건비\) 실적$/ });
     await expect(minimumLabel).toHaveCount(1);
     expect(
       await minimumLabel.evaluate((element) => {

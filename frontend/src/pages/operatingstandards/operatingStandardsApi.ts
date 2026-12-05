@@ -87,8 +87,9 @@ export const operatingStandardGroups = [
     "AI_SCORE_LOC",
   ],
 ];
+// 자금수지 시작 기준: 한 번 넣는 값(시작월 마감 후 잠금). MIN_CASH는 운영 시작월 최소 운영자금(식-51).
 export const isCashStandard = (key: string) =>
-  key === "CASH_BASE_YM" || key === "CASH_BASE_AMT";
+  key === "CASH_BASE_YM" || key === "CASH_BASE_AMT" || key === "MIN_CASH";
 export function nextStandardMonth(month: string) {
   const [year, m] = month.split("-").map(Number);
   return m === 12

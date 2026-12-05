@@ -293,6 +293,16 @@ export function CashFlowScreen({
         })),
         row("expense", "지출 합계", "expenseTotal"),
         row("balance", "이월금", "closingBalance"),
+        // 식-51: 그달 이월금과 비교하는 기준(이전 달 인건비 합계). 반기·연간 칸은 비운다.
+        {
+          key: "minimum",
+          label: "최소 운영자금",
+          help: "그달 최소 운영자금 = 이전 달 인건비 합계(인건비·계약직·프리랜서·외주 용역비·미지급 인건비 + 제경비 중 급여 공제·비개발자 급여). 운영 시작월만 운영 기준값의 운영 시작월 최소 운영자금을 씁니다. 마감 전 달의 이월금이 이 값보다 적으면 부족으로 표시합니다.",
+          values: [
+            ...displayed.months.map((m) => m.minimumCash ?? null),
+            ...displayed.periodTotals.map(() => null),
+          ],
+        },
       ]
     : [];
   function openReceivables() {
@@ -389,16 +399,8 @@ export function CashFlowScreen({
                 <b>{displayed.baseMonth}</b>
               </span>
               <span className="sicost-period-summary-item">
-                <span className="sicost-period-summary-label">적용월</span>
-                <b>{displayed.minimumCashMonth}</b>
-              </span>
-              <span className="sicost-period-summary-item">
                 <span className="sicost-period-summary-label">기초 잔액</span>
                 <b>{formatAmount(displayed.baseAmount, "원")}원</b>
-              </span>
-              <span className="sicost-period-summary-item">
-                <span className="sicost-period-summary-label">최소 운영자금</span>
-                <b>{formatAmount(displayed.minimumCash, "원")}원</b>
               </span>
             </PeriodStatus>
             {displayed.shortages.length > 0 && (
@@ -419,13 +421,18 @@ export function CashFlowScreen({
               >
                 <p>
                   {displayed.shortages.map((point) => `${Number(point.month.slice(5))}월`).join(", ")}{" "}
-                  월말 잔액이 최소 운영자금({formatAmount(displayed.minimumCash, "원")}원)보다 적을 것으로 예상됩니다.
+                  월말 잔액이 그달 최소 운영자금(이전 달 인건비 합계)보다 적을 것으로 예상됩니다.
                 </p>
                 <ul className="cash-shortage-balances" aria-label="월별 예상 잔액">
                   {displayed.shortages.map((point) => (
                     <li key={point.month}>
                       <span>{Number(point.month.slice(5))}월</span>
                       <strong>{formatAmount(point.balance, "원")}원</strong>
+                      {point.minimumCash != null && (
+                        <small>
+                          기준 {formatAmount(point.minimumCash, "원")}원
+                        </small>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -465,7 +472,7 @@ export function CashFlowScreen({
             )}
             <BalanceTrendChart
               points={displayed.chartPoints}
-              minimum={displayed.minimumCash}
+              months={displayed.months}
             />
             <div className="cash-statement-heading operating-actions">
               <h2>월별 자금수지</h2>

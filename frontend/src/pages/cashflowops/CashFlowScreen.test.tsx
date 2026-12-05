@@ -474,6 +474,27 @@ it("대시보드의 다음연도 요청월은 연도범위 확장·다른 원천
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
+it("shows the per-month minimum row under the carry and each shortage with its basis", async () => {
+  data.months.forEach((m, i) => (m.minimumCash = i === 0 ? "1000000000" : String(400000000 + i)));
+  data.shortages = [
+    { month: "2026-10", balance: "350000000", status: "PLANNED", shortage: true, minimumCash: "400000009" },
+  ];
+  data.months[9].shortage = true;
+  ready();
+  const row = await screen.findByTestId("cash-row-minimum");
+  // 요약 줄에는 달마다 다른 최소 운영자금을 두지 않는다(그래프·표에서 본다).
+  expect(screen.queryByText("적용월")).not.toBeInTheDocument();
+  expect(
+    document.querySelector(".cash-period-summary"),
+  ).not.toHaveTextContent("최소 운영자금");
+  expect(row).toHaveTextContent("최소 운영자금");
+  expect(row).toHaveTextContent("1,000,000");
+  expect(row).toHaveTextContent("400,000.009");
+  const banner = screen.getByTestId("cash-shortage-alert");
+  expect(
+    within(within(banner).getByRole("list", { name: "월별 예상 잔액" })).getByRole("listitem"),
+  ).toHaveTextContent("10월350,000,000원기준 400,000,009원");
+});
 it("uses server shortages for a red alert, won balances, header warnings and receivables navigation", async () => {
   data.minimumCash = "1000000000";
   data.shortages = [
@@ -502,7 +523,7 @@ it("uses server shortages for a red alert, won balances, header warnings and rec
   const banner = await screen.findByTestId("cash-shortage-alert");
   expect(banner).toHaveRole("alert");
   expect(banner).toHaveTextContent(
-    "10월, 12월 월말 잔액이 최소 운영자금(1,000,000,000원)보다 적을 것으로 예상됩니다.",
+    "10월, 12월 월말 잔액이 그달 최소 운영자금(이전 달 인건비 합계)보다 적을 것으로 예상됩니다.",
   );
   expect(within(banner).getByRole("heading", { name: "월말 자금 부족 예상" })).toBeVisible();
   const balances = within(banner).getByRole("list", { name: "월별 예상 잔액" });

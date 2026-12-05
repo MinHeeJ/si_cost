@@ -12,4 +12,11 @@
         FROM tb_bl_bill b WHERE b.cncl_yn='N' AND to_char(b.pay_due_dt,'YYYY-MM')=#{month}),'[]'::jsonb)
     )::text
   </select>
+  <!-- 판관비 급여(비개발자) 귀속월별 합계: 자금수지와 같은 귀속(입출금일 달, 없으면 재무월). 식-48 예정 복사·식-51 인건비 합계 -->
+  <select id="salaryMonths" resultType="string" useCache="false">
+    SELECT COALESCE(jsonb_agg(jsonb_build_object('month',t.month,'amount',t.amount,'vat',t.vat) ORDER BY t.month),'[]'::jsonb)::text
+    FROM (SELECT COALESCE(to_char(i.io_dt,'YYYY-MM'),left(i.fin_ym,4)||'-'||right(i.fin_ym,2)) AS month,
+      sum(i.amt+i.vat_amt) AS amount,sum(i.vat_amt) AS vat
+      FROM tb_fi_item i WHERE i.fin_cls_cd='SGA' AND i.sga_item_cd='SALARY' GROUP BY 1) t
+  </select>
 </mapper>

@@ -104,7 +104,7 @@ class OperatingStandardsDatabaseTest {
     }
     @Test void cashClosedMonthBlocksBothKeysAndCannotEscapeByNewStart() throws Exception {
         closeMonth("CLOSE");var before=standards();
-        for(var change:List.of(change("CASH_BASE_YM","202607"),change("CASH_BASE_AMT","1234"))) {
+        for(var change:List.of(change("CASH_BASE_YM","202607"),change("CASH_BASE_AMT","1234"),change("MIN_CASH","2000"))) {
             Save input=request(null,List.of(change));assertThatThrownBy(()->service.save(input)).isInstanceOfSatisfying(ApiException.class,e->assertThat(e.code()).isEqualTo("CLOSED_MONTH"));
         }
         assertThat(standards()).isEqualTo(before);assertThat(history()).isEmpty();
@@ -116,6 +116,17 @@ class OperatingStandardsDatabaseTest {
         assertThat(sql.queryForObject("SELECT std_val::bigint::text FROM tb_sy_oper_std WHERE std_cd='CASH_BASE_YM'",String.class)).isEqualTo("202602");
         assertThat(history()).hasSize(2).allMatch(row->row.get("chg_type_cd").equals("UPD"));
         assertThat(sql.queryForList("SELECT * FROM tb_cl_close")).isEqualTo(closes);assertThat(sql.queryForList("SELECT * FROM tb_pj_proj")).isEqualTo(projects);assertThat(sql.queryForList("SELECT * FROM tb_fi_item")).isEqualTo(finance);
+    }
+    // 식-51(2026-12-02): MIN_CASH는 운영 시작월 최소 운영자금. 자금수지 시작 기준과 함께 한 번 넣고, 적용 시작월을 따로 고르지 않는다.
+    @Test void startMinimumIsSavedWithCashStartAndUpdatesTheStartRowOnly() throws Exception {
+        closeMonth("WORK");version("MIN_CASH","202607","1500000000");
+        assertThat(service.list("2026-12").items()).filteredOn(row->row.key().equals("MIN_CASH")).singleElement()
+            .satisfies(row->{assertThat(row.value()).isEqualTo("1000000000");assertThat(row.effectiveMonth()).isEqualTo("2026-01");assertThat(row.name()).isEqualTo("운영 시작월 최소 운영자금");});
+        assertThat(save(null,"MIN_CASH","2000000000").changed()).isTrue();
+        assertThat(sql.queryForList("SELECT aply_bgn_ym,std_val::bigint::text AS v FROM tb_sy_oper_std WHERE std_cd='MIN_CASH' ORDER BY aply_bgn_ym"))
+            .containsExactly(Map.of("aply_bgn_ym","202601","v","2000000000"),Map.of("aply_bgn_ym","202607","v","1500000000"));
+        assertThatThrownBy(()->request("2026-12",List.of(change("MIN_CASH","3")))).isInstanceOf(ApiException.class);
+        assertThatThrownBy(()->request(null,List.of(change("MIN_CASH","3"),change("VAT_RT","11")))).isInstanceOf(ApiException.class);
     }
     @Test void cashNoCloseRowIsEditable() throws Exception {assertThat(save(null,"CASH_BASE_AMT","1").changed()).isTrue();assertThat(sql.queryForObject("SELECT count(*) FROM tb_cl_close",Integer.class)).isZero();}
     @Test void concurrentSameRevisionCommitsExactlyOnce() throws Exception {

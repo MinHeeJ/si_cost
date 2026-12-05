@@ -80,12 +80,21 @@ export type CashMonth = CashValues & {
   verified: boolean;
   shortage: boolean;
   issues: CashIssue[];
+  /** 식-51 그 달 인건비 합계(다음 달 최소 운영자금). 모르면 null. */
+  laborCost?: string | null;
+  /** 식-51 그 달 최소 운영자금 = 이전 달 인건비 합계(운영 시작월만 MIN_CASH). 모르면 null. */
+  minimumCash?: string | null;
+  /** 최소 운영자금 실적·예정: 이전 달 마감(또는 운영 시작월)이면 ACTUAL. */
+  minimumStatus?: "ACTUAL" | "PLANNED" | null;
 };
 export type CashPoint = {
   month: string;
   balance: string | null;
   status: CashMonth["status"];
   shortage: boolean;
+  minimumCash?: string | null;
+  /** 최소 운영자금 실적·예정: 이전 달 마감(또는 운영 시작월)이면 ACTUAL. */
+  minimumStatus?: "ACTUAL" | "PLANNED" | null;
 };
 export type CashFlowResult = {
   year: number;
@@ -94,7 +103,9 @@ export type CashFlowResult = {
   timezone: string;
   baseMonth: string;
   baseAmount: string;
+  /** 운영 시작월 최소 운영자금(MIN_CASH). 다른 달 기준은 months[].minimumCash. */
   minimumCash: string;
+  /** 운영 시작월(baseMonth와 같음). */
   minimumCashMonth: string;
   months: CashMonth[];
   periodTotals: (CashValues & {

@@ -66,8 +66,8 @@ class AnalysisDataQueriesTest {
     }
     @Test void cashRangeVisitsBothAnnualServicesAndKeepsTheirValuesAndMinimumCriteria(){
         var cash=mock(CashFlowService.class);var mapper=mock(AnalysisAssistantMapper.class);var revisions=mock(RevisionService.class);when(revisions.revision(any())).thenReturn("unit-source-revision");
-        var december=new CashFlowDtos.Month("2025-12","ACTUAL","100",List.of(),"10","20","90",true,false,List.of());
-        var january=new CashFlowDtos.Month("2026-01","ACTUAL","90",List.of(),"20","5","105",true,false,List.of());
+        var december=new CashFlowDtos.Month("2025-12","ACTUAL","100",List.of(),"10","20","90",true,false,List.of(),null,null,null);
+        var january=new CashFlowDtos.Month("2026-01","ACTUAL","90",List.of(),"20","5","105",true,false,List.of(),null,null,null);
         when(cash.calculateCashFlow(new CashFlowDtos.Query(2025,CashFlowDtos.Unit.WON))).thenReturn(annual(2025,december));
         when(cash.calculateCashFlow(new CashFlowDtos.Query(2026,CashFlowDtos.Unit.WON))).thenReturn(annual(2026,january));
         var queries=new AnalysisDataQueries(null,null,null,null,null,null,null,cash,null,null,mapper,(user,scope)->true,revisions,null,null,null,null,null);

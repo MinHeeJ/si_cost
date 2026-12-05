@@ -57,6 +57,10 @@
   stroke: var(--text-sub);
   stroke-dasharray: 7 5;
 }
+/* 최소 운영자금: 이전 달이 마감된 기준은 실선, 아직 예정인 기준은 점선(월말 잔액과 같은 표기). */
+.cash-minimum-step.actual .cash-minimum {
+  stroke-dasharray: none;
+}
 .cash-line {
   stroke: var(--primary);
   stroke-width: 3;
@@ -66,6 +70,20 @@
 }
 .cash-point {
   fill: var(--primary);
+}
+/* 인건비 기준 탭: 인건비 합계 선(실적 실선/예정 점선). */
+.cash-labor-line {
+  stroke: var(--warn);
+  stroke-width: 3;
+}
+.cash-labor-line.planned {
+  stroke-dasharray: 8 5;
+}
+.cash-chart-legend .cash-chart-legend-labor {
+  color: var(--warn);
+}
+.cash-chart-legend .cash-chart-legend-minimum {
+  color: var(--text-sub);
 }
 .cash-shortage-point {
   fill: var(--bad);

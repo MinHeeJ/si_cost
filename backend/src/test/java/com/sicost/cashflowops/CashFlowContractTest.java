@@ -109,15 +109,47 @@ class CashFlowContractTest {
         assertThat(result.months().get(2).openingBalance()).isNull();
         assertThat(result.months().get(2).incomeTotal()).isEqualTo("0");
     }
+    // 식-51(2026-12-02): 운영 시작월(2026-01)만 MIN_CASH(500), 그 뒤는 이전 달 인건비 합계.
     @Test void shortageUsesRawWonStrictLessThanOnlyForPlannedMonths() throws Exception {
-        when(repository.financial("2026-11")).thenReturn(json.readTree("{\"loans\":[{\"loan_sn\":1,\"loan_dt\":\"2026-11-01\",\"io_cd\":\"OUT\",\"amt\":501}]}"));
-        assertThat(service.calculateCashFlow(new Query(2026,Unit.MILLION_WON)).months().get(10).shortage()).isTrue();
-        snapshot=new CashFlowRepository.Snapshot(snapshot.base(),snapshot.people(),snapshot.payroll(),snapshot.standards(),List.of(new CloseRow("202611","CLOSE")),List.of());
-        assertThat(service.calculateCashFlow(new Query(2026,Unit.WON)).months().get(10).shortage()).isFalse();
+        when(repository.financial("2026-01")).thenReturn(json.readTree("{\"loans\":[{\"loan_sn\":1,\"loan_dt\":\"2026-01-05\",\"io_cd\":\"OUT\",\"amt\":501}]}"));
+        var january=service.calculateCashFlow(new Query(2026,Unit.MILLION_WON)).months().get(0);
+        assertThat(january.closingBalance()).isEqualTo("499");assertThat(january.minimumCash()).isEqualTo("500");assertThat(january.shortage()).isTrue();
+        snapshot=new CashFlowRepository.Snapshot(snapshot.base(),snapshot.people(),snapshot.payroll(),snapshot.standards(),List.of(new CloseRow("202601","CLOSE")),List.of());
+        assertThat(service.calculateCashFlow(new Query(2026,Unit.WON)).months().get(0).shortage()).isFalse();
     }
     @Test void equalityWithMinimumIsNotShortage() throws Exception {
-        when(repository.financial("2026-11")).thenReturn(json.readTree("{\"loans\":[{\"loan_sn\":1,\"loan_dt\":\"2026-11-01\",\"io_cd\":\"OUT\",\"amt\":500}]}"));
-        assertThat(service.calculateCashFlow(new Query(2026,Unit.MILLION_WON)).months().get(10).shortage()).isFalse();
+        when(repository.financial("2026-01")).thenReturn(json.readTree("{\"loans\":[{\"loan_sn\":1,\"loan_dt\":\"2026-01-05\",\"io_cd\":\"OUT\",\"amt\":500}]}"));
+        assertThat(service.calculateCashFlow(new Query(2026,Unit.MILLION_WON)).months().get(0).shortage()).isFalse();
+    }
+    @Test void minimumIsPreviousMonthLaborCostAfterOperatingStart() throws Exception {
+        // 10월 특별비(미지급 인건비) 600 → 11월 최소 운영자금 600. 11월 이월금 = 1000 − 600 = 400 < 600 → 부족.
+        when(repository.financial("2026-10")).thenReturn(json.readTree("{\"transfers\":[{\"xfer_sn\":1,\"xfer_cls_cd\":\"SPCL\",\"xfer_dt\":\"2026-10-05\",\"amt\":600}]}"));
+        var months=service.calculateCashFlow(new Query(2026,Unit.WON)).months();
+        assertThat(months.get(8).laborCost()).isEqualTo("0");assertThat(months.get(9).minimumCash()).isEqualTo("0");assertThat(months.get(9).shortage()).isFalse();
+        assertThat(months.get(9).laborCost()).isEqualTo("600");
+        assertThat(months.get(10).minimumCash()).isEqualTo("600");assertThat(months.get(10).closingBalance()).isEqualTo("400");assertThat(months.get(10).shortage()).isTrue();
+        assertThat(months.get(11).minimumCash()).isEqualTo("0");assertThat(months.get(11).shortage()).isFalse();
+        var result=service.calculateCashFlow(new Query(2026,Unit.WON));
+        assertThat(result.minimumCash()).isEqualTo("500");assertThat(result.minimumCashMonth()).isEqualTo("2026-01");
+        assertThat(result.chartPoints().get(10).minimumCash()).isEqualTo("600");
+        assertThat(months.get(0).minimumStatus()).isEqualTo("ACTUAL");assertThat(months.get(10).minimumStatus()).isEqualTo("PLANNED");
+        snapshot=new CashFlowRepository.Snapshot(snapshot.base(),snapshot.people(),snapshot.payroll(),snapshot.standards(),List.of(new CloseRow("202610","CLOSE")),List.of());
+        var closedOctober=service.calculateCashFlow(new Query(2026,Unit.WON));
+        // 10월이 마감되면 11월 기준(10월 인건비)은 실적, 11월 자체는 아직 예정이다.
+        assertThat(closedOctober.months().get(10).minimumStatus()).isEqualTo("ACTUAL");assertThat(closedOctober.months().get(10).status()).isEqualTo("PLANNED");
+        assertThat(closedOctober.months().get(11).minimumStatus()).isEqualTo("PLANNED");assertThat(closedOctober.chartPoints().get(10).minimumStatus()).isEqualTo("ACTUAL");assertThat(result.shortages()).extracting(ChartPoint::month).containsExactly("2026-11");
+    }
+    @Test void unknownPreviousLaborLeavesMinimumUnknownAndNeverWarns() throws Exception {
+        when(repository.financial("2026-10")).thenReturn(json.readTree("{\"transfers\":[{\"xfer_sn\":1,\"xfer_cls_cd\":\"SPCL\",\"xfer_dt\":\"2026-10-05\",\"amt\":null}]}"));
+        var months=service.calculateCashFlow(new Query(2026,Unit.WON)).months();
+        assertThat(months.get(9).laborCost()).isNull();assertThat(months.get(10).minimumCash()).isNull();assertThat(months.get(10).minimumStatus()).isNull();
+        assertThat(months.subList(9,12)).allMatch(m->!m.shortage());
+    }
+    @Test void startMinimumFallsBackToEarliestValueWhenStartPrecedesIt() throws Exception {
+        snapshot=new CashFlowRepository.Snapshot(YearMonth.of(2026,1),List.of(),List.of(),List.of(new Standard("CASH_BASE_AMT","202601",new BigDecimal("1000")),
+            new Standard("MIN_CASH","202603",new BigDecimal("700")),new Standard("MIN_CASH","202606",new BigDecimal("900"))),List.of(),List.of());
+        var result=service.calculateCashFlow(new Query(2026,Unit.WON));
+        assertThat(result.minimumCash()).isEqualTo("700");assertThat(result.months().get(0).minimumCash()).isEqualTo("700");assertThat(result.months().get(6).minimumCash()).isEqualTo("0");
     }
     @Test void closeImpactUsesAnnualLedgerForVatDeductionsAndNeverCreatesAClosedRow() throws Exception {
         snapshot=new CashFlowRepository.Snapshot(snapshot.base(),List.of(),List.of(
@@ -216,7 +248,7 @@ class CashFlowContractTest {
             var statement=workbook.getSheet("자금수지표");
             List<String> labels=new ArrayList<>();
             for(int i=1;i<=statement.getLastRowNum();i++)labels.add(statement.getRow(i).getCell(0).getStringCellValue());
-            assertThat(labels).contains("현금매출","인건비(정규직)","인건비(계약직·프리랜서)","용역비(외주)","법인세 납부","이월금")
+            assertThat(labels).contains("현금매출","인건비(정규직)","인건비(계약직·프리랜서)","용역비(외주)","법인세 납부","이월금","인건비 합계","최소 운영자금(이전 달 인건비)")
                 .doesNotContain("외주비","월말 잔액","정규직 급여");
             var sheet=workbook.getSheet("원천근거");
             List<String> headers=new ArrayList<>();

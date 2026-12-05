@@ -9,7 +9,9 @@ import static com.sicost.operatingstandards.OperatingStandardsDtos.*;
 
 public final class OperatingStandardsInput {
     private OperatingStandardsInput() {}
-    public static final Set<String> CASH = Set.of("CASH_BASE_YM", "CASH_BASE_AMT");
+    // 자금수지 시작 기준: 한 번 넣는 값. 시작월을 마감하면 고칠 수 없다. MIN_CASH는 운영 시작월 최소 운영자금(식-51, 2026-12-02).
+    public static final Set<String> CASH = Set.of("CASH_BASE_YM", "CASH_BASE_AMT", "MIN_CASH");
+    public static final String START_MINIMUM = "MIN_CASH";
     public static final List<List<String>> GROUPS = List.of(
         List.of("DUN_D1","DUN_D2","DUN_D3"),
         List.of("EXT_PRBL_H","EXT_PRBL_M","EXT_PRBL_L","EXT_PRBL_NULL"),
